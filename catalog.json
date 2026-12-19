@@ -1,0 +1,95 @@
+[
+  {
+    "code": "C92489",
+    "mpn": "BME280",
+    "vendor": "Bosch(博世)",
+    "pkg": "LGA-8(2.5x2.5)",
+    "datasheet": "https://item.szlcsc.com/datasheet/BME280/93682.html",
+    "state": "exact"
+  },
+  {
+    "code": "C2877852",
+    "mpn": "TLV75801PDBVR",
+    "vendor": "TI(德州仪器)",
+    "pkg": "SOT-23-5",
+    "datasheet": "https://www.ti.com/cn/lit/ds/symlink/tlv758p.pdf",
+    "state": "exact"
+  },
+  {
+    "code": "C8734",
+    "mpn": "STM32F103C8T6",
+    "vendor": "ST(意法半导体)",
+    "pkg": "LQFP-48(7x7)",
+    "datasheet": "https://item.szlcsc.com/datasheet/STM32F103C8T6/9243.html",
+    "state": "exact"
+  },
+  {
+    "code": "C82942",
+    "mpn": "ME6211C33M5G-N",
+    "vendor": "MICRONE(南京微盟)",
+    "pkg": "SOT-23-5",
+    "datasheet": "https://item.szlcsc.com/datasheet/ME6211C33M5G-N/84106.html",
+    "state": "exact"
+  },
+  {
+    "code": "C6186",
+    "mpn": "AMS1117-3.3",
+    "vendor": "Advanced Monolithic Systems",
+    "pkg": "SOT-223",
+    "datasheet": "https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html",
+    "state": "exact"
+  },
+  {
+    "code": "C7950",
+    "mpn": "LM358DR2G",
+    "vendor": "onsemi(安森美)",
+    "pkg": "SOIC-8",
+    "datasheet": "https://item.szlcsc.com/datasheet/LM358DR2G/8427.html",
+    "state": "exact"
+  },
+  {
+    "code": "C24112",
+    "mpn": "MPU-6050",
+    "vendor": "TDK InvenSense(应美盛)",
+    "pkg": "QFN-24-EP(4x4)",
+    "datasheet": "https://item.szlcsc.com/datasheet/MPU-6050/24852.html",
+    "state": "exact"
+  },
+  {
+    "code": "C10092",
+    "mpn": "SN74HC595DR",
+    "vendor": "TI(德州仪器)",
+    "pkg": "SOIC-16",
+    "datasheet": "https://www.ti.com/cn/lit/ds/symlink/sn74hc595.pdf",
+    "state": "exact"
+  },
+  {
+    "code": "C97521",
+    "mpn": "W25Q128JVSIQ",
+    "vendor": "Winbond(华邦)",
+    "pkg": "SOIC-8-208mil",
+    "datasheet": "https://item.szlcsc.com/datasheet/W25Q128JVSIQ/98729.html",
+    "state": "exact"
+  },
+  {
+    "code": "C2040",
+    "mpn": "RP2040",
+    "vendor": "Raspberry Pi(树莓派)",
+    "pkg": "LQFN-56(7x7)",
+    "datasheet": "https://item.szlcsc.com/datasheet/RP2040/2392.html",
+    "state": "exact"
+  },
+  {
+    "code": "C46682558",
+    "state": "missing",
+    "matches": 0
+  },
+  {
+    "code": "C190862",
+    "mpn": "W25Q128JVPIQ",
+    "vendor": "Winbond(华邦)",
+    "pkg": "WSON-8-EP(5x6)",
+    "datasheet": "https://item.szlcsc.com/datasheet/W25Q128JVPIQ/213201.html",
+    "state": "exact"
+  }
+]

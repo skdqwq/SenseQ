@@ -1,0 +1,10 @@
+{
+  "rails": {"VIN5": 5},
+  "targetNet": "VDD_3V3",
+  "target": 3.3,
+  "tol": 5,
+  "cap": 100,
+  "khz": 400,
+  "sink": 3,
+  "vol": 0.4
+}

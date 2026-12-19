@@ -1,0 +1,43 @@
+{
+  "cli": {
+    "version": "4.1.128.eafc08c8",
+    "mode": "HALF_OFFLINE"
+  },
+  "format": {
+    "error": 0,
+    "warning": 0,
+    "info": 1,
+    "byCode": {
+      "REF_UNVERIFIABLE": 1
+    }
+  },
+  "pages": 1,
+  "name": "SenseQ.enet",
+  "passed": false,
+  "issues": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "d22715195a77a289",
+          "sheet": "39df6983e5f675cc",
+          "name": "U1($1I3)"
+        },
+        {
+          "primitiveId": "435f357fa3e3030e",
+          "sheet": "39df6983e5f675cc",
+          "name": "U2($1I11)"
+        }
+      ]
+    }
+  ],
+  "valid": 12,
+  "overlaps": [],
+  "unchecked": [],
+  "nodes": 12,
+  "pins": 34,
+  "nets": 6,
+  "diff": [],
+  "valDiff": []
+}

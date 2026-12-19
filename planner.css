@@ -1,0 +1,43 @@
+/* The measurement checklist is also the printable first page of a local report. */
+.pl-work{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pl-mode,.pl-strip,.pl-next,.pl-find,.pl-ports,.pl-files{display:flex;align-items:center;gap:12px;min-width:0}
+.pl-mode{margin:0 0 12px;justify-content:space-between;font-size:13px;color:#804a12;background:#fff4de;border:1px solid #f0e1c3;border-radius:10px;padding:7px 13px}
+.pl-mode .tag{background:#fce3b5;margin-right:6px}.pl-mode button{flex-shrink:0;color:#844914}
+.pl-strip{border:1px solid var(--hair);padding:15px 20px;border-radius:13px;background:#fff;margin:0 0 14px;gap:0}
+.pl-strip>div{display:grid;line-height:1.45;gap:2px;min-width:0;flex:1;padding:1px 16px;border-left:1px solid var(--muted)}
+.pl-strip>div:first-child{padding-left:0;border:0}.pl-strip>div:last-child{flex:0 0 auto;padding-right:0;border:0}
+.pl-strip small{font-size:12px}.pl-strip strong{font-size:24px;font-weight:650;letter-spacing:-.035em}
+.pl-summary strong{font-size:19px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pl-amber{color:#a95110}.pl-green{color:#06735c}
+.pl-main,.pl-columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+.pl-main{background:#103e3b;color:#fff;border-radius:16px;margin:0 0 16px;padding:23px 25px;align-items:center;gap:24px}
+.pl-copy,.pl-columns>div,.pl-visual,.pl-plot{min-width:0}
+.pl-copy h2{font-size:23px;line-height:1.43;letter-spacing:-.02em;margin:6px 0 10px;font-weight:680}
+.pl-label{font-size:12px;font-weight:650;color:#95eccb;letter-spacing:.075em}
+.pl-copy p{color:#d9eae6;line-height:1.8;font-size:14px}.pl-copy .actions{margin-top:18px}
+.pl-main button{background:transparent;border-color:#65918a;color:#f3fdf9;padding:8px 15px}
+.pl-main button.primary{background:#aaf3d4;color:#0d4738;border-color:#aaf3d4}.pl-main button:hover{background:#2c6359}.pl-main button.primary:hover{background:#c9ffe6}
+.pl-visual{padding:10px 12px 12px;background:#143634;border:1px solid #37605c;border-radius:12px}
+.pl-svg{display:block;width:100%;height:auto;font:13px Consolas,"Microsoft YaHei UI",sans-serif}
+.pl-cap{font-size:12px;text-align:center;color:#d2e4df}.pl-cap b{color:#86f0cf}.pl-cap em{color:#ffc37b;font-style:normal}
+.pl-columns{grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr)}
+.pl-columns .card{padding:18px 20px}
+.pl-columns .card h2{font-size:17px}
+.pl-ports{flex-wrap:wrap;gap:6px;margin:12px 0}
+.pl-ports .mono{border-radius:5px;border:1px solid #dceae5;background:#f2f8f6;color:#235b50;line-height:1.4;font-size:13px;padding:3px 7px;overflow-wrap:anywhere}
+.pl-instructions>div+div{margin-top:13px}
+.pl-instructions p{color:#385552;font-size:14px;line-height:1.75;margin:3px 0}
+.pl-instructions h3{font-size:13px;color:var(--good)}
+.pl-hint{font-size:13px;color:#325259;overflow-wrap:anywhere;background:#edf4f6;border-radius:9px;padding:11px 14px;margin:12px 0}.pl-hint p{margin:5px 0}
+.pl-hint.green{background:#e2f4ea;color:#1c5e4f}.pl-hint.amber{background:#fff2db;color:#774715}
+.pl-hint .linkbtn{font-size:13px}.pl-next{border-top:1px solid var(--muted);padding:13px 0;justify-content:space-between}
+.pl-next>div{flex:1;min-width:0}.pl-next h3{font-size:14px}.pl-next small{font-size:12px}.pl-next button{min-height:30px;padding:5px 11px;font-size:13px;flex-shrink:0}
+.pl-next:last-child{padding-bottom:0}.pl-order{font-size:12px;color:var(--weak);margin:18px 0 8px}
+.pl-count{font-size:13px;background:#e1f1eb;padding:3px 9px;border-radius:6px;color:var(--good);font-weight:600}
+.pl-files{align-items:stretch;gap:10px}.pl-files>div{flex:1;min-width:0;background:#f3f7f6;border-radius:9px;padding:11px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}.pl-files button{margin-top:auto;font-size:13px}
+.pl-files small{font-size:12px;overflow-wrap:anywhere;max-width:100%}.pl-find{align-items:flex-end;margin:10px 0 22px}
+.pl-find label{flex:1;font-size:12px;font-weight:500}.pl-find button{flex-shrink:0}.pl-find input{margin-top:3px}
+@media(min-width:1021px) and (max-width:1220px){.layout{grid-template-columns:176px minmax(0,1fr);gap:22px}.pl-strip>div{padding-inline:11px}.pl-main{gap:16px;padding:20px}.pl-strip strong{font-size:21px}.pl-columns .card{padding:16px}.pl-next{gap:6px}}
+@media(max-width:850px){.pl-main{grid-template-columns:minmax(0,1.2fr) minmax(240px,1fr);padding:17px;gap:14px}.pl-columns{grid-template-columns:minmax(0,1fr);gap:0}.pl-strip{padding:13px}.pl-strip>div{padding-inline:9px}.pl-strip strong{font-size:20px}.pl-copy h2{font-size:21px}.pl-files>div{padding:14px}}
+@media(max-width:650px){.pl-main{display:flex;align-items:stretch;flex-direction:column;gap:14px;padding:16px 14px;margin-bottom:12px}.pl-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 0;position:relative;padding:12px;margin-bottom:12px}.pl-strip>div:nth-child(odd){padding-left:0;border:0}.pl-strip>div:last-child{grid-column:1/3;display:block;padding:0;margin-top:-4px}.pl-edit button{background:var(--thin);color:var(--good);border:0;min-height:30px;padding:5px 10px;font-size:13px;width:100%}.pl-visual{padding:6px 8px 9px}.pl-svg{font-size:15px}.pl-mode{padding:7px 10px;font-size:12px}.pl-mode .linkbtn{font-size:12px}.pl-columns .card{padding:15px 13px}.pl-files>div{padding:10px}.pl-next{gap:6px}.pl-next h3{font-size:13px}.pl-find{display:grid;grid-template-columns:1fr 1fr}.pl-find label{grid-column:1/3}.pl-copy h2{font-size:20px}.pl-copy p{font-size:13px}.pl-copy .actions{margin-top:12px}.pl-main button{padding:8px 11px}.pl-plot{overflow:auto}.pl-plot .pl-svg{min-width:540px}}
+@media print{.pl-main,.pl-columns,.pl-strip,.pl-mode,.pl-instructions>div,.pl-hint,.pl-next,.pl-visual{break-inside:avoid}.pl-main,.pl-copy *,.pl-cap,.pl-visual,.pl-mode{color:#163538!important;background:#fff;border:0}.pl-copy button,.pl-edit,.pl-files{display:none!important}.pl-svg text{fill:#153a37}.pl-svg rect,.pl-svg circle{fill:#e8efee}.pl-svg path{stroke:#2d5a53}.pl-main{padding:8px 0}.pl-copy h2{font-size:16px}.pl-copy p,.pl-instructions p,.pl-hint{font-size:11px}.pl-strip strong{font-size:16px}.pl-strip>div{padding:0 9px}.pl-strip{display:flex}.pl-columns{display:block}.pl-columns .card{padding:10px}.pl-order{margin-top:7px}.pl-next{padding-block:6px}.pl-columns .card h2{font-size:14px}}

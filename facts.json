@@ -1,0 +1,117 @@
+{
+  "tlv758p": {
+    "id": "tlv758p",
+    "rev": "SBVS351D",
+    "pages": 37,
+    "sha256": "fd20da7ab07b8549229aee77d6d05d9d40a90c9a05b498dad4b24c23ba3ee765",
+    "rows": {
+      "adjust": {
+        "page": 16,
+        "nums": [
+          0.55
+        ]
+      },
+      "mapping": {
+        "page": 3,
+        "nums": []
+      },
+      "limits": {
+        "page": 5,
+        "nums": [
+          1.5,
+          6,
+          0.55,
+          5.5
+        ]
+      },
+      "caps": {
+        "page": 5,
+        "nums": [
+          1,
+          1,
+          220
+        ]
+      },
+      "effective": {
+        "page": 5,
+        "nums": [
+          0.47
+        ]
+      },
+      "bias": {
+        "page": 6,
+        "nums": [
+          0.1
+        ]
+      }
+    }
+  },
+  "bme280": {
+    "id": "bme280",
+    "rev": "BST-BME280-DS001-23",
+    "pages": 60,
+    "sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89",
+    "rows": {
+      "range": {
+        "page": 2,
+        "nums": [
+          1.71,
+          3.6,
+          1.2,
+          3.6
+        ]
+      },
+      "abs": {
+        "page": 13,
+        "nums": [
+          4.25,
+          0.3
+        ]
+      },
+      "pinout": {
+        "page": 38,
+        "nums": []
+      },
+      "mode": {
+        "page": 33,
+        "nums": [
+          2
+        ]
+      },
+      "address": {
+        "page": 32,
+        "nums": []
+      }
+    }
+  },
+  "slva689": {
+    "id": "slva689",
+    "rev": "SLVA689A",
+    "pages": 6,
+    "sha256": "84da7d3745364e881a72914ca609e93132c356dcc0a0461de483fa27a8669e7b",
+    "rows": {
+      "rc": {
+        "page": 3,
+        "nums": [
+          0.8473
+        ]
+      },
+      "rise": {
+        "page": 3,
+        "nums": [
+          1000,
+          300,
+          120
+        ]
+      },
+      "sink": {
+        "page": 3,
+        "nums": [
+          3,
+          2,
+          0.4
+        ]
+      }
+    }
+  }
+}

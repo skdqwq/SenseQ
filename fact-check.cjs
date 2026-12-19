@@ -9,4 +9,4 @@ for(const id of Object.keys(Manuals)){
  assert.throws(()=>readHandbook(p.map(v=>v.replaceAll(r.rev,'obsolete')),digest));
  }catch(e){console.log(e.message);process.exitCode=1}
 }
-if(Object.keys(out).length===3)fs.writeFileSync('facts.json',JSON.stringify(out,null,2)+'\n');
+if(Object.keys(out).length===Object.keys(Manuals).length)fs.writeFileSync('facts.json',JSON.stringify(out,null,2)+'\n');

@@ -3,6 +3,7 @@
 const Manuals={
  tlv758p:{title:'TI · TLV758P',url:'https://www.ti.com/lit/ds/symlink/tlv758p.pdf',rev:'SBVS351D'},
  bme280:{title:'Bosch · BME280',url:'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf',rev:'BST-BME280-DS001-23'},
+ tl072:{title:'TI · TL072CP',url:'https://www.ti.com/lit/ds/symlink/tl072.pdf',rev:'SLOS080W'},
  slva689:{title:'TI · I²C 上拉电阻计算',url:'https://www.ti.com/lit/an/slva689a/slva689a.pdf',rev:'SLVA689A'}
 };
 function readHandbook(pages,digest){
@@ -35,6 +36,11 @@ function readHandbook(pages,digest){
   rows.pinout=get(/1 GND .*2 CSB .*3 SDI .*4 SCK .*5 SDO .*6 VDDIO .*7 GND .*8 VDD /,'传感器引脚',/Pin description/);
   rows.mode=get(/CSB must be connected to VDDIO to select I(2|²)C interface/,'接口选择',/BME280/);
   rows.address=get(/\(0x76\).*?\(0x77\)/,'七位地址',/I2C|I 2 C/i);
+ }else if(id==='tl072'){
+  if(!text.some(t=>/TL072CP Active Production PDIP \(P\) \| 8 /.test(t)))throw Error('未核实 TL072CP 对应的 P 封装');
+  rows.pair=get(/1IN- 2 Input Inverting input 1IN\+ 3 Input Noninverting input 1OUT 1 Output Output 2IN- 6 Input Inverting input 2IN\+ 5 Input Noninverting input 2OUT 7 Output Output VCC- 4 .*? Power supply VCC\+ 8 /,'双运放 P 封装引脚',/Table 4-3. Pin Functions: TL072x/);
+  rows.oprange=get(/Supply voltage, \(V CC\+ \) - \(V CC- \) All NS and PS packages; All TL07xM devices \(1\) 10 30 V All other devices ([.\d]+) ([.\d]+) V I Input voltage All NS and PS packages; All TL07xM devices .*? V All other devices \(V CC- \) \+ ([.\d]+) \(V CC\+ \) \+ ([.\d]+) T A Specified/,'P 封装推荐供电与输入电压',/5\.3 Recommended Operating Conditions/);
+  rows.grade=get(/If y ≠ H and y ≠ M, the die is manufactured on the legacy flow .*? or the latest flow/,'同一器件可能的晶圆工艺',/9\.1\.1 Device Nomenclature/);
  }else{
   rows.rc=get(/t 2 - t 1 = ([\d.]+) × R p × C b \(5\)/,'上升时间公式',/Pullup Resistor Calculation/i);
   rows.rise=get(/Rise time of both SDA and SCL signals (\d+) (\d+) (\d+) ns/,'上升时间上限',/Standard Mode/);

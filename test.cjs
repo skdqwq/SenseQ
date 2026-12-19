@@ -100,4 +100,19 @@ test('自动报告均能定位原厂依据，遇陌生 PDF 拒绝',()=>{
  for(const r of wrong.reports)for(const k of r.sources){const [id,slot]=k.split('.');assert(facts[id].rows[slot].page>0)}
  assert.throws(()=>readHandbook(['hello'],'x'));assert.throws(()=>readHandbook(['BME280 BST-BME280-DS001-23'],'x'));
 });
+test('U 位号配 CONN-TH 封装时不把接线端子算作芯片',()=>{
+ const a=matched(fixed,(q,get)=>{const x=get('J1');x.props.FootprintName='CONN-TH_2P-P5.00';x.props.Designator='U9'});
+ assert.equal(a.ics.length,2);assert.equal(a.covered,2)
+});
+test('运放供电正常但输入偏置越界，供电未知则反推静态下限',()=>{
+ const q=read('examples/bias.enet'),r=v=>run(q,{rails:{VCC:v}});
+ assert(has(r(5),'U3-op-rail','ok'));assert(has(r(5),'U3-bias-3','risk'));assert(has(r(9),'U3-bias-3','ok'));
+ const m=r(null).reports.find(t=>t.id==='U3-bias-3');assert.equal(m.status,'ask');assert(m.body.includes('至少需 8 V'));
+ const v=run(q,{rails:{VCC:6},overrides:{R4:'20k',R6:'50k'}});assert(has(v,'U3-bias-3','ok'));
+ q.components.amp.props['Manufacturer Part']='TL072H';assert.equal(r(5).covered,0)
+});
+test('原理图封装标为直插，器件库标贴片，提示核对',()=>{
+ const q=read('examples/bias.enet'),u=q.components.amp.props;u['Manufacturer Part']='NE555DR';u['Supplier Part']='C7593';
+ const r=run(q,{});assert(has(r,'mapping-U3','ask'));assert(r.ics[0].conflictPackage);assert.equal(r.covered,0)
+});
 console.log('PASS '+i+' 组。');

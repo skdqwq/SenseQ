@@ -1,0 +1,27 @@
+{
+ "version": "2.0.0",
+ "note": "根据嘉立创示例工程《波形变换电路》对 U3 第 3 脚及 R4、R6 的连接事实独立重建。只保留该输入的直流偏置支路。教学用，非完整工程。",
+ "components": {
+  "amp": {
+   "props": {"Designator":"U3", "Manufacturer Part":"TL072CP", "Supplier Part":"C7236", "FootprintName":"PDIP-8"},
+   "pinInfoMap": {
+     "1":{"name":"1OUT","net":"OUT_A"},
+     "2":{"name":"1IN-","net":"IN_A_MINUS"},
+     "3":{"name":"1IN+","net":"VBIAS"},
+     "4":{"name":"VCC-","net":"GND"},
+     "5":{"name":"2IN+","net":""},
+     "6":{"name":"2IN-","net":""},
+     "7":{"name":"2OUT","net":""},
+     "8":{"name":"VCC+","net":"VCC"}
+   }
+  },
+  "top": {
+   "props": {"Designator":"R4","Value":"47k"},
+   "pinInfoMap": {"1":{"name":"1","net":"VCC"},"2":{"name":"2","net":"VBIAS"}}
+  },
+  "bottom": {
+   "props": {"Designator":"R6","Value":"47k"},
+   "pinInfoMap": {"1":{"name":"1","net":"VBIAS"},"2":{"name":"2","net":"GND"}}
+  }
+ }
+}

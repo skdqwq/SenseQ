@@ -44,20 +44,25 @@ const Review=(()=>{
    const fallback=upper(first(p,['Name','Value','DeviceName','SymbolName']));
    const identity=part||upper(rec?.mpn)||fallback;
    const collision=!!(part&&rec&&part!==upper(rec.mpn));
-   const name=upper(id),ic=/^(?:U|IC)\d/.test(name);
-   let profile=/^TLV75801PDBV[RT]?$/.test(identity)?'tlv758p':identity==='BME280'?'bme280':'';
+   const name=upper(id),connector=/^(?:CONN(?:ECTOR)?|HDR|HEADER|TERMINAL|SOCKET|JST)(?:\b|[_-])/i.test(cstr(p.FootprintName));
+   const ic=/^(?:U|IC)\d/.test(name)&&!connector;
+   let profile=/^TLV75801PDBV[RT]?$/.test(identity)?'tlv758p':identity==='BME280'?'bme280':identity==='TL072CP'?'tl072':'';
    const pack=first(p,['Supplier Footprint','FootprintName','封装']);
-   const supportedPins=profile==='tlv758p'?['IN','GND','EN','FB','OUT']:profile==='bme280'?['GND','CSB','SDI','SCK','SDO','VDDIO','GND','VDD']:[];
-   const mismatch=profile&&(terminal.length!==supportedPins.length||supportedPins.some((n,i)=>{
+   const boardPack=cstr(p.FootprintName);
+   const packageFamily=x=>/^(?:P?DIP)[-_ ]?8(?:\D|$)/i.test(x)?'DIP-8':/^SOIC[-_ ]?8(?:\D|$)/i.test(x)?'SOIC-8':'';
+   const plannedPack=packageFamily(rec?.pkg)||packageFamily(p['Supplier Footprint']);
+   const conflictPackage=!!plannedPack&&!!packageFamily(boardPack)&&plannedPack!==packageFamily(boardPack);
+   const supportedPins=profile==='tlv758p'?['IN','GND','EN','FB','OUT']:profile==='bme280'?['GND','CSB','SDI','SCK','SDO','VDDIO','GND','VDD']:profile==='tl072'?['OUT1','IN1-','IN1+','VCC-','IN2+','IN2-','OUT2','VCC+']:[];
+   const mismatch=conflictPackage||profile&&(terminal.length!==supportedPins.length||supportedPins.some((n,i)=>{
      const a=terminal.find(q=>q.no===String(i+1));if(!a)return true;
-     const pin=upper(a.name).replace(/[!#~\\]/g,'').split('/');
+     const pin=upper(a.name).replace(/[!#~\\]/g,'').replace(/−/g,'-').replace(/^([12])(IN|OUT)/,'$2$1').split('/');
      const aliases={IN:['IN','VIN'],OUT:['OUT','VOUT'],CSB:['CSB','CS'],SDI:['SDI','SDA'],SCK:['SCK','SCL'],SDO:['SDO','ADR']};
      return !pin.some(s=>(aliases[n]||[n]).includes(s));
-   })||profile==='tlv758p'&&/WSON|DFN|SON-?6|QFN|SOT-?23-?6/.test(upper(pack))||profile==='bme280'&&/QFN|SOT|SOIC|LGA-?(10|12|14)/.test(upper(pack)));
+   })||profile==='tlv758p'&&/WSON|DFN|SON-?6|QFN|SOT-?23-?6/.test(upper(pack+' '+boardPack))||profile==='bme280'&&/QFN|SOT|SOIC|LGA-?(10|12|14)/.test(upper(pack+' '+boardPack))||profile==='tl072'&&/SOIC|TSSOP|VSSOP|SOP-?8|QFN/.test(upper(pack+' '+boardPack)));
    if(collision||mismatch||dnp)profile='';
    const v=Object.prototype.hasOwnProperty.call(overrides,id)?String(overrides[id]):val;
    const kind=/^R\d/.test(name)&&terminal.length===2?'R':/^C\d/.test(name)&&terminal.length===2?'C':profile||ic||collision||mismatch?'IC':'other';
-   return {id,kind,pins:terminal,mpn:identity,part,sku,rec,collision,mismatch:!!mismatch,profile,dnp,value:v,original:val,pack,source:part?'制造商型号':rec?'立创编号':'器件名称',ohm:kind==='R'?resistance(v):null,uf:kind==='C'?capUF(v):null};
+   return {id,kind,pins:terminal,mpn:identity,part,sku,rec,collision,mismatch:!!mismatch,conflictPackage,boardPack,plannedPack,profile,dnp,value:v,original:val,pack,source:part?'制造商型号':rec?'立创编号':'器件名称',ohm:kind==='R'?resistance(v):null,uf:kind==='C'?capUF(v):null};
   });
  }
  function network(items){
@@ -104,14 +109,15 @@ const Review=(()=>{
  }
  function audit(raw,env,refs,store=[]){
   const items=itemList(raw,store,env.overrides||{}),net=network(items),{find,node,on,across}=net;
-  const reports=[],rails=new Map(),tainted=new Set(),lanes=[],busMap=new Map(),outputs=[];
+  const reports=[],rails=new Map(),tainted=new Set(),lanes=[],busMap=new Map(),outputs=[],biases=[];
   const add=(id,status,title,body,trace,fix,sources)=>reports.push({id,status,title,body,trace,fix,sources});
   const ics=items.filter(x=>x.kind==='IC'&&!x.dnp);
   const grounds=new Set(net.nets.filter(n=>/^(GND|0V|GND0|0)$/i.test(n)).map(find));
-  const regs=ics.filter(c=>c.profile==='tlv758p'),sensors=ics.filter(c=>c.profile==='bme280');
+  const regs=ics.filter(c=>c.profile==='tlv758p'),sensors=ics.filter(c=>c.profile==='bme280'),amps=ics.filter(c=>c.profile==='tl072');
   for(const c of ics){
    if(c.collision)add('identity-'+c.id,'ask',c.id+' 的型号与商城编号不一致',c.sku+' 对应 '+c.rec.mpn+'，图中填写 '+c.mpn+'。',[c.id,c.sku],'请核对实采购料号，已停用该器件的专用规则。',[]);
-   else if(c.mismatch)add('mapping-'+c.id,'ask',c.id+' 的引脚与手册不一致','同系列、同名符号也可能有不同封装。',[c.id,c.mpn,c.pack],'先核对每一脚的编号、名称和封装，已停用该器件的规则。',[]);
+   else if(c.conflictPackage)add('mapping-'+c.id,'ask',c.id+' 的封装信息有冲突','供应商或系统器件库标为 '+c.plannedPack+'，图中封装名称为 '+c.boardPack+'。',[c.id,c.mpn,c.sku],'请核对贴片与直插版本、实采型号及焊盘。这只是名称对照。',[]);
+   else if(c.mismatch)add('mapping-'+c.id,'ask',c.id+' 的引脚或封装与规则不一致','同系列、同名符号也可能有不同封装。',[c.id,c.mpn,c.pack],'先核对每一脚的编号、名称和封装，已停用该器件的规则。',[]);
   }
   const valueAt=n=>rails.get(find(n))?.v;
   const put=(n,v,origin)=>{
@@ -164,6 +170,34 @@ const Review=(()=>{
    }
   }
 
+  for(const c of amps){
+   const pos=node(c,8),neg=node(c,4),p=valueAt(pos);
+   const [lo,hi,inLow,inHigh]=refs.tl072.rows.oprange.nums;
+   const keys=['tl072.oprange','tl072.pair','tl072.grade'];
+   if(!pos||!neg||!grounds.has(neg)||grounds.has(pos)||pos===neg||tainted.has(pos)){
+    add(c.id+'-op-gnd','ask',c.id+' 供电接法需确认','目前仅支持负电源接已知参考地的 TL072CP。',[c.id+'.4',neg,c.id+'.8',pos],'确认是否为双电源或虚拟地电路。',keys);continue;
+   }
+   const supplyOK=Number.isFinite(p)&&p>=lo&&p<=hi;
+   const desc=Number.isFinite(p)?'已知 '+pos+' 为 '+fmt(p)+' V。':'未给出 '+pos+' 的电压。';
+   add(c.id+'-op-rail',!Number.isFinite(p)?'ask':supplyOK?'ok':'risk',c.id+' 推荐供电范围 '+lo+'–'+hi+' V',desc+' 仅针对 P 封装、负电源接地的单电源设计。',[pos,c.id+'.8',c.id+'.4',neg],'对照实际器件批次和工作温度。电源合规不代表输入电压合规。',keys);
+   for(const pin of [3,5]){
+    const n=node(c,pin),label=c.id+' 第 '+pin+' 脚',id=c.id+'-bias-'+pin;
+    if(!n){add(id,'ask',label+' 未接入可识别的网络','未判断该运放通道的用途。',[c.id+'.'+pin],'复核未使用通道的处理方式。',keys);continue}
+    const adjacent=on(n).filter(t=>t.id!==c.id&&!(t.kind==='R'&&t.ohm===0));
+    const pair=adjacent.filter(t=>t.kind==='R'&&t.ohm>0),a=pair.find(t=>across(t,n)===pos),b=pair.find(t=>across(t,n)===neg);
+    const only=c.pins.filter(x=>find(x.net)===n).length===1;
+    if(!only||!a||!b||a===b||pair.length!==2||adjacent.some(t=>!['C','R'].includes(t.kind)||t.kind==='R'&&!t.ohm)||rails.has(n)||grounds.has(n)||tainted.has(n)){
+     add(id,'ask',label+' 不属于简单的直流分压','该输入可能还有信号源、反馈或其他偏置支路。',[c.id+'.'+pin,n],'需结合直流工作点和输入波形复核。',keys);continue;
+    }
+    const ratio=b.ohm/(a.ohm+b.ohm),required=Math.max(lo,inLow/ratio),bias=Number.isFinite(p)?p*ratio:null;
+    const path=[pos,a.id+' '+ohms(a.ohm),c.id+'.'+pin,b.id+' '+ohms(b.ohm),neg];
+    biases.push({id:c.id,pin,ratio,required,bias,inLow,inHigh,voltage:p,rail:pos,top:a.id,bottom:b.id});
+    const present=bias!==null,bad=present&&(bias<inLow-1e-8||bias>p+inHigh+1e-8);
+    const st=required>hi?'risk':!present||!supplyOK?'ask':bad?'risk':'ok';
+    const why='输入偏置为 '+fmt(ratio,5)+' × '+pos+(present?' ≈ '+fmt(bias,4)+' V':'')+'。按手册第 5.3 节，负电源接地时输入推荐下限为 '+inLow+' V。'+(required>hi?'没有满足两项要求的标称供电。':'按此分压比例，'+pos+' 至少需 '+fmt(required,4)+' V 才满足这两项标称下限。');
+    add(id,st,label+(st==='risk'?' 输入偏置不满足推荐条件':st==='ok'?' 标称偏置在范围内':' 输入偏置需核对供电'),why,path,'地参考按运放负电源计算。仅复核静态分压，不含输入波形、偏置电流和误差。先核对实际电源、器件版本及信号余量，不宜据此直接调高整板供电。',keys);
+   }
+  }
   const addresses=new Map();
   for(const c of sensors){
    const f=refs.bme280.rows,[vmin,vmax,iomin,iomax]=f.range.nums,[abs,padExtra]=f.abs.nums;
@@ -221,10 +255,10 @@ const Review=(()=>{
   }
   const unsupported=ics.filter(c=>!c.profile&&!c.collision&&!c.mismatch);
   if(unsupported.length)add('uncovered','ask',unsupported.length+' 颗芯片没有专用检查','已读出器件信息，未验证这些芯片的电气条件。',unsupported.slice(0,10).map(c=>c.id+' '+c.mpn),'单独核对这些芯片的供电、接口和配置要求。',[]);
-  if(!regs.length&&!sensors.length&&!lanes.length)add('no-model','ask','本工程没有可运行的专用规则','未匹配经过核验的器件与引脚组合，不能给整板下结论。',[],'可手动指定总线与电源参数。需要新器件的规则时先核对原厂资料。',[]);
+  if(!regs.length&&!sensors.length&&!amps.length&&!lanes.length)add('no-model','ask','本工程没有可运行的专用规则','未匹配经过核验的器件与引脚组合，不能给整板下结论。',[],'可手动指定总线与电源参数。需要新器件的规则时先核对原厂资料。',[]);
   const order={danger:0,risk:1,ask:2,ok:3};
   reports.sort((a,b)=>order[a.status]-order[b.status]);
-  return {items,ics,covered:ics.filter(c=>c.profile).length,lanes,outputs,reports,nets:net.nets,
+  return {items,ics,covered:ics.filter(c=>c.profile).length,lanes,outputs,biases,reports,nets:net.nets,
    counts:Object.fromEntries(Object.keys(order).map(q=>[q,reports.filter(r=>r.status===q).length]))};
  }
  function modules(list,env,refs){

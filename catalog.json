@@ -91,5 +91,29 @@
     "pkg": "WSON-8-EP(5x6)",
     "datasheet": "https://item.szlcsc.com/datasheet/W25Q128JVPIQ/213201.html",
     "state": "exact"
+  },
+  {
+    "code": "C7236",
+    "mpn": "TL072CP",
+    "vendor": "TI(德州仪器)",
+    "pkg": "PDIP-8",
+    "datasheet": "https://www.ti.com/cn/lit/ds/symlink/tl072.pdf",
+    "state": "exact"
+  },
+  {
+    "code": "C7593",
+    "mpn": "NE555DR",
+    "vendor": "TI(德州仪器)",
+    "pkg": "SOIC-8",
+    "datasheet": "https://www.ti.com/cn/lit/ds/symlink/sa555.pdf",
+    "state": "exact"
+  },
+  {
+    "code": "C430621",
+    "mpn": "DB301V-5.0-2P-BU-P",
+    "vendor": "DORABO(地博电气)",
+    "pkg": "插件,P=5mm",
+    "datasheet": "https://item.szlcsc.com/datasheet/DB301V-5.0-2P-BU-P/426266.html",
+    "state": "exact"
   }
 ]

@@ -15,10 +15,10 @@
  <div class="intro"><div><h1>投板前，检查芯片接到的电压和信号</h1>
  <p>读取器件和接线，按原厂手册复算，指出哪颗元件会影响哪一个引脚。</p></div>
  <button data-act="load" class="primary upload"><span aria-hidden="true">＋</span> 导入嘉立创网表</button></div>
- <nav id="tabs" aria-label="检查场景"><button data-act="sample">01　传感器供电</button><button data-act="modules">02　三块模块共用总线</button><button data-act="own">我的原理图</button></nav>
+ <nav id="tabs" aria-label="检查场景"><button data-act="sample">01　传感器供电</button><button data-act="modules">02　三块模块共用总线</button><button data-act="bias">03　运放偏置</button><button data-act="own">我的原理图</button></nav>
  <div id="notice" role="status" hidden></div>
  <main id="main"></main>
- <section class="baseNote"><strong>检查范围</strong><span>目前只对 TLV75801P（DBV 封装）、BME280 和指定条件下的 I²C 无源上拉做专项复核。计算采用标称值，未覆盖瞬态、温升、布线及实际负载。未报风险不代表整板可投产。</span></section>
+ <section class="baseNote"><strong>检查范围</strong><span>目前只对 TLV75801P（DBV 封装）、BME280、TL072CP 和指定条件下的 I²C 无源上拉做专项复核。计算采用标称值，未覆盖瞬态、温升、布线及实际负载。未报风险不代表整板可投产。</span></section>
  <footer>SenseQ　/　原理图静态复核原型　·　数据保留在本页，刷新后清空手动修改。<button data-act="license" class="link">资料和开源许可</button></footer>
 </div>
 <input id="pick" type="file" accept=".enet,.json" hidden>

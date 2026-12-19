@@ -27,6 +27,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await click('modules');assert((await text()).includes('733.33 Ω'));await screen('boards');
   await click('one');assert((await text()).includes('1.32 mA'));await click('one-off');assert((await text()).includes('2.64 mA'));
   await key('enabled:2').check();assert((await text()).includes('3.95 mA'));await key('sink').fill('5');assert((await text()).includes('符合当前'));
+  await click('bias');assert((await text()).includes('2.5 V'));await screen('bias');await click('at-nine');assert((await text()).includes('4.5 V'));await click('at-unknown');assert((await text()).includes('至少需 8 V'));await click('reset');
   await click('own');await pg.locator('#pick').setInputFiles('examples/risk/SenseQ.enet');await pg.waitForFunction(()=>document.getElementById('result')?.innerText.includes('电压未知'));
   await key('vin').fill('5');assert((await text()).includes('超过绝对上限'));
   for(const [k,v] of Object.entries({target:'3.3',tol:'5',cap:'100',vol:'0.4',sink:'3'}))await key(k).fill(v);await key('khz').selectOption('400');
@@ -37,18 +38,18 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await pg.locator('#pick').setInputFiles({name:'broken.enet',mimeType:'application/json',buffer:Buffer.from('{')});await pg.waitForFunction(()=>document.getElementById('notice').innerText.includes('导入未完成'));
   await pg.locator('#pick').setInputFiles('examples/linked-nominal/SenseQ.enet');await pg.waitForFunction(()=>document.getElementById('result')?.innerText.includes('电压未知'));
   await click('sample');await click('manuals');
-  const files=['tlv758p','bme280','slva689'].map(n=>'refs/'+n+'.pdf');
+  const files=['tlv758p','bme280','tl072','slva689'].map(n=>'refs/'+n+'.pdf');
   if(files.every(f=>fs.existsSync(f))){
    await pg.locator('#pdfpick').setInputFiles(files);
    await pg.waitForFunction(()=>document.querySelector('#pdfstatus')?.textContent.includes('slva689.pdf')&&!document.querySelector('dialog [data-act=pdf]').disabled,null,{timeout:35000});
-   console.log('PDF',await pg.locator('#pdfstatus').innerText());assert.equal(await pg.locator('.manual .ok').count(),3);
+   console.log('PDF',await pg.locator('#pdfstatus').innerText());assert.equal(await pg.locator('.manual .ok').count(),4);
   }
   await pg.locator('#pdfpick').setInputFiles({name:'other.pdf',mimeType:'application/pdf',buffer:Buffer.from('xx')});await pg.waitForFunction(()=>document.querySelector('#pdfstatus')?.textContent.includes('未通过'));
   await pg.keyboard.press('Escape');
   await pg.pdf({path:out+'print.pdf',format:'A4',printBackground:true,margin:{top:'12mm',bottom:'14mm',left:'12mm',right:'12mm'}});
   for(const width of [390,320,750,850,1024]){
    await pg.setViewportSize({width,height:844});
-   for(const t of ['sample','modules','own']){await click(t);await fits();if(width===390)await screen(t+'-mobile')}
+   for(const t of ['sample','modules','bias','own']){await click(t);await fits();if(width===390)await screen(t+'-mobile')}
   }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS browser, local, interaction, export, print, phone / tablet / desktop');
  }finally{await b.close()}

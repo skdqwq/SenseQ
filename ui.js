@@ -32,7 +32,8 @@
   const buses=[{line:'SDA',net:c.sda},{line:'SCL',net:c.scl}].filter(b=>b.net);
   return {rails:Object.fromEntries(rails),targetNet:c.targetNet,target:c.target,tol:c.tol,khz:c.khz,cap:c.cap,sink:c.sink,vol:c.vol,buses,overrides:c.overrides};
  }
- const model=()=>mode==='sample'?sampleCfg:mode==='own'?ownCfg:mods;
+ let biasCfg={rails:{VCC:5},overrides:{}};
+ const model=()=>mode==='sample'?sampleCfg:mode==='own'?ownCfg:mode==='bias'?biasCfg:mods;
  function notice(t=''){$('#notice').hidden=!t;$('#notice').textContent=t}
  function modal(title,content,big=false){
   const d=$('#dialog');$('#dialogTitle').textContent=title;$('#dialogBody').innerHTML=content;d.className=big?'sheetDialog':'';
@@ -121,6 +122,19 @@
   '<details class="panel fold" data-detail="boards"><summary>查看三份原始连线和来源</summary><div class="inner">'+db.boards.map(b=>'<div class="tile"><h3>'+link(b.source,'SparkFun · '+b.name)+'</h3><p class="minor">接口 '+esc(b.connector)+'　仅按原理图中默认闭合的焊桥计算</p>'+b.pulls.map(t=>'<p class="minor">'+esc(t.line+' · '+t.ref+'　'+t.value+'Ω')+'</p>'+trace(t.path)).join('')+'</div>').join('')+'<p class="note">提取、简化自 SparkFun 的三份 EAGLE 原理图。'+link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0')+'　原板未改动。条件变化会改变结果。</p></div></details>';
  }
  function moduleSide(){return panel('连接与上拉',db.boards.map((b,i)=>'<div class="tile"><b>'+esc(b.name)+'</b><div class="minor">'+esc(b.pulls.map(t=>t.ref+' · '+t.value+'Ω').join('　'))+'</div><div class="group">'+check('installed:'+i,mods.installed[i],'接入模块')+check('enabled:'+i,mods.enabled[i],'启用上拉')+'</div></div>').join(''),btn('reset','重置','link'))+panel('总线条件',knobs(mods,true)+'<p class="note">此处改变接入数量时总电容保持不变，便于单独观察上拉影响。实际增减模块后请重新估计总电容。</p>')}
+ function biasHero(r){
+  const x=r.biases[0],rep=r.reports.find(q=>q.id==='U3-bias-3'),status=rep?.status||'ask',known=x?.bias!=null;
+  const v=known?fmt(x.voltage)+' V':'未给出',lower=db.facts.tl072.rows.oprange.nums[2];
+  const title=status==='risk'?'供电在范围内，输入偏置却不足':status==='ok'?'输入偏置满足标称下限':'输入偏置需要补充条件';
+  const summary=status==='risk'?'TL072CP 的供电满足推荐范围。R4、R6 将电压分给第 3 脚，得到 '+fmt(x.bias)+' V，低于 '+lower+' V 的推荐下限。':rep?.body;
+  const top='<section class="panel hero"><div class="meta"><strong>嘉立创示例 · 波形变换电路</strong><span>直流偏置支路等效模型</span></div><div class="headline">'+tag(status)+'<h2>'+esc(title)+'</h2></div><p class="desc">'+esc(summary)+'</p>';
+  return top+flow(status,[['U3 · 内部 VCC',v,'负电源脚接地'],['R4、R6 · 分压比例',x?fmt(x.ratio*100,2)+' %':'待确认','R6 ÷ (R4 + R6)'],['U3 · 第 3 脚',known?fmt(x.bias,4)+' V':'待确认','推荐下限 '+lower+' V']])+
+   '<div class="actions">'+btn('at-five','试算 5 V')+btn('at-nine','试算 9 V','primary')+btn('at-unknown','移除电压条件')+'</div><p class="note">根据原图 U3、R4、R6 的接法独立重建。此处的 VCC 指二极管之后的芯片电源，不能用外部接口电压直接代替。5 V 和 9 V 是演示假设，不代表原板设定。第二通道及信号摆幅仍要单独确认。</p></section>';
+ }
+ function biasSide(r){
+  return panel('偏置条件','<div class="fields">'+field('芯片端 VCC / V','biasV',biasCfg.rails.VCC,'未知时留空','number',true)+['R4','R6'].map((v,i)=>field(v+(i?' · 下臂':' · 上臂'),'R:'+v,r.items.find(c=>c.id===v).value,'如 47k','text')).join('')+'</div><div class="prompt">试试移除电压条件。只要电阻接法明确，工具就能倒推出这一路输入对电源的最低要求。</div>',btn('reset','恢复示例','link'))+
+   panel('原厂依据','<p>只套用 TL072CP 的 P 封装条件。手册按型号和封装分别给出推荐输入电压。</p>'+sources(['tl072.oprange','tl072.pair','tl072.grade'])+'<p class="note">静态估算未覆盖信号摆幅、供电纹波、器件批次差异和输入偏置电流。请勿据此直接调高整板电压。</p>');
+ }
  function render(side=true){
    const previous=side?null:new Set(all('#result details[open]').map(i=>i.dataset.detail));
    all('nav button').forEach(b=>{b.classList.toggle('active',b.dataset.act===mode);b.setAttribute('aria-pressed',b.dataset.act===mode)});
@@ -129,6 +143,9 @@
    if(!ready){$('#main').innerHTML=landing();last=null;return}
    let left,right;
    if(mode==='modules'){left=modulesMain();if(side)right=moduleSide()}
+   else if(mode==='bias'){
+    last=Review.audit(db.bias,biasCfg,db.facts,db.catalog);left=biasHero(last)+list(last)+parts(last);if(side)right=biasSide(last);
+   }
    else{
      last=Review.audit(mode==='sample'?db.samples[variant].raw:own.raw,mode==='sample'?sampleCfg:ownEnv(),db.facts,db.catalog);
      left=(mode==='sample'?sampleHero(last):ownHero(last))+list(last)+parts(last);
@@ -150,11 +167,11 @@
   const spots=group[key]||group.path,desc={path:'追踪 R1、R2 的反馈分压，沿 VDD_3V3 找到 U2 的 VDD、VDDIO。',bus:'R3、R4 分别上拉数据与时钟。下方的 J2 是主控接口。',cap:'输入和输出的标称电容分布在两处，实际有效值需要查询偏压曲线。'};
   modal((variant==='risk'?'A　待审版':'B　修正版')+' · EDA 导出原图','<p>'+esc(desc[key])+'</p><p class="minor">橙框标出示例位置。原图不随临时试算变化。此图只用于原理图复核，未设计 PCB。</p><div class="sheet"><img alt="SenseQ 传感器原理图" src="data:image/png;base64,'+db.samples[variant].picture+'">'+spots.map(([x,y,w,h])=>'<div class="hl" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></div>').join('')+'</div>',true)
  }
- const basis={adjust:'稳压设定值与反馈基准',mapping:'DBV 脚号',limits:'输入与可设输出范围',caps:'标称电容范围',effective:'降额电容下限',bias:'反馈电流',range:'VDD 与 VDDIO 的工作范围',abs:'电源和接口绝对最大额定值',pinout:'引脚顺序',mode:'I²C 选择条件',address:'地址绑带',rc:'上升时间系数',rise:'上升时间限值',sink:'低电平与灌电流参考条件'};
+ const basis={pair:'双运放引脚顺序',oprange:'推荐供电和输入电压',grade:'不同晶圆批次的适用条件',adjust:'稳压设定值与反馈基准',mapping:'DBV 脚号',limits:'输入与可设输出范围',caps:'标称电容范围',effective:'降额电容下限',bias:'反馈电流',range:'VDD 与 VDDIO 的工作范围',abs:'电源和接口绝对最大额定值',pinout:'引脚顺序',mode:'I²C 选择条件',address:'地址绑带',rc:'上升时间系数',rise:'上升时间限值',sink:'低电平与灌电流参考条件'};
  function manuals(){
-  modal('检查依据与原厂手册','<p>本页使用从三份指定版本 PDF 提取并核对的参数。点击页码可访问原厂；选择本机的同版本原文件，可在浏览器里重新提取并比对，没有文件上传。</p><div class="actions">'+btn('pdf','选择原厂 PDF 复核','primary')+'</div><div id="pdfstatus" aria-live="polite" class="note"></div>'+
+  modal('检查依据与原厂手册','<p>本页使用从四份指定版本 PDF 提取并核对的参数。点击页码可访问原厂；选择本机的同版本原文件，可在浏览器里重新提取并比对，没有文件上传。</p><div class="actions">'+btn('pdf','选择原厂 PDF 复核','primary')+'</div><div id="pdfstatus" aria-live="polite" class="note"></div>'+
    Object.entries(db.facts).map(([k,t])=>'<div class="manual"><div class="spread"><h3>'+link(Manuals[k].url,Manuals[k].title)+'</h3>'+tag(proofs[k]?'ok':'ask',proofs[k]?'本次已核对':'已核对的内置参数')+'</div><p>'+esc(t.rev)+' · '+t.pages+' 页</p><ul>'+Object.entries(t.rows).map(([dim,v])=>'<li>'+jump(k,dim,basis[dim])+((v.nums.length&&dim!=='mode')?'　'+v.nums.map(esc).join(' / '):'')+'</li>').join('')+'</ul><div class="minor">SHA-256　'+esc(t.sha256)+'</div></div>').join('')+
-   '<p class="note">只识别这三份已核验文件的文字层。新版本、缺失页面和扫描件不会自动覆盖已有依据。原厂链接的内容可能更新。各数值的单位和适用条件请以对应表格为准。</p>');
+   '<p class="note">只识别这四份已核验文件的文字层。新版本、缺失页面和扫描件不会自动覆盖已有依据。原厂链接的内容可能更新。各数值的单位和适用条件请以对应表格为准。</p>');
  }
  let pdfjs;
  async function importLocal(z){
@@ -197,9 +214,9 @@
  }
  function exportResult(){
    if(!last)return;
-   const record={scope:'原理图静态复核；标称条件，仅覆盖启用的规则。样例及组合场景均非实测。',view:mode,file:mode==='own'?own.name:mode==='sample'?variant:'共用总线假设',conditions:mode==='own'?ownEnv():model(),drc:mode==='own'?own.drc:mode==='sample'?db.samples[variant].drc:undefined,manuals:db.facts,links:Manuals,pdfRechecked:Object.keys(proofs)};
+   const record={scope:'原理图静态复核；标称条件，仅覆盖启用的规则。样例及组合场景均非实测。',view:mode,file:mode==='own'?own.name:mode==='sample'?variant:mode==='bias'?'运放偏置等效模型':'共用总线假设',conditions:mode==='own'?ownEnv():model(),drc:mode==='own'?own.drc:mode==='sample'?db.samples[variant].drc:undefined,manuals:db.facts,links:Manuals,pdfRechecked:Object.keys(proofs)};
    if(mode==='modules'){record.sources=db.boards;record.lanes=last.lanes}
-   else Object.assign(record,{counts:last.counts,coverage:{total:last.ics.length,matched:last.covered,devices:last.ics.map(c=>({id:c.id,sku:c.sku,mpn:c.mpn,profile:c.profile}))},reports:last.reports,lanes:last.lanes,outputs:last.outputs});
+   else Object.assign(record,{counts:last.counts,coverage:{total:last.ics.length,matched:last.covered,devices:last.ics.map(c=>({id:c.id,sku:c.sku,mpn:c.mpn,profile:c.profile}))},reports:last.reports,lanes:last.lanes,outputs:last.outputs,biases:last.biases});
    save('SenseQ-'+mode+'-review.json',record)
  }
  document.addEventListener('click',e=>{
@@ -216,7 +233,8 @@
    if(a.startsWith('loc-'))return schematic(a.slice(4));
    if($('#dialog').open)$('#dialog').close();
    notice();
-   if(['sample','modules','own'].includes(a))mode=a;
+   if(['sample','modules','own','bias'].includes(a))mode=a;
+   if(['at-five','at-nine','at-unknown'].includes(a))biasCfg.rails.VCC=a==='at-five'?5:a==='at-nine'?9:'';
    if(a==='clear'){own=null;db.imported=null;resetOwn()}
    if(a==='risk'||a==='nominal'){mode='sample';variant=a;sampleCfg={...copy(db.cfg),overrides:{}}}
    if(a==='try')sampleCfg.overrides.R1='49.9k';
@@ -224,6 +242,7 @@
     if(mode==='own')resetOwn();
     if(mode==='sample')sampleCfg={...copy(db.cfg),overrides:{}};
     if(mode==='modules')resetMods();
+    if(mode==='bias')biasCfg={rails:{VCC:5},overrides:{}};
    }
    if(['one','all-on','one-off'].includes(a)){mods.installed=[true,a!=='one',a!=='one'];mods.enabled=[true,true,a!=='one-off']}
    render();
@@ -234,6 +253,7 @@
    const c=model(),v=el.type==='checkbox'?el.checked:el.value;
    if(k.includes(':')){const [key,id]=k.split(':');if(key==='R')c.overrides[id]=v;else c[key][id]=v}
    else if(k==='vin'&&mode==='sample')c.rails.VIN5=v;
+   else if(k==='biasV'&&mode==='bias')c.rails.VCC=v;
    else c[k]=v;
    if(mode==='own'&&((c.rail&&c.rail===c.rail2&&c.vin!==''&&c.vin2!=='')||(c.sda&&c.sda===c.scl))){
      notice('两组电源或数据、时钟网络重复。请重新选择，已暂停本次复核。');
@@ -251,7 +271,7 @@
    }catch(err){notice('导入未完成，保留上一次显示。'+err.message)}
  };
  $('#pdfpick').onchange=async e=>{
-   const files=[...e.target.files].slice(0,3);e.target.value='';if(!files.length)return;
+   const files=[...e.target.files].slice(0,4);e.target.value='';if(!files.length)return;
    const status=$('#pdfstatus');if(!status)return;
    const out=[];$('#dialog [data-act="pdf"]').disabled=true;
    for(const f of files){

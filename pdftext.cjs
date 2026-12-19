@@ -11,7 +11,7 @@ const extract=async src=>{
  await pdf.destroy();return pages;
 };
 if(require.main===module)(async()=>{
- for(const n of ['bme280','tlv758p','slva689']){
+ for(const n of Object.keys(require('./handbooks').Manuals)){
   const pages=await extract('refs/'+n+'.pdf');
   fs.writeFileSync('refs/'+n+'-pages.json',JSON.stringify(pages,null,2));console.log(n,pages.length);
  }

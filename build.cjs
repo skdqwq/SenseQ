@@ -7,7 +7,7 @@ const base=p=>fs.readFileSync(pathOf(p)).toString('base64');
 function render({imported=null,catalog=data('catalog.json'),facts=data('facts.json')}={}){
  const samples={};
  for(const name of ['risk','nominal'])samples[name]={raw:data('examples/'+name+'/SenseQ.enet'),drc:data('examples/'+name+'/check.json'),picture:base('examples/'+name+'/page.png')};
- const blob={samples,cfg:data('examples/conditions.json'),boards:data('external.json'),catalog,facts,imported,
+ const blob={samples,cfg:data('examples/conditions.json'),bias:data('examples/bias.enet'),boards:data('external.json'),catalog,facts,imported,
   pdf:[base('vendor/pdf.min.mjs.gz'),base('vendor/pdf.worker.min.mjs.gz')],license:read('licenses/pdfjs-dist.txt')};
  const vars={CSS:read('review.css'),BOOKS:read('handbooks.js'),ENGINE:read('engine.js'),UI:read('ui.js'),DATA:JSON.stringify(blob).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')};
  return read('review.html').replace(/\/\*__(\w+)__\*\/|__DATA__/g,(_,n)=>vars[n||'DATA']);

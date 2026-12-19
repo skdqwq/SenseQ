@@ -84,6 +84,31 @@
       }
     }
   },
+  "tl072": {
+    "id": "tl072",
+    "rev": "SLOS080W",
+    "pages": 89,
+    "sha256": "fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a",
+    "rows": {
+      "pair": {
+        "page": 5,
+        "nums": []
+      },
+      "oprange": {
+        "page": 11,
+        "nums": [
+          4.5,
+          40,
+          4,
+          0.1
+        ]
+      },
+      "grade": {
+        "page": 34,
+        "nums": []
+      }
+    }
+  },
   "slva689": {
     "id": "slva689",
     "rev": "SLVA689A",

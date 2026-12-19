@@ -58,6 +58,23 @@ const T=require('./timing'),W=require('./current');
   await act('plBind');await check();assert.match(await text(),/均值变化主要来自高电流段/);
   await tab('wave');await page.locator('summary').filter({hasText:'截取指定窗口'}).click();await set({plFrom:.2,plTo:18});await act('plRange');await check();
   const compared=await save('compare.json');assert.equal(obj(compared).triage.comparison.used,false);
+  await select('timed');await act('reset');await act('plLive');await select('standby');await select('timed');
+  const live=obj(await save('live.json'));assert(!live.session.log&&!live.firmware&&!live.triage.lab);
+  await load('examples/standby.cir');await act('plMeter');await page.locator('#dbody summary').filter({hasText:'测试记录'}).click();
+  const sample=require('./validation/models/qwen.json').runs[0];
+  const evidence={type:'senseq-evidence',version:require('./condition-notes.js').version,note:sample.input,response:sample.response,result:{budgetUA:15000}};
+  const tryNote=async rec=>load({name:'evidence.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rec))},'plEvidence');
+  await tryNote({...evidence,response:'{"budget":1,"measured":2}'});
+  assert(await at('derror').isVisible());assert.equal(await at('plBudget').inputValue(),'');
+  await tryNote({...evidence,response:'{"budget":3,"measured":0}'});await check();
+  assert.match(await at('plCitations').innerText(),/缺少完整证据/);
+  await tryNote(evidence);await check();assert.match(await at('plCitations').innerText(),/第 3 行/);
+  await act('plUseEvidence');assert(await at('derror').isVisible());assert.equal(await at('plMeasured').inputValue(),'');
+  await at('plReviewed').check();await act('plUseEvidence');await check();
+  assert.equal(await at('plBudget').inputValue(),'45');assert.equal(await at('plMeasured').inputValue(),'88');
+  await act('plSaveMeter');await check();const noteRecord=obj(await save('note.json'));
+  assert.equal(noteRecord.triage.gap,43);assert(!JSON.stringify(noteRecord).includes('整板正常工作电流'));
+  await tab('models');assert.match(await text(),/Qwen3-1.7B/);assert.match(await text(),/2 家/);
   await select('timed');await act('reset');await check();
   for(const width of [320,390,768,1080,1600]){
    await page.setViewportSize({width,height:835});
@@ -68,6 +85,6 @@ const T=require('./timing'),W=require('./current');
    }
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('PASS. Plan, measurement, waveform comparison, timing hints, estimate, undo, recovery and five viewport widths.',artifacts);
+  console.log('PASS. Plan, measurement, waveform comparison, timing hints, estimate, undo, recovery, note evidence and five viewport widths.',artifacts);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

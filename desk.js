@@ -32,10 +32,10 @@
  const tabs={plan:'排查清单',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
  const workspace=PlannerUI({$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
-    setLog:x=>{if(x)logs.set(item.id,x);else logs.delete(item.id)},
-    setFW:x=>{if(x)files.set(item.id,x);else files.delete(item.id)},
+    setLog:x=>logs.set(item.id,x||null),
+    setFW:x=>files.set(item.id,x||null),
     redirect:(next,top=true)=>{if($('panel').open)$('panel').close();mode=next||mode;render();if(top)window.scrollTo(0,0)},
-    refresh:()=>render(),config:()=>config(),jump:id=>go(id),change:(next,reset=false)=>{if(reset)next=edits(next);update(next,'已按当前工况复算',!reset)}
+    refresh:()=>render(),config:()=>config(),jump:id=>go(id),change:(next,reset=false,manual=false)=>{if(reset)next=edits(next);update(next,'已按当前工况复算',!reset&&!manual)}
  });
  function clicked(k){return pack.examples.find(q=>q.id===k)||imported}
  function showError(e){
@@ -319,10 +319,6 @@
     text(ext(pack.mux.source,'SparkFun Qwiic Mux')+' · '+ext(pack.mux.scale.source,'Qwiic Scale')+' · 跳线与上拉事实摘录，'+ext(pack.mux.license,'CC BY-SA 4.0'))))+
     card('不能由此得出的结论',text('供电环路候选来自引脚功能和可达性。不会模拟芯片内部反灌电流、上电时序、热行为、睡眠固件、所有器件的动态功耗或 PCB 寄生。抽样无报警不代表整板可靠。'));
  }
- function validLog(v){
-  const r=v?.report;
-  return !!(r&&typeof v.title==='string'&&typeof v.synthetic==='boolean'&&Array.isArray(r.bucket)&&r.bucket.length>0&&r.bucket.length<=600&&r.bucket.every(x=>x&&isnum(x.min)&&isnum(x.max))&&Array.isArray(r.warnings)&&r.warnings.every(t=>typeof t==='string')&&Array.isArray(r.bouts)&&r.bouts.length<=60&&r.bouts.every(b=>b&&[b.at,b.max,b.duration,b.samples].every(isnum))&&[r.peak,r.floor,r.duration,r.points,r.threshold,r.count,r.mean,r.highFraction,r.typical,r.chargeUAh].every(isnum)&&['periodic','steady','pulse','review'].includes(r.kind));
- }
  async function loadWave(f){
   if(!f)return;if(f.size>16*1024*1024)throw Error('电流记录不能超过 16 MiB');
   const target=item,str=await f.text(),log=CurrentLog.fromText(f.name,str);
@@ -376,8 +372,24 @@
    (r.bouts.length?more('前 60 个高电流段',rows(['开始 (s)','持续时间 (ms)','峰值 (µA)','间隔数'],r.bouts.map(b=>[num(b.at,5),num(b.duration*1000,4),num(b.max,3),num(b.samples,0)]))):''));
   return out+workspace.wave()+detail+lead;
  }
+ function modelProof(){
+   const p=pack.proof;
+   if(!p)return card('工况提取',text('未找到与当前代码一致的实测记录。运行 node note-model.cjs --verify 检查。'));
+   const details=p.cases.map((c,i)=>more(['工作与休眠','单位不同','缺少整板读数'][i]+' · '+h(c.id),
+    '<pre>'+h(ConditionNotes.prompt(c.note))+'</pre>'+text('预期行号与换算结果　'+h(JSON.stringify(c.expected)))+
+    rows(['本地模型','回复原文','本地复核'],p.results.map(r=>[h(r.reportedModel),'<code>'+h(r.answers[i])+'</code>',
+      r.rows[i].pass?tag('ok','通过'):tag('risk','未通过')+' '+h(r.rows[i].error)])))).join('');
+   return card('从测试记录提取工况',text('模型只选证据行，程序读取原文并换算单位。若记录只有单颗传感器的电流，整板实测一栏应留空。')+
+    metrics([['同题通过',p.distinctPassingProviders+' 家','同一提供方去重'],['实际运行',p.results.length+' 个模型','本地 GGUF 权重'],['公开样例',p.cases.length+' 组','小样本功能验证']])+
+    rows(['模型及版本','权重来源','结果','逐题核对'],p.results.map(r=>[h(r.reportedModel),r.source==='publisher'?'原厂发布':'社区量化',
+     tag(r.pass?'ok':'risk',r.passed+' / '+r.total),r.rows.map(t=>t.pass?'通过':'未通过').join('　')]))+
+    text('下方可查每题输入和每个模型的原始回复。网页不联网，也不收集密钥。通过结果仅限于这组输入。')+details+
+    more('怎样使用自己的测试记录',text('用本地推理程序生成候选，在“排查清单 → 填写读数”中打开。逐行确认供电位置和休眠阶段后再保存。')+
+     '<pre>node note-model.cjs --verify\nnode note-model.cjs --extract qwen Qwen3-1.7B-Q8_0.gguf out/note.json examples/sleep-note.txt</pre>'+
+     text('运行器安装和公开样例见源码包 MODEL_TEST.md。任务摘要 '+h(p.taskSHA256)+ '。')));
+ }
  function models(){
-   return card('同一任务，逐家记录',text('已定义 10 家调用方式。这里只做离线答案核对，随包没有真实厂商通过记录。网页不接收 API 密钥。')+
+   return modelProof()+card('扩展任务 · 电路计算复核',text('另有 10 家云端接口的适配代码。以下手工核对只检查回复内容，不能证明接入了某一厂商。')+
    '<div class="row stack">'+pack.providers.map(p=>tag('',p.name)).join('')+'</div>'+
     actions(btn('task','下载公开测试题','primary'),btn('copytask','复制题目'))+
     more('查看标准任务 · '+h(ModelEval.version),'<pre>'+h(ModelEval.task)+'</pre>')+
@@ -431,7 +443,8 @@
    ])+
    '<h3>直接读取 .eprj3</h3>'+text('在源码包中执行，需已连接嘉立创 EDA 专业版 CLI。本程序仅在副本中打开工程。网页不能单独读取 .eprj3 入口文件。加 --locate 可在本地报告中标记所选原理图页的引脚。此时报告含原图，分享前请核对。')+
    '<pre>node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/board.html --config examples/domain.json --locate --markdown</pre>'+
-   text('支持 .cir、.sp、.ckt 等线性网表子集。选择“工作余量”可检查电压、公差、功率和可用的小信号响应。')+actions(btn('open','选择本地网表','primary'),btn('viewConfig','查看条件示例')));
+   text('支持 .cir、.sp、.ckt 等线性网表子集。选择“工作余量”可检查电压、公差、功率和可用的小信号响应。')+actions(btn('open','选择本地网表','primary'),btn('viewConfig','查看条件示例'))+
+   more('开源许可与第三方资料',pack.notices.map(([name,body])=>more(h(name),'<pre>'+h(body)+'</pre>')).join('')));
  }
  function download(filename,content,type='application/json'){
    const url=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename;
@@ -465,11 +478,9 @@
     Triage.run(checked,raw.settings,{...restoreBook,log:restoreLog,fw:restoreFW});
     if(!ref)imported=source;
     cache.set(source.id,{env:raw.settings,experiment:readings,sim:v.sim===true,fieldMode:false});
-    logs.delete(source.id);files.delete(source.id);
+    logs.set(source.id,restoreLog);files.set(source.id,restoreFW);
     workspace.restore(source.id,restoreBook);
-    if(restoreFW)files.set(source.id,restoreFW);
-    if(restoreLog)logs.set(source.id,restoreLog);
-    go(source.id);if(!restoreLog)logs.delete(source.id);if(!restoreFW)files.delete(source.id);
+    go(source.id);
     draftTrace=Math.max(0,checked.trace.candidates.findIndex(q=>q.key===v.trace));
     mode=Object.hasOwn(tabs,v.view)&&v.view!=='models'?v.view:'diagnose';
     render();toast('已从本地记录恢复并复算。未核验读数来源。');return;
@@ -506,7 +517,7 @@
    if(act.startsWith('pl')){await workspace.act(act,x);return}
    if(act.startsWith('wave')){handleWave(act);return}
    if(act==='fwLoad'){$('fwFile').click();return}
-   if(act==='fwClear'){files.delete(item.id);render();return}
+   if(act==='fwClear'){files.set(item.id,null);render();return}
    if(act==='open'){if(form)d();$('load').click();return}
    if(act==='guide'){guide();return}
    if(act==='config'){config();return}
@@ -586,6 +597,7 @@
      return;
     }
     if(t.id==='logFile'){loadWave(t.files[0]).catch(showError);t.value='';return}
+    if(t.id==='plEvidence'){clear();workspace.loadNote(t.files[0],t).catch(showError);t.value='';return}
     if(t.id==='afterFile'){workspace.importAfter(t.files[0]).catch(showError);t.value='';return}
     if(t.id==='load'){openFile(t.files[0]).catch(showError);t.value=''}
     if(t.id==='powerMode'){

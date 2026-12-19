@@ -30,11 +30,14 @@ function builtins(){
   ];
 }
 function data(pack={}){
- return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),...pack};
+ const notices=['LICENSE','THIRD_PARTY.md','licenses/Adafruit-HUZZAH32-README.txt','licenses/Adafruit-HUZZAH32-license.txt','licenses/SparkFun.md','licenses/CC-BY-SA-4.0.txt','licenses/easyeda-eprj3-skill.txt'].map(f=>[f,local(f)]);
+ let proof=null;
+ try{proof=require('./model-records.cjs').panel()}catch{ /* The electrical checks still work without optional run records. */ }
+ return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),notices,proof,...pack};
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }

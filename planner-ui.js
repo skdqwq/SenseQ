@@ -186,7 +186,34 @@ function PlannerUI(api){
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
 
+ let noteCandidate=null;
+ async function loadNote(file,input){
+   noteCandidate=null;
+   if(!file)return;
+   const panel=$('plCitations');
+   panel.textContent='';
+   if(file.size>65536)throw Error('工况候选文件不能超过 64 KiB');
+   const source=await file.text();
+   if(input!==$('plEvidence')||!$('panel').open)return;
+   let record;try{record=JSON.parse(source.replace(/^\uFEFF/,''))}catch{throw Error('请使用 note-model.cjs --extract 生成的 JSON 文件')}
+   if(record?.type!=='senseq-evidence'||record.version!==ConditionNotes.version)throw Error('请选择同版本的工况候选文件');
+   // Discard all saved amounts. Recompute against quoted lines on this computer.
+   const r=ConditionNotes.inspect(record.note,record.response);
+   const quote=(f,label)=>f?'<p><b>'+h(label)+'　'+h(f.valueUA)+' µA</b><br>第 '+f.line+' 行　'+h(f.quote)+'</p>':'<p>'+label+'　缺少原文</p>';
+   panel.innerHTML=hint(quote(r.fields.budget,'休眠目标')+quote(r.fields.measured,'整板实测'))+
+    (r.ready?flag('plReviewed','我核对了原文、供电位置和休眠阶段，两项属于同一工况',false)+actions(btn('plUseEvidence','将两项填入上方表单')):
+     text('缺少完整证据，未填入任何读数。请回到原始测试记录核实。'));
+   if(r.ready)noteCandidate=r;
+ }
+ function applyNote(){
+   if(!noteCandidate?.ready||!$('plReviewed')?.checked)throw Error('请先核对两条原文及测量条件');
+   $('plBudget').value=String(noteCandidate.budgetUA);
+   $('plMeasured').value=String(noteCandidate.measuredUA);
+   $('plEvidence').closest('details').open=false;
+   $('plMeasured').focus();toast('已填入候选。保存前请再次确认数字和误差。');
+ }
  function meterDialog(){
+   noteCandidate=null;
    const {env,log,result}=read(),p=plan();
    const nets=Object.keys(result.power.rails).filter(k=>k!==result.analysis.circuit.ground);
    const choices=[['','仅记录整板读数'],...nets.map(v=>[v,v])];
@@ -196,6 +223,8 @@ function PlannerUI(api){
     fields(field('plDi','单次电流误差 ±µA',p.errorUA),field('plDv','单次电压误差 ±V',p.errorV),field('plMeterR','电压表输入阻抗 (MΩ)',env.meterMOhm??10))+
     text('默认 10 MΩ、±2 µA 与 ±0.02 V 只是演示设置。请按实际量程、仪表规格和重复性调整。')+
     (log?hint('当前有一段'+(log.synthetic?'合成':'本地')+'波形。保存手填值后暂停使用波形均值。'):'')+
+    more('从本地模型的测试记录中填入读数',text('选择 note-model.cjs --extract 生成的候选。逐行核对后仅写入两项数值，原文不会进入导出记录。')+
+     '<label>候选记录 JSON<input type="file" id="plEvidence" accept=".json"></label><div id="plCitations"></div>')+
     actions(btn('plSaveMeter','保存读数','primary'),btn('config','设置各路供电')));
  }
  function saveMeter(){
@@ -208,7 +237,7 @@ function PlannerUI(api){
    delete next.repeatUA;
    if(meter!==(env.meterNet||'')){delete next.experiments;delete next.branchTest}
    book().waveBound=false;book().lab=false;
-   change(next);redirect('plan');
+   change(next,false,read().sim);redirect('plan');
  }
  function testDialog(t,p,demo=false){
     if(!t||p.restricted)throw Error('请先核实供电与安全条件');
@@ -339,6 +368,7 @@ function PlannerUI(api){
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
   if(a==='plMeter')return meterDialog();
+  if(a==='plUseEvidence')return applyNote();
   if(a==='plSaveMeter')return saveMeter();
   if(a==='plSamplePair')return tryPair();
   if(a==='plLoadAfter')return $('afterFile').click();
@@ -375,5 +405,5 @@ function PlannerUI(api){
   if(a==='plUndo'){b.records.pop();redirect('plan');toast('最近一条读数已撤销，重新计算了排查顺序');return}
   if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc}),'text/markdown');
  }
- return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter};
+ return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote};
 }

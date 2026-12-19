@@ -1,0 +1,46 @@
+{
+  "qwen": {
+    "provider": "qwen",
+    "upstream": "Qwen/Qwen3-1.7B-GGUF",
+    "revision": "90862c4b9d2787eaed51d12237eafdfe7c5f6077",
+    "filename": "Qwen3-1.7B-Q8_0.gguf",
+    "sha256": "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a",
+    "bytes": 1834426016,
+    "name": "Qwen3-1.7B",
+    "template": "qwen",
+    "source": "publisher"
+  },
+  "tiny": {
+    "provider": "qwen",
+    "upstream": "Qwen/Qwen3-0.6B-GGUF",
+    "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+    "filename": "Qwen3-0.6B-Q8_0.gguf",
+    "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+    "bytes": 639446688,
+    "name": "Qwen3-0.6B",
+    "template": "qwen",
+    "source": "publisher"
+  },
+  "mistral": {
+    "provider": "mistral",
+    "upstream": "mistralai/Ministral-3-3B-Instruct-2512-GGUF",
+    "revision": "eb599d408350ea2bb60452cb86be7c7b2fc28227",
+    "filename": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+    "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8",
+    "bytes": 2147023008,
+    "name": "Ministral-3-3B-Instruct-2512",
+    "template": "mistral",
+    "source": "publisher"
+  },
+  "deepseek": {
+    "provider": "deepseek",
+    "upstream": "unsloth/DeepSeek-R1-Distill-Qwen-1.5B-GGUF",
+    "revision": "3cb4d15544a2a5e07439592b9a0965b6445fbd34",
+    "filename": "DeepSeek-R1-Distill-Qwen-1.5B-Q5_K_M.gguf",
+    "sha256": "5190cb74aef330f7d4cf6a6a06553248b0c5bf1054a455184bbe58c03437ba37",
+    "bytes": 1285494880,
+    "name": "DeepSeek-R1-Distill-Qwen-1.5B",
+    "template": "deepseek",
+    "source": "community-quantization"
+  }
+}

@@ -1,0 +1,69 @@
+'use strict';
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict'),{pathToFileURL}=require('url');
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.PWBIN?{executablePath:process.env.PWBIN}:{})});
+ const artifacts=fs.mkdtempSync(path.join((fs.mkdirSync('build',{recursive:true}),path.resolve('build')),'ui-run-'));
+ try{
+  const page=await browser.newPage({viewport:{width:1376,height:920},acceptDownloads:true});
+  let errors=[],external=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',q=>{if(/^https?:/i.test(q.url()))external.push(q.url())});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150))});
+  page.setDefaultTimeout(3600);
+  const at=x=>page.locator('#'+x),s=async()=>at('main').innerText();
+  const act=async x=>page.locator('[data-act="'+x+'"]').first().click(),caseId=async id=>await at('picker').isVisible()?page.selectOption('#picker',id):page.locator('#scenes [data-key="'+id+'"]').click(),tab=k=>page.locator('#tabs [data-key="'+k+'"]').click();
+  const download=async name=>{const p=page.waitForEvent('download');await act('export');const f=await p;const dest=path.join(artifacts,name+'.json');await f.saveAs(dest);return dest};
+  const load=async file=>{await at('load').setInputFiles(file);await page.waitForTimeout(80)};
+  const shot=name=>page.screenshot({path:path.join(artifacts,name+'.png')});
+  const check=async()=>{assert(!await at('error').isVisible(),await at('error').innerText());assert.deepEqual(errors,[])};
+  const file=pathToFileURL(path.resolve(process.argv[2]||'build/new.html')).href;
+  await page.goto(file);await check();assert.match(await s(),/USB_5V/);await shot('home');await act('evidence');assert.match(await s(),/Q5/);
+  await act('field');assert.equal(await at('i0').inputValue(),'1160');assert.equal(await at('u1').inputValue(),'');await act('assess');assert.match(await at('measureResult').innerText(),/不能单独归因/);
+  let a=await download('incident');assert.equal(JSON.parse(fs.readFileSync(a,'utf8')).records['U1.41 → U2.20'].origin,'reported');
+  await at('u1').fill('0.02');await act('assess');assert.match(await at('measureResult').innerText(),/修改情景/);
+  await act('clearfield');for(const [k,v] of Object.entries({u0:2.1,u1:2.08,i0:70,i1:68}))await at(k).fill(String(v));await act('assess');
+  assert.match(await at('measureResult').innerText(),/暂不支持/);await at('u1').fill('.05');await at('i1').fill('3');await at('one').check();await act('assess');
+  assert.match(await at('measureResult').innerText(),/支持该输出/);
+  await page.reload();await load(a);await check();assert.equal(await at('i0').inputValue(),'1160');assert.equal(await at('u1').inputValue(),'');
+  await tab('wave');await act('waveExample');assert.match(await s(),/300 µA/);assert.match(await s(),/先查周期活动/);await shot('current');
+  const waveRecord=await download('wave');await page.reload();await load(waveRecord);await check();assert.match(await s(),/300 µA/);
+  await at('logFile').setInputFiles({name:'trace.csv',mimeType:'text/csv',buffer:Buffer.from(require('./current.js').sample())});await page.waitForTimeout(100);
+  assert.match(await s(),/合成演练/);await at('waveCut').fill('15000');await act('waveThreshold');assert.match(await s(),/先查持续负载/);
+  await act('waveAuto');assert.match(await s(),/先查周期活动/);
+  await caseId('okapi');assert.match(await s(),/先核对 U32/);
+  await at('fwFile').setInputFiles({name:'sample.cpp',mimeType:'text/plain',buffer:Buffer.from('pacWrite(dev, PAC_CTRL, PAC_CTRL_SING);\npacWrite(dev, PAC_REFRESH_V);\n// Serial.end();')});
+  await page.waitForTimeout(150);await check();assert.match(await s(),/相邻写入/);
+  await at('title').scrollIntoViewIfNeeded();await shot('okapi');
+  await caseId('host');assert.match(await s(),/发现 2 个接口/);await at('powerMode').selectOption('float');assert.match(await s(),/两路电源会/);
+  await at('powerMode').selectOption('track');assert.match(await s(),/未超过接口上限/);await at('powerMode').selectOption('sleep');await shot('domain');
+  await caseId('local');assert.match(await s(),/上拉与接口电源同步/);
+  await caseId('standby');assert.match(await s(),/304\.29/);await act('simulate');assert.match(await s(),/未见预期下降/);
+  await act('appendUA');assert.match(await at('branchKey').inputValue(),/GPIO_IRQ/);let record=await download('repeat');
+  await page.reload();await load(record);await check();assert.match(await at('branchKey').inputValue(),/GPIO_IRQ/);
+  await at('afterUA').fill('260');await act('checkUA');assert.match(await s(),/变化与假设相符/);
+  await caseId('feather');assert.match(await s(),/21 µA/);
+  await caseId('risk');assert.match(await s(),/4\.389/);await act('rfix');assert.match(await s(),/3\.2945/);await act('rall');await check();assert.match(await s(),/给定上拉预算内/);await shot('reg');
+  await caseId('bias');assert.match(await s(),/3\.96/);await act('vnom');assert.match(await s(),/仅标称/);await act('vnone');assert.match(await s(),/8\.0808/);
+  await caseId('mux');assert.match(await s(),/4\.403/);await act('muxOne');assert.match(await s(),/上升时间超限/);await act('muxBest');await check();
+  await caseId('filter');assert.equal(await page.locator('svg.bode').count(),1);await shot('filter');
+  await tab('models');await at('code').fill('{}');await act('score');assert.match(await s(),/未通过/);
+  await at('code').fill(JSON.stringify(require('./model-eval.js').expected));await act('score');assert.match(await s(),/题目通过/);
+  await load('examples/domain-host/SenseQ.enet');await check();assert.match(await s(),/两路电源/);await act('config');await act('advanced');await at('dconfig').fill(JSON.stringify(require('./examples/domain.json')));await act('applyJson');assert.match(await s(),/发现 2 个接口/);
+  const personal=await download('input');await page.reload();await load(personal);await check();assert.match(await s(),/发现 2 个接口/);
+  await load({name:'bad.enet',mimeType:'application/json',buffer:Buffer.from('{"raw":false}')});assert(await at('error').isVisible());await caseId('core');await check();
+  await load('examples/filter.cir');await tab('review');await check();
+  await load({name:'x.enet',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({components:{x:{props:{Designator:'R1',Value:'1k'},pinInfoMap:{1:{net:'GND'},2:{net:'</td><svg onload="throw 1"></svg>'}}}}}))});
+  await tab('review');await check();assert.equal(await page.locator('svg[onload]').count(),0);
+  await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
+  for(const width of [390,320,768,1280]){
+    await page.setViewportSize({width,height:825});
+    for(const id of ['core','okapi','host','local','feather','standby','risk','nominal','bias','mux','filter']){
+     await caseId(id);await check();
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'overflow '+id+' '+width);
+     if(width===390&&['core','risk','standby'].includes(id))await shot('narrow-'+id);
+    }
+    for(const k of ['coverage','review','models','wave']){await tab(k);await check();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1))}
+  }
+  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  console.log('PASS. Offline UI, eleven demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1});

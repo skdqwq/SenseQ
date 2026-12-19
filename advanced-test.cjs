@@ -91,6 +91,10 @@ run('额定值、三支路非对称负载反馈与原理图改值',()=>{
 run('8 V 标称擦边，公差后 3.96 V，反推电源下限',()=>{
  const c=testCase('bias'),d=c.analysis.gates.find(q=>q.id.includes('3 脚偏置'));assert(d.cornerOnly);close(d.nominal,4);close(d.range.min,3.96);close(c.analysis.boundary.min,8/.99);
  close(testCase('bias',{sweepRail:'VCC',resTol:1}).analysis.boundary.min,8/.99);
+ const isolated=mutate(se('bias').raw,objs=>{objs.D1={props:{Designator:'D1',Value:'unknown'},pinInfoMap:{1:{name:'A',net:'V_IN'},2:{name:'K',net:'VCC'}}}});
+ const local=M.estimate(isolated,{sweepRail:'VCC',resTol:1},facts);
+ close(local.boundary.min,8/.99);
+ assert.equal(local.gates.find(t=>t.id.includes('3 脚偏置')).nominal,null);
  close(testCase('bias',{rails:{VCC:8},sweepRail:'VCC',resTol:1,supplyTol:5}).analysis.boundary.min,8/.99/.95);
 });
 
@@ -161,5 +165,36 @@ run('1500 段串联稀疏网络、并行小分区',()=>{
 run('导出网页数据安全转义',()=>{
  const attack='</script><script>document.body.textContent=1</script>';const r=require('./senseq.cjs').render({...D,extra:attack});
  assert(!r.includes(attack));assert(r.includes('\\u003c/script\\u003e'));
+});
+const W=require('./current.js');
+run('电流记录积分，带单位 CSV 与周期活动',()=>{
+ const r=W.analyze(W.parse(W.sample()));
+ assert.equal(r.kind,'periodic');assert.equal(r.count,4);close(r.mean,300);close(r.base,10);close(r.chargeUAh,300*20/3600);close(r.period,5);close(r.highFraction,.02);
+ let b=W.analyze(W.parse('Time (ms),Current (mA)\n0,0.1\n200,0.3\n300,0'));
+ close(b.mean,500/3);close(b.duration,.3);close(b.peak,300);
+ const k=W.analyze(W.parse('时间 [us];电流 [nA]\n0;13000\n100;13000\n200;13000'));
+ close(k.mean,13);assert.equal(k.kind,'steady');assert.equal(k.regular,false)
+});
+run('电流记录缺单位、重复时刻、异常间隔不能直接下结论',()=>{
+ for(const q of ['time,current\n1,1\n2,2','t_s,i_A\n0,1\n0,2','time_ms,current_uA\n0,10\n1,abc','time_s,current_mA\n1,2\n2,3,4'])assert.throws(()=>W.parse(q));
+ const r=W.analyze(W.parse('time_s,current_uA\n0,5\n1,5\n2,15\n20,5'));
+ assert(r.warnings.length>0);assert.equal(r.kind,'review');
+ close(W.analyze(W.parse(W.sample()),15000).mean,300);
+ assert.equal(W.analyze(W.parse(W.sample()),15000).count,0)
+});
+run('Okapi 248 元件回归，关断与控制路径的条件线索',()=>{
+ const a=testCase('okapi'),m=a.trace.modes;assert.equal(a.analysis.circuit.parts.length,248);
+ const q=m.pins.find(t=>t.profile==='PAC1934');assert.equal(q.id,'U32');assert.equal(q.modeNet,'CSA_!ALERT');
+ assert.deepEqual(q.neighbors,['U41.GPB4']);assert.equal(q.slowLevel,'unknown');assert.deepEqual(m.controls.filter(t=>t.output==='POWER_EN').map(t=>t.net).sort(),['C0','C1']);
+ const b=mutate(se('okapi').raw,v=>{v.U32.pinInfoMap['!PWRDN'].net='PDN';});
+ assert(!S.run(b,{},D).trace.modes.pins.some(t=>t.id==='U32'));
+ const k=mutate(se('okapi').raw,v=>{v.U32.props.Value='PAC9999'});
+ assert(!S.run(k,{},D).trace.modes.pins.some(t=>t.profile==='PAC1934'));
+});
+run('固件是文本线索，排除注释、字符串与缺刷新命令',()=>{
+ const m=require('./power-modes');
+ const src='// esp_deep_sleep_start();\n/* digitalWrite(1, LOW); */\nchar* t="Serial.end()";\nSerial.end();\npacWrite(dev,PAC_CTRL,PAC_CTRL_SING);';
+ const b=m.firmware(src);assert.equal(b.paired,false);assert.deepEqual(b.hits.map(x=>x.line),[4,5]);
+ const p=m.firmware(src+'\npacWrite(dev,PAC_REFRESH_V);');assert(p.paired);assert(!JSON.stringify(p).includes('pacWrite'))
 });
 console.log('PASS '+ok+' 组，未调用外部接口。');

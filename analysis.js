@@ -19,6 +19,7 @@ const Sense=(()=>{
    }
    return {from,to,points,output:o.output,input:o.input,data,errors:[...errors]};
  }
+ const Modes=node?require('./power-modes.js'):PowerModes;
  function run(original,config,data){
     let raw=original,env=config,pre,mux=null;
     if(env.mux){
@@ -28,10 +29,12 @@ const Sense=(()=>{
     }
     const {analysis,power}=P.inspect(raw,env,data.facts,data.catalog,pre),c=analysis.circuit;
     const trace=F.discover(c,env);
+    trace.modes=Modes.scan(c);
     const ac=sweep(c,env.ac);
     const totals={danger:0,risk:0,ask:0,ok:0};
     const small=[...power.pads,...power.specialized,...(mux?.idle||[])];
     for(const k in totals)totals[k]=analysis.counts[k]+small.filter(q=>q.status===k).length;
+    totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
     return {version:'SenseQ 2.0',analysis,power,trace,ac,mux,totals};

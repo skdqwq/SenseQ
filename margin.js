@@ -158,6 +158,18 @@ const Margin=(()=>{
    for(const g of nominal.groups)if(g.solved&&g.anchors.every(n=>links.find(n)===links.find(c.ground))&&g.elements.every(id=>['R','L','C'].includes(devices.get(id)?.type)))for(const n of g.nodes)unpowered.add(n);
    const unknownByNet=new Map();
    for(const item of c.unknown)for(const n of item.nets){if(!unknownByNet.has(n))unknownByNet.set(n,new Set());unknownByNet.get(n).add(item.id)}
+   // When the independent supply is unspecified, a reverse calculation clamps that
+   // rail to a trial value. An unknown device on the upstream side cannot then load
+   // a downstream divider via the clamped node. Retain uncertainty for nominal DC.
+   const isolatedUnknown=new Map(),isolatedPaths=new Map();
+   const reverseOnly=rail&&linear&&!Object.hasOwn(c.rails,rail);
+   if(reverseOnly){
+     const anchored=N.solve(c,{rails:{[rail]:0}});
+     for(const g of anchored.groups){
+       const unknownPins=new Set(g.nodes.flatMap(n=>[...(unknownByNet.get(n)||[])]));
+       for(const n of g.nodes){isolatedUnknown.set(n,unknownPins);isolatedPaths.set(n,g.elements)}
+     }
+   }
    const localModels=new Map();
    for(const g of nominal.groups){
     const affected=new Set(g.nodes.flatMap(n=>[...(unknownByNet.get(n)||[])]));
@@ -166,8 +178,10 @@ const Margin=(()=>{
    const gates=limits.map(l=>{
     const incomplete=[...new Set([...(unknownByNet.get(l.net)||[]),...(unknownByNet.get(l.ref)||[])])];
     const conditional=incomplete.filter(id=>!Object.hasOwn(c.rails,l.net)&&l.net!==c.ground&&unknownByNet.get(l.net)?.has(id)||!Object.hasOwn(c.rails,l.ref)&&l.ref!==c.ground&&unknownByNet.get(l.ref)?.has(id));
-    const path=[...new Set([...(localModels.get(l.net)||[]),...(localModels.get(l.ref)||[])])];
-    return {...l,range:range(),nominal:difference(nominal,l),invalid:0,affects:conditional,path:path.slice(0,64),pathSize:path.length,depends:[...new Set([...(related.get(l.net)||[]),...(related.get(l.ref)||[])])],
+    const influence=reverseOnly?isolatedPaths:localModels;
+    const path=[...new Set([...(influence.get(l.net)||[]),...(influence.get(l.ref)||[])])];
+    const boundUnknown=reverseOnly?[...new Set([...(isolatedUnknown.get(l.net)||[]),...(isolatedUnknown.get(l.ref)||[])])]:conditional;
+    return {...l,range:range(),nominal:unpowered.has(l.net)||unpowered.has(l.ref)?null:difference(nominal,l),invalid:0,affects:conditional,boundUnknown,path:path.slice(0,64),pathSize:path.length,depends:[...new Set([...(related.get(l.net)||[]),...(related.get(l.ref)||[])])],
      allowance:{min:null,max:null,impossible:false,count:0,omitted:0}};
    });
    let failed=0;const invalidReg=new Map(),allErrors=new Map(),validNominal=conditionStatus(c,nominal);
@@ -224,8 +238,8 @@ const Margin=(()=>{
     t.margin=finite(r.min)?Math.min(...[finite(t.min)?r.min-t.min:null,finite(t.max)?t.max-r.max:null,finite(t.abs)?t.abs-r.max:null].filter(finite)):null;
     if(!finite(t.margin))t.margin=null;
     const bound=t.allowance;
-    if(bound.omitted||t.affects.length)edge.partial++;
-    if(bound.count&&!bound.omitted&&!t.affects.length){
+    if(bound.omitted||t.boundUnknown.length)edge.partial++;
+    if(bound.count&&!bound.omitted&&!t.boundUnknown.length){
       edge.active++;
       if(bound.impossible)edge.infeasible=true;
       if(finite(bound.min)&&(!finite(edge.min)||bound.min>edge.min)){edge.min=bound.min;edge.loBy=t.id;edge.minAt=bound.minAt}

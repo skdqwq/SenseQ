@@ -1,0 +1,50 @@
+{
+  "source": "https://raw.githubusercontent.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/e23514c6f9e124a60f9d1de6567c791561b43e73/Adafruit%20HUZZAH32%20ESP32%20Feather.brd",
+  "sourceSHA256": "992bffd6f20cd5fb8087a5008e6154a038db17f7a3e3fe9dad4bcff48adc0200",
+  "total": 20,
+  "metric": "intersection count of ideal point-to-point segments, then straight-line mm; not PCB track length or routing feasibility",
+  "original": [
+    10,
+    228.431
+  ],
+  "three": {
+    "keys": [
+      "IO16",
+      "IO17",
+      "IO21"
+    ],
+    "permutations": 6,
+    "crossing": 10,
+    "direct_mm": 228.431,
+    "changes": 0,
+    "order": [
+      "IO16",
+      "IO17",
+      "IO21"
+    ]
+  },
+  "seven": {
+    "keys": [
+      "IO16",
+      "IO17",
+      "IO21",
+      "IO33_A9",
+      "IO32_A7",
+      "IO27_A10",
+      "IO14_A6"
+    ],
+    "permutations": 5040,
+    "crossing": 7,
+    "direct_mm": 224.349,
+    "changes": 4,
+    "order": [
+      "IO16",
+      "IO17",
+      "IO21",
+      "IO27_A10",
+      "IO33_A9",
+      "IO14_A6",
+      "IO32_A7"
+    ]
+  }
+}

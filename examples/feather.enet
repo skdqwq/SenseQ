@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "title": "Adafruit HUZZAH32 • 电池电压采样支路",
+  "format": "EAGLE-projection",
+  "attribution": "Adafruit Industries • Adafruit HUZZAH32 ESP32 Feather. Logical connectivity excerpt only. CC BY-SA 3.0.",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://raw.githubusercontent.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/e23514c6f9e124a60f9d1de6567c791561b43e73/Adafruit%20HUZZAH32%20ESP32%20Feather.sch",
+  "sourceSHA256": "c94cbaf666b6cde286453c09c5263a185b167b1a747a9e404b9103fc0cacc414",
+  "components": {
+    "R1": {
+      "props": {
+        "Designator": "R1",
+        "DeviceSet": "RESISTOR",
+        "Value": "100K"
+      },
+      "pinInfoMap": {
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "VBAT"
+        },
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "A13_I35"
+        }
+      }
+    },
+    "R3": {
+      "props": {
+        "Designator": "R3",
+        "DeviceSet": "RESISTOR",
+        "Value": "100K"
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "GND"
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "A13_I35"
+        }
+      }
+    },
+    "X2": {
+      "props": {
+        "Designator": "X2",
+        "DeviceSet": "ESP32_WROOM32",
+        "Value": "ESP32_WROOM32_SKINNY"
+      },
+      "pinInfoMap": {
+        "I35/A1_7": {
+          "name": "I35/A1_7",
+          "number": "I35/A1_7",
+          "net": "A13_I35"
+        }
+      }
+    }
+  }
+}

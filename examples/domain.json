@@ -1,0 +1,5 @@
+{
+ "rails":{"VHOST":3.3,"VSENS":3.3},
+ "sleep":{"VHOST":3.3,"VSENS":0},
+ "resTol":1,"cap":100,"khz":400,"vol":0.4,"sink":3
+}

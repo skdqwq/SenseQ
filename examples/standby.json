@@ -1,0 +1,7 @@
+{
+ "rails":{"BAT":3.3},
+ "sleep":{"BAT":3.3},
+ "meterNet":"BAT","budgetUA":30,"errorUA":2,
+ "bias":[{"id":"GPIO_IRQ","net":"IRQ","ohms":45000},{"id":"GPIO_EN","net":"EN","ohms":10000}],
+ "limits":[{"id":"采样端目标","net":"MON","min":1.5,"max":1.8}]
+}

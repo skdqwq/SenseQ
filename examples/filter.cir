@@ -1,0 +1,10 @@
+* Vocal band filter example with an active gain and output loading
+VIN IN 0 DC 1.65 AC 1
+RIN IN T1 1k tol=1%
+CIN T1 0 100n
+EBUF DRIVE 0 T1 0 2
+R2 DRIVE T2 47 tol=5%
+L2 T2 OUT 2.2m dcr=1.8
+C2 OUT 0 2.2u
+RLOAD OUT 0 2.2k power=125m
+.end

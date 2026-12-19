@@ -1,0 +1,160 @@
+{
+  "attribution": "SparkFun Electronics \u2022 Qwiic Mux TCA9548A + Qwiic Scale NAU7802. Adaptation limited to pull-up topology and pin facts. CC BY-SA 4.0.",
+  "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://raw.githubusercontent.com/sparkfun/Qwiic_Mux_TCA9548A/5f1e44bd72012911e0cdbca28fbb848afd1cbaaf/Hardware/Qwiic%20Mux.sch",
+  "sha256": "fb55d1f66d7bce9b5c111786a819d48e8e02ce68c1bfc1bb00a2af437a010566",
+  "symbol": "PCA9548A",
+  "guide": "https://learn.sparkfun.com/tutorials/qwiic-mux-hookup-guide/all",
+  "field": "https://community.sparkfun.com/t/42694",
+  "jump": "JUMPER-SMT_3_2-NC_TRACE",
+  "bridge": "JP4",
+  "rail": "3.3V",
+  "base": {
+    "SDA": {
+      "id": "R4",
+      "ohms": 4700,
+      "net": "MAIN_SDA",
+      "to": "N$2",
+      "bridgePin": "3"
+    },
+    "SCL": {
+      "id": "R5",
+      "ohms": 4700,
+      "net": "MAIN_SCL",
+      "to": "N$3",
+      "bridgePin": "1"
+    }
+  },
+  "channels": [
+    {
+      "SDA": {
+        "id": "R6",
+        "ohms": 4700,
+        "net": "SDA0",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R7",
+        "ohms": 4700,
+        "net": "SCL0",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R1",
+        "ohms": 4700,
+        "net": "SDA1",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R8",
+        "ohms": 4700,
+        "net": "SCL1",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R9",
+        "ohms": 4700,
+        "net": "SDA2",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R10",
+        "ohms": 4700,
+        "net": "SCL2",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R11",
+        "ohms": 4700,
+        "net": "SDA3",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R12",
+        "ohms": 4700,
+        "net": "SCL3",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R2",
+        "ohms": 4700,
+        "net": "SDA4",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R3",
+        "ohms": 4700,
+        "net": "SCL4",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R13",
+        "ohms": 4700,
+        "net": "SDA5",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R14",
+        "ohms": 4700,
+        "net": "SCL5",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R15",
+        "ohms": 4700,
+        "net": "SDA6",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R16",
+        "ohms": 4700,
+        "net": "SCL6",
+        "to": "3.3V"
+      }
+    },
+    {
+      "SDA": {
+        "id": "R17",
+        "ohms": 4700,
+        "net": "SDA7",
+        "to": "3.3V"
+      },
+      "SCL": {
+        "id": "R18",
+        "ohms": 4700,
+        "net": "SCL7",
+        "to": "3.3V"
+      }
+    }
+  ],
+  "scale": {
+    "source": "https://raw.githubusercontent.com/sparkfun/Qwiic_Scale/ab136d756a781f9ff104c225318d1604af385aac/Hardware/Qwiic_Scale.sch",
+    "sha256": "cf0af9cd355648e56298580aaa822646dfd0b38716a44f55ebf5ee45292bf7a4",
+    "bridge": "JP3",
+    "guide": "https://learn.sparkfun.com/tutorials/qwiic-scale-hookup-guide/all",
+    "SDA": {
+      "id": "R3",
+      "ohms": 2200,
+      "net": "SDA",
+      "bridgePin": "1"
+    },
+    "SCL": {
+      "id": "R2",
+      "ohms": 2200,
+      "net": "SCL",
+      "bridgePin": "3"
+    }
+  }
+}

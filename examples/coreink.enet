@@ -1,0 +1,990 @@
+{
+  "title": "M5Stack CoreInk · 电源控制与串口连接摘录",
+  "version": "2.0.0",
+  "source": "https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/schematic/Core/coreink/coreink_sch.pdf",
+  "sourceSHA256": "182ea9c6e90bdc7696aacb26db054a1f4125f7640aa505e3d9a2301163e334b5",
+  "note": "由 2020 年公开图按连接事实手工重建，非完整原图，也不是原生导出。局部匿名网络由整理者命名，MOS 与二极管用功能端名。",
+  "components": {
+    "U1": {
+      "props": {
+        "Designator": "U1",
+        "Value": "ESP32-PICO-D4",
+        "Manufacturer Part": "ESP32-PICO-D4"
+      },
+      "pinInfoMap": {
+        "0": {
+          "number": "0",
+          "name": "PAD",
+          "net": "GND"
+        },
+        "1": {
+          "number": "1",
+          "name": "VDDA",
+          "net": "MCU_VDD"
+        },
+        "3": {
+          "number": "3",
+          "name": "VDDA3P3",
+          "net": "MCU_VDD"
+        },
+        "4": {
+          "number": "4",
+          "name": "VDDA3P3",
+          "net": "MCU_VDD"
+        },
+        "9": {
+          "number": "9",
+          "name": "EN",
+          "net": "MCU_RST"
+        },
+        "11": {
+          "number": "11",
+          "name": "IO35",
+          "net": "GPIO35"
+        },
+        "18": {
+          "number": "18",
+          "name": "IO12",
+          "net": "GPIO12"
+        },
+        "19": {
+          "number": "19",
+          "name": "VDD3P3_RTC",
+          "net": "MCU_VDD"
+        },
+        "23": {
+          "number": "23",
+          "name": "IO0",
+          "net": "GPIO0"
+        },
+        "37": {
+          "number": "37",
+          "name": "VDD3P3_CPU",
+          "net": "MCU_VDD"
+        },
+        "38": {
+          "number": "38",
+          "name": "IO19",
+          "net": "GPIO19"
+        },
+        "39": {
+          "number": "39",
+          "name": "IO22",
+          "net": "GPIO22"
+        },
+        "40": {
+          "number": "40",
+          "name": "IO3/U0RXD",
+          "net": "GPIO3"
+        },
+        "41": {
+          "number": "41",
+          "name": "IO1/U0TXD",
+          "net": "GPIO1"
+        },
+        "42": {
+          "number": "42",
+          "name": "IO21",
+          "net": "GPIO21"
+        },
+        "43": {
+          "number": "43",
+          "name": "VDDA",
+          "net": "MCU_VDD"
+        },
+        "46": {
+          "number": "46",
+          "name": "VDDA",
+          "net": "MCU_VDD"
+        }
+      }
+    },
+    "U2": {
+      "props": {
+        "Designator": "U2",
+        "Value": "CP2104-F03-GMR",
+        "Manufacturer Part": "CP2104-F03-GMR"
+      },
+      "pinInfoMap": {
+        "0": {
+          "number": "0",
+          "name": "PAD",
+          "net": "GND"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        },
+        "3": {
+          "number": "3",
+          "name": "D+",
+          "net": "SYS_DP"
+        },
+        "4": {
+          "number": "4",
+          "name": "D-",
+          "net": "SYS_DM"
+        },
+        "5": {
+          "number": "5",
+          "name": "VIO",
+          "net": "CP_3V"
+        },
+        "6": {
+          "number": "6",
+          "name": "VDD",
+          "net": "CP_3V"
+        },
+        "7": {
+          "number": "7",
+          "name": "REGIN",
+          "net": "USB_5V"
+        },
+        "8": {
+          "number": "8",
+          "name": "VBUS",
+          "net": "USB_5V"
+        },
+        "9": {
+          "number": "9",
+          "name": "RST",
+          "net": "CP_RST"
+        },
+        "19": {
+          "number": "19",
+          "name": "RTS",
+          "net": "RTS"
+        },
+        "20": {
+          "number": "20",
+          "name": "RXD",
+          "net": "CP_RX"
+        },
+        "21": {
+          "number": "21",
+          "name": "TXD",
+          "net": "CP_TX"
+        },
+        "23": {
+          "number": "23",
+          "name": "DTR",
+          "net": "DTR"
+        }
+      }
+    },
+    "R21": {
+      "props": {
+        "Designator": "R21",
+        "Value": "47"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "CP_TX"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GPIO3"
+        }
+      }
+    },
+    "R22": {
+      "props": {
+        "Designator": "R22",
+        "Value": "47"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "CP_RX"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GPIO1"
+        }
+      }
+    },
+    "R20": {
+      "props": {
+        "Designator": "R20",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "CP_3V"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "CP_RST"
+        }
+      }
+    },
+    "R29": {
+      "props": {
+        "Designator": "R29",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "MCU_VDD"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "MCU_RST"
+        }
+      }
+    },
+    "C3": {
+      "props": {
+        "Designator": "C3",
+        "Value": "10uF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "USB_5V"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "C5": {
+      "props": {
+        "Designator": "C5",
+        "Value": "100nF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "CP_3V"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "R26": {
+      "props": {
+        "Designator": "R26",
+        "Value": "2.2k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "GPIO21"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "MCU_VDD"
+        }
+      }
+    },
+    "R27": {
+      "props": {
+        "Designator": "R27",
+        "Value": "2.2k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "GPIO22"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "MCU_VDD"
+        }
+      }
+    },
+    "J2": {
+      "props": {
+        "Designator": "J2",
+        "Value": "TYPE-C"
+      },
+      "pinInfoMap": {
+        "A4": {
+          "number": "A4",
+          "name": "VBUS",
+          "net": "USB_5V"
+        },
+        "A6": {
+          "number": "A6",
+          "name": "DP",
+          "net": "SYS_DP"
+        },
+        "A7": {
+          "number": "A7",
+          "name": "DM",
+          "net": "SYS_DM"
+        },
+        "A1": {
+          "number": "A1",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "J4": {
+      "props": {
+        "Designator": "J4",
+        "Value": "BAT"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "BAT",
+          "net": "SYS_BAT"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        }
+      }
+    },
+    "D8": {
+      "props": {
+        "Designator": "D8",
+        "Value": "1N5819"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "USB_5V"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "EXT_5VI"
+        }
+      }
+    },
+    "D9": {
+      "props": {
+        "Designator": "D9",
+        "Value": "1N5819"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "CHG"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "BST_IN"
+        }
+      }
+    },
+    "D10": {
+      "props": {
+        "Designator": "D10",
+        "Value": "SS34"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "SYS_BAT"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "BST_IN"
+        }
+      }
+    },
+    "D11": {
+      "props": {
+        "Designator": "D11",
+        "Value": "1N5819"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "SYS_P050"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "EXT_5VO"
+        }
+      }
+    },
+    "D14": {
+      "props": {
+        "Designator": "D14",
+        "Value": "4148"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "GPIO12"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "G_CTL"
+        }
+      }
+    },
+    "D19": {
+      "props": {
+        "Designator": "D19",
+        "Value": "4148"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "USB_5V"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "AUX_CTL"
+        }
+      }
+    },
+    "R51": {
+      "props": {
+        "Designator": "R51",
+        "Value": "5.1k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "AUX_CTL"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "G_CTL"
+        }
+      }
+    },
+    "R33": {
+      "props": {
+        "Designator": "R33",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "G_CTL"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "Q5": {
+      "props": {
+        "Designator": "Q5",
+        "Value": "SI2302"
+      },
+      "pinInfoMap": {
+        "G": {
+          "number": "G",
+          "name": "G",
+          "net": "G_CTL"
+        },
+        "D": {
+          "number": "D",
+          "name": "D",
+          "net": "PWR_TRIG"
+        },
+        "S": {
+          "number": "S",
+          "name": "S",
+          "net": "GND"
+        }
+      }
+    },
+    "R36": {
+      "props": {
+        "Designator": "R36",
+        "Value": "47"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "G_SW"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "PWR_TRIG"
+        }
+      }
+    },
+    "R32": {
+      "props": {
+        "Designator": "R32",
+        "Value": "100k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SYS_BAT"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "G_SW"
+        }
+      }
+    },
+    "Q4": {
+      "props": {
+        "Designator": "Q4",
+        "Value": "SI2301"
+      },
+      "pinInfoMap": {
+        "G": {
+          "number": "G",
+          "name": "G",
+          "net": "G_SW"
+        },
+        "D": {
+          "number": "D",
+          "name": "D",
+          "net": "SW_OUT"
+        },
+        "S": {
+          "number": "S",
+          "name": "S",
+          "net": "SYS_BAT"
+        }
+      }
+    },
+    "R50": {
+      "props": {
+        "Designator": "R50",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SW_OUT"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "PS_EN"
+        }
+      }
+    },
+    "R41": {
+      "props": {
+        "Designator": "R41",
+        "Value": "20k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SW_OUT"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GPIO35"
+        }
+      }
+    },
+    "R42": {
+      "props": {
+        "Designator": "R42",
+        "Value": "5.1k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "GPIO35"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "C30": {
+      "props": {
+        "Designator": "C30",
+        "Value": "1uF"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "GPIO35"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "R35": {
+      "props": {
+        "Designator": "R35",
+        "Value": "100k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "PS_EN"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "U5": {
+      "props": {
+        "Designator": "U5",
+        "Value": "SY7088",
+        "Manufacturer Part": "SY7088"
+      },
+      "pinInfoMap": {
+        "0": {
+          "number": "0",
+          "name": "PAD",
+          "net": "GND"
+        },
+        "1": {
+          "number": "1",
+          "name": "LX",
+          "net": "BOOST_SW"
+        },
+        "2": {
+          "number": "2",
+          "name": "LX",
+          "net": "BOOST_SW"
+        },
+        "3": {
+          "number": "3",
+          "name": "EN",
+          "net": "PS_EN"
+        },
+        "4": {
+          "number": "4",
+          "name": "SGND",
+          "net": "GND"
+        },
+        "5": {
+          "number": "5",
+          "name": "FB",
+          "net": "BST_FB"
+        },
+        "6": {
+          "number": "6",
+          "name": "IN",
+          "net": "BST_IN"
+        },
+        "7": {
+          "number": "7",
+          "name": "OUT",
+          "net": "SYS_P050"
+        },
+        "8": {
+          "number": "8",
+          "name": "OUT",
+          "net": "SYS_P050"
+        }
+      }
+    },
+    "L2": {
+      "props": {
+        "Designator": "L2",
+        "Value": "2.2uH"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "BST_IN"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "BOOST_SW"
+        }
+      }
+    },
+    "R43": {
+      "props": {
+        "Designator": "R43",
+        "Value": "15k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SYS_P050"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "BST_FB"
+        }
+      }
+    },
+    "R44": {
+      "props": {
+        "Designator": "R44",
+        "Value": "4.7k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "BST_FB"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "U3": {
+      "props": {
+        "Designator": "U3",
+        "Value": "SY8089",
+        "Manufacturer Part": "SY8089"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "EN",
+          "net": "SYS_P050"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "GND"
+        },
+        "3": {
+          "number": "3",
+          "name": "SW",
+          "net": "BUCK_SW"
+        },
+        "4": {
+          "number": "4",
+          "name": "IN",
+          "net": "SYS_P050"
+        },
+        "5": {
+          "number": "5",
+          "name": "FB",
+          "net": "BUCK_FB"
+        }
+      }
+    },
+    "L3": {
+      "props": {
+        "Designator": "L3",
+        "Value": "2.2uH"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "BUCK_SW"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "MCU_VDD"
+        }
+      }
+    },
+    "R39": {
+      "props": {
+        "Designator": "R39",
+        "Value": "22k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "MCU_VDD"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "BUCK_FB"
+        }
+      }
+    },
+    "R40": {
+      "props": {
+        "Designator": "R40",
+        "Value": "5.1k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "BUCK_FB"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GND"
+        }
+      }
+    },
+    "U4": {
+      "props": {
+        "Designator": "U4",
+        "Value": "BM8563",
+        "Manufacturer Part": "BM8563"
+      },
+      "pinInfoMap": {
+        "3": {
+          "number": "3",
+          "name": "INT",
+          "net": "RTC_INT"
+        },
+        "4": {
+          "number": "4",
+          "name": "VSS",
+          "net": "GND"
+        },
+        "5": {
+          "number": "5",
+          "name": "SDA",
+          "net": "GPIO21"
+        },
+        "6": {
+          "number": "6",
+          "name": "SCL",
+          "net": "GPIO22"
+        },
+        "7": {
+          "number": "7",
+          "name": "CLKOUT",
+          "net": "RTC_CLK"
+        },
+        "8": {
+          "number": "8",
+          "name": "VDD",
+          "net": "SYS_BAT"
+        }
+      }
+    },
+    "R37": {
+      "props": {
+        "Designator": "R37",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "MCU_VDD"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "GPIO19"
+        }
+      }
+    },
+    "R38": {
+      "props": {
+        "Designator": "R38",
+        "Value": "10k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SYS_BAT"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "RTC_INT"
+        }
+      }
+    },
+    "D12": {
+      "props": {
+        "Designator": "D12",
+        "Value": "4148"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "GPIO19"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "RTC_INT"
+        }
+      }
+    },
+    "D13": {
+      "props": {
+        "Designator": "D13",
+        "Value": "4148"
+      },
+      "pinInfoMap": {
+        "A": {
+          "number": "A",
+          "name": "A",
+          "net": "PWR_TRIG"
+        },
+        "K": {
+          "number": "K",
+          "name": "K",
+          "net": "RTC_INT"
+        }
+      }
+    }
+  }
+}

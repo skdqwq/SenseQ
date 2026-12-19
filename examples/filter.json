@@ -1,0 +1,4 @@
+{
+ "limits":[{"id":"输出直流工作点","net":"OUT","min":3.135,"max":3.465}],
+ "ac":{"from":10,"to":100000,"output":"OUT","input":"IN","points":81}
+}

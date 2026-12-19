@@ -1,0 +1,87 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const Sense=require('./analysis.js'),read=require('./circuit-io.js'),{source}=require('./review.cjs');
+const local=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const json=f=>JSON.parse(local(f));
+function builtins(){
+  const ref='https://github.com/3DJupp/3310-eink/';
+  const sensor=()=>({...json('examples/conditions.json'),resTol:1,sweepRail:'VIN5'});
+  const f=(id,name,file,env,caption,drcFile=null,kwargs={})=>({id,name,raw:file?read.parse(local('examples/'+file),file):null,env,caption,drc:drcFile?json('examples/'+drcFile+'/check.json'):null,...kwargs});
+  return [
+   f('core','关机后仍耗电','coreink.enet',{},'M5Stack CoreInk · 公开图连接摘录 · 事后复盘',null,{field:ref+'issues/14#issuecomment-6675917707',pr:ref+'pull/16'}),
+   f('host','传感器断电','domain-host/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 A · 上拉接常电域','domain-host'),
+   f('local','上拉随电源关断','domain-local/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 B · 只改 R3、R4 电源端','domain-local'),
+   f('standby','休眠电流分解','standby.cir',json('examples/standby.json'),'合成网表 · 测试 GPIO 偏置和复测排除'),
+   f('feather','电池采样支路','feather.enet',json('examples/feather.json'),'Adafruit HUZZAH32 · 公开工程的采样支路摘录'),
+   f('risk','稳压与传感器','risk/SenseQ.enet',sensor(),'嘉立创原生待审版 · TLV758P 与 BME280','risk'),
+   f('nominal','稳压对照版','nominal/SenseQ.enet',sensor(),'嘉立创原生对照版 · 连接相同，3 个阻值不同','nominal'),
+   f('bias','运放偏置公差','bias.enet',{rails:{VCC:8},resTol:1,sweepRail:'VCC'},'嘉立创《波形变换电路》局部重建 · 8 V 为假设'),
+   f('mux','多板总线上拉',null,{mux:{...require('./muxcase.js').defaults}},'可选组合推演 · SparkFun Mux 与 Scale 开源电路'),
+   f('filter','滤波与扫频','filter.cir',json('examples/filter.json'),'SPICE 子集 · 受控源与 RLC 负载')
+  ];
+}
+function data(pack={}){
+ return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),...pack};
+}
+const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
+function render(pack=data()){
+ const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','muxcase.js','analysis.js','model-eval.js','desk.js'];
+ return local('desk.html').replace('/* STYLE */',()=>local('desk.css')).replace('/* DATA */',()=>safe(pack))
+ .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
+}
+function out(filename,body){
+ fs.mkdirSync(path.dirname(path.resolve(filename)),{recursive:true});fs.writeFileSync(filename,body,{flag:'wx'});
+}
+async function main(args){
+ if(!args.length||args.includes('--help')){
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--page 页面UUID] [--lcsc] [--manuals]\n同样支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，生成包含网表的 HTML 和计算结果 JSON。');return;
+ }
+ const [input,dest,...rest]=args,opt={};
+ if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
+ const report=dest.replace(/\.html$/i,'.json');
+ if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
+ for(let i=0;i<rest.length;i++){
+  const q=rest[i];if(q==='--page'||q==='--config'){
+   if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
+  }else if(q==='--lcsc'||q==='--manuals')opt[q.slice(2)]=true;
+  else throw Error('未知选项 '+q);
+ }
+ const pack=data();
+ if(input==='--demo'){
+  if(rest.length)throw Error('--demo 不读取额外参数');
+  for(const a of pack.examples)Sense.run(a.raw,a.env,pack);
+  out(dest,render(pack));console.log('已检查并内嵌 '+pack.examples.length+' 个可交互案例。');return;
+ }
+ const conf=opt.config?JSON.parse(fs.readFileSync(opt.config,'utf8').replace(/^\uFEFF/,'')):{};
+ if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
+ let raw,drc=null;
+ if(/\.(?:cir|sp|spice|ckt|net)$/i.test(input)){
+   if(fs.statSync(input).size>8*1024*1024)throw Error('SPICE 超出 8 MiB');
+   raw=read.parse(fs.readFileSync(input,'utf8'),input);
+ }else({raw,drc}=source(path.resolve(input),opt.page));
+ const notes=[];
+ if(opt.lcsc){
+   if(raw.format==='SPICE')throw Error('SPICE 文本没有立创编号');
+   const ids=[...new Set(require('./engine.js').itemList(raw).map(q=>q.sku).filter(s=>/^C[1-9]\d{1,10}$/.test(s)))];
+   if(ids.length>256)throw Error('在线查询单次限 256 个不同编号');
+   const fresh=ids.length?require('./lookups.cjs').query(ids):[];
+   pack.catalog=[...pack.catalog.filter(x=>!ids.includes(x.code)),...fresh];
+   notes.push('系统库请求 '+ids.length+' 项，唯一命中 '+fresh.filter(q=>q.state==='exact').length+' 项。');
+ }
+ if(opt.manuals){
+   const ids=Object.keys(pack.facts);
+   const snapshots=await require('./manuals.cjs').verify(path.resolve(__dirname,'refs'),ids);
+   pack.facts={...pack.facts,...snapshots};notes.push('已重新核对 '+Object.keys(snapshots).length+' 份原厂资料。');
+ }
+ const sample={id:'input',name:path.basename(input),raw,drc,env:conf,caption:'本地工程 · '+(drc?'原生 CLI 读取的副本':'本地网表'),notes};
+ pack.imported=sample;
+ const result=Sense.run(raw,conf,pack);
+ const {analysis:a,power:p,trace:d}=result;
+ const payload={file:sample.name,settings:conf,drc,notes,...Sense.summary(result)};
+ out(dest,render(pack));out(report,JSON.stringify(payload,null,2)+'\n');
+ console.log(sample.name,a.circuit.totals,'可疑收发路径',d.candidates.filter(v=>v.state!=='inactive').length,'外部上拉待复核',p.pads.filter(v=>v.status!=='ok').length);
+ if(drc)console.log('原生检查',drc.passed,drc.issues.length);
+ console.log('结果仅在已建模范围与给定工况下有效。已输出',dest,report);
+}
+if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={data,render,main,builtins};

@@ -1,0 +1,9 @@
+{
+  "method": "seeded resistor graphs vs numpy.linalg.solve",
+  "seed": 271828,
+  "circuits": 56,
+  "nodes": 2664,
+  "maxAbsDifferenceVolts": 1.3811174426336947e-13,
+  "maxKclResidualAmps": 1.3541251453474956e-14,
+  "numpy": "2.3.5"
+}

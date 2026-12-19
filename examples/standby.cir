@@ -1,0 +1,8 @@
+* Battery sensor - independent pull-down, divider and discharge path
+R1 BAT MON 100k tol=1%
+R2 MON 0 100k tol=1%
+R3 BAT IRQ 10k tol=1%
+R4 BAT EN 4.7k tol=1%
+R5 BAT 0 1MEG tol=1%
+C1 MON 0 100n
+.end

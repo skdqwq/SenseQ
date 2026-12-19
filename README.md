@@ -5,7 +5,7 @@
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
 嘉立创 EDA 工具生态赛道 · CLI · 2.1 开发版  
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [模型实测](MODEL_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
@@ -86,6 +86,6 @@ node verify-native.cjs
 ## 复现边界
 
 - 规则程序可独立使用。`node note-model.cjs --verify` 可离线复核 4 个本地模型的原始回复。Qwen3-1.7B 和 Ministral 3B 各通过三题，按提供方计 2 家。另两份失败记录保留在[实测说明](MODEL_TEST.md)。`models-test.cjs` 的 10 家云端接口模拟单列，未计入实测。
-- 自建原生对照、公开设计复盘、合成 CSV 与实板盲测分开报告。尚未取得 3 份独立的实板盲测数据。
+- 自建原生对照、公开设计复盘、合成 CSV 与实板盲测分开报告。可用 `node field.cjs --practice out/practice` 创建离线盲测记录页。尚未取得 3 份独立的实板盲测数据。
 - 开发过程中保留原始提交。早期的原理图检查、手册和容差能力见 [设计复核记录](DESIGN_REVIEW.md)。本项目的正式立项目标以 `application.txt` 为准。
 - 自有软件采用 [MIT](LICENSE)。原图资料、外部逻辑摘录、模板和 PDF.js 保留各自的许可与署名。

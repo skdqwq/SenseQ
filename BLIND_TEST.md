@@ -13,3 +13,32 @@
 | 待采集 | — | — | — | — | — | — | — | 尚无实物数据 |
 
 没有有效样本时不计算命中率。记录涉及商业机密时仅发布经许可的脱敏结论和可复现实验条件。
+
+## 本地记录器
+
+在源码目录演练以下两步。第一条命令建立新目录，已有目录不会被覆盖。打开 `out/practice/index.html`，记录任意演练读数，逐项填写判定并导出 `PRACTICE-result.json`。把下载的文件放到 `out` 下，再执行第二条命令。
+
+```sh
+node field.cjs --practice out/practice
+node field.cjs --score out/practice out/PRACTICE-result.json
+```
+
+预期首项为 R4，随后为 R3、R1 相关支路。演练项即使判定命中，也会显示“没有合格的实板样本，不计算命中率”。草稿可从页面恢复，不能用于计分。
+
+### 真实案例流程
+
+在本机为每个案例准备匿名编号。提供方保管原始测量、答案和复测条件。下列 `B01.enet`、`B01.json` 是待测板的输入文件名，需要替换成实际文件，不随仓库分发。
+
+```sh
+node senseq.cjs B01.enet out/B01-initial.html --config B01.json --markdown
+node field.cjs --freeze out/B01-initial.json B01 out/B01
+node field.cjs --score out/B01 out/B01-result.json
+```
+
+1. 初始配置须写明 `budgetUA`、`measuredUA`、`errorUA`、供电与已知休眠条件。若使用实际波形均值，加 `--current B01.csv --use-current`。可以在初次分析时提供固件片段，但不得带入干预后数据、历史试验或含根因的提示。超额未超过给定仪表误差时先补测。
+2. 冻结步骤从首轮 JSON 重新计算候选，并保存本机时间、程序摘要、输入摘要和不超过三条的原始建议。保留 `input.json` 和 `first.json`。揭晓前由另一人独立保存首轮文件与摘要。摘要可发现内容变化，无法自行证明生成时间、实物来源或持有人互相独立。
+3. 双击 `out/B01/index.html`。先填写测试条件，逐次记录测点、读数和每次改变的条件。可先“保存草稿”。随后让根因持有人核对并填写真实致因、修复、逐项判定、误报、用时、功能验证和比较边界。点击“导出揭晓结果”，把 `B01-result.json` 保存到 `out` 目录。
+4. 使用冻结时的代码和文件运行 `--score`。多次盲测直接追加成对参数，例如 `node field.cjs --score out/B01 out/B01-result.json out/B02 out/B02-result.json out/B03 out/B03-result.json`。保留全部试验，包括未命中案例和材料不全的案例。重复编号、相同输入以及首轮摘要不一致会导致拒绝计分。
+5. 每个样本仅统计首次命中的名次。只列出相关网名、要求补读数或无具体来源的波峰都不能算命中。未定性、未确认实物来源、测量不可比、尚未核实复测功能的样本单列。功能失败与命中率分别保留。内置板例连接与教学波形会被保守标为演练。程序无法替代原始仪表记录与独立复核。
+
+测试脚本 `node field-test.cjs` 覆盖文件一致性、演练隔离、判定缺项和重复计数。安装 Playwright 及 Chromium 后可运行 `node field-ui-test.cjs`，检查本地表单、草稿恢复、四种视窗和导出后的命令行复核。这些测试不作为实板数据。

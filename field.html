@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SenseQ · 盲测记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f3;color:#17363b;font:15px/1.65 'Segoe UI','Microsoft YaHei',sans-serif;overflow-wrap:anywhere}header{background:#0b3938;color:white;padding:26px 0 32px}.in,main{width:min(1016px,94vw);margin:auto}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}h1,h2,h3,p{margin:0 0 .55em}h1{font-size:29px}h2{font-size:21px}h3{font-size:17px}small,p{color:#54716f}span{font-weight:650;color:#106356}header p,header small{color:#b1d9d0}header strong{font-size:18px;color:#adf2d8}header div.row{margin-bottom:22px}main{padding:18px 0 40px}section,details{background:white;padding:24px;border-radius:16px;border:1px solid #d0e2db;margin-bottom:16px}summary{cursor:pointer;font-size:18px;font-weight:bold}.tag{display:inline-block;border-radius:6px;padding:4px 10px;color:#754007;background:#fff0d5}header .tag{font-size:14px}code{font:14px Consolas,monospace;color:#0c594b;overflow-wrap:anywhere}summary+div,details[open] summary{margin-bottom:12px}.line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}.small{grid-template-columns:repeat(4,minmax(0,1fr))}article{border-top:1px solid #dbe6e3;padding:17px 0 6px}label{display:block;min-width:0;font-weight:500}input,select,textarea,button{font:inherit;border:1px solid #bfd1ce;border-radius:8px;padding:9px 11px;min-width:0;color:inherit;background:white;max-width:100%}input,select,textarea{display:block;width:100%;margin:3px 0 6px}textarea{resize:vertical;min-height:78px}input[type=checkbox]{display:inline-block;width:17px;height:17px;accent-color:#086653;margin:0 8px 0 0;vertical-align:middle}.flag{margin:9px 0}button{font-weight:bold;cursor:pointer;color:#085747}button:hover{background:#e7f6ef}.primary{color:white;background:#006353}.primary:hover{background:#005247}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #43b69b}.box{background:#eef6f5;border-radius:10px;padding:15px;margin:10px 0}#result[role=alert]{color:#84320c;background:#fff2dd}.badge{background:#edf8f2;color:#0d5b47;border-radius:8px;padding:10px 16px;display:inline-block;font-weight:650}.num{font-size:24px;display:block;color:#153f40}header h1{letter-spacing:.02em}#result:empty{display:none}
+@media(max-width:660px){section,details{padding:16px}.line{grid-template-columns:1fr;gap:3px}.small{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}button{font-size:14px}}
+@media print{body{background:white;font-size:12px}header{color:black;background:white}header strong,header p{color:#153f40}button,#upload,.noshow{display:none}section,article,details{break-inside:avoid}textarea{min-height:100px}section,details{padding:10px}}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="row"><strong>SenseQ　/　单板低功耗排障</strong><b class="tag" id="type"></b></div><h1 id="case"></h1><p id="time"></p></div></header>
+<main>
+<section><h2>01　核对首轮建议</h2>
+<p>在分析者看到故障答案前，请提供方另存 first.json，并在独立的记录中保留以下摘要和日期。相同文件可以重新计算摘要，时间和实物来源需要双方核实。</p>
+<div class="box"><code id="digest"></code></div>
+<div id="baseline" class="line small"></div><div id="candidates"></div>
+</section>
+<section><h2>02　记录测试条件和实际操作</h2><p>请不要为了演示主动制造越限工况。每次测量写一条记录，变更多项条件时如实标记。</p>
+<div id="contextFields"></div><div id="steps"></div><div class="row"><button id="more">＋ 增加一次测量</button><button id="remove">移除最后一行</button></div>
+</section>
+<section><h2>03　由持有答案的人揭晓</h2>
+<p>只有可执行的器件、供电支路或定时设置相同，且首轮建议指向相同致因，才算命中。其他关联线索和实际误报单独统计。</p>
+<div id="truthFields"></div><div id="decisions"></div></section>
+<section><h2>04　复测与核对</h2>
+<div class="line small"><label>排查时间（分钟）<input id="minutes" type="number" min="0" step="any"></label><label>修复后（µA）<input id="afterUA" type="number" min="0" step="any"></label><label>复测误差 ±µA<input id="afterErrorUA" type="number" min="0" step="any"></label><label>功能复核<select id="functional"><option value="pending">待复核</option><option value="pass">通过</option><option value="fail">未通过</option></select></label></div>
+<div id="confirm"></div><div id="result" aria-live="polite"></div>
+<div class="row"><button id="grade">检查记录</button><button class="primary" id="save">导出揭晓结果</button></div></section>
+<section><h2>本地存档</h2><p>关闭前请保存草稿。草稿和结果含测试信息，默认仅保留在本机。页面不联网，未经授权请勿公开。</p><div class="row"><button id="draft">保存草稿</button><button id="read">恢复草稿或结果</button><input hidden id="upload" type="file" accept=".json" style="display:none"><button id="print">打印</button></div></section>
+</main>
+<script type="application/json" id="seal">/* FROZEN */</script>
+<script>
+/* LOGIC */
+;(()=>{
+ const $=k=>document.getElementById(k),h=x=>String(x??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+ const seal=JSON.parse($('seal').textContent),s=seal.frozen;
+ $('type').textContent=s.practice?'演练专用 · 不计入实板盲测':'待提供方核验';
+ $('case').textContent='首轮盲测记录　'+s.id;
+ $('time').textContent=s.version+'　·　首轮生成于 '+new Date(s.at).toLocaleString('zh-CN',{hour12:false})+'　·　时间来自本机';
+ $('digest').textContent=seal.sha256;
+ const ua=v=>Number(v.toFixed(5))+' µA';
+ $('baseline').innerHTML=[['测量位置',s.meter],['目标',ua(s.targetUA)],['基准',ua(s.beforeUA)],['单次误差','±'+ua(s.errorUA)]].map(([a,b])=>'<div><small>'+h(a)+'</small><strong class="num">'+h(b)+'</strong></div>').join('');
+ const options=Object.entries(Field.categories).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('');
+ const title=t=>'<h3><span>'+t.rank+'　</span>'+h(t.title)+'</h3>';
+ $('candidates').innerHTML=s.top.map(t=>'<article>'+title(t)+'<code>'+h(t.points.join(' · '))+'</code><p>'+h(t.why)+'</p><b>核对方法</b>　'+h(t.test)+'<br><b>预期</b>　'+h(t.expected)+'</article>').join('');
+ $('decisions').innerHTML=s.top.map((t,i)=>'<article>'+title(t)+'<label>逐项判断<select id="rating'+i+'"><option value="">请选择</option>'+options+'</select></label><label>判定理由与证据<textarea id="reason'+i+'" maxlength="1200"></textarea></label></article>').join('');
+ const keys=Object.keys(Field.labels),forms=a=>a.map(k=>'<label>'+Field.labels[k]+'<textarea id="'+k+'" maxlength="1200"></textarea></label>').join('');
+ $('contextFields').innerHTML=forms(keys.slice(0,3));$('truthFields').innerHTML=forms(keys.slice(3));
+ $('confirm').innerHTML=Object.entries(Field.assertions).map(([k,v])=>'<label class="flag"><input type="checkbox" id="'+k+'" '+(s.practice&&k==='physical'?'disabled':'')+'>'+v+'</label>').join('');
+ let n=0;
+ function add(v={}){
+  if(n>=100)throw Error('已达 100 次记录');
+  const row=document.createElement('article'),i=n++;
+  row.innerHTML='<b>测量 '+n+'</b><div class="line"><label>位置与操作<input id="action'+i+'" maxlength="1200"></label><label>读数与单位<input id="reading'+i+'" maxlength="1200"></label></div><label><input type="checkbox" id="single'+i+'">本次只改变了一个条件</label>';
+  $('steps').append(row);$('action'+i).value=v.action||'';$('reading'+i).value=v.reading||'';$('single'+i).checked=v.single===true;
+ }
+ add();
+ const metrics=['minutes','afterUA','afterErrorUA'],bool=Object.keys(Field.assertions);
+ function get(){
+  const record={format:Field.format,id:s.id,sha256:seal.sha256,steps:[],decisions:[]};
+  for(const k of [...keys,'functional'])record[k]=$(k).value;
+  for(const k of bool)record[k]=$(k).checked;
+  for(const k of metrics)record[k]=$(k).value===''?null:$(k).valueAsNumber;
+  for(let i=0;i<n;i++)record.steps.push({action:$('action'+i).value,reading:$('reading'+i).value,single:$('single'+i).checked});
+  s.top.forEach((t,i)=>record.decisions.push({rank:i+1,rating:$('rating'+i).value,reason:$('reason'+i).value}));
+  return record;
+ }
+ function show(message,error=false){
+  const b=$('result');b.setAttribute('role',error?'alert':'status');b.className='box';b.textContent=message;
+  if(message)b.scrollIntoView({block:'nearest'});
+ }
+ function grade(){
+  const record=get(),g=Field.evaluate(seal,record);
+  const comment=g.practice?'演练专用，不计入实板盲测。':g.eligible?'已满足表内条件，仍需独立核验。':'材料未齐，暂不计入实板统计。';
+  const missing=g.missing.filter(k=>k!=='practice').map(k=>Field.assertions[k]||({pending:'功能未复核',unresolved:'候选尚未定性'})[k]);
+  show(comment+(g.rank?'命中第 '+g.rank+' 项。':'未判为命中。')+'测量 '+g.measurements+' 次，误报 '+g.falseAlarms+' 项。'+g.conclusion+'。'+(!s.practice&&missing.length?'仍需确认 '+missing.join('、')+'。':''));
+  return record;
+ }
+ function save(name,data){
+   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'})),a=document.createElement('a');
+   a.href=url;a.download=s.id+'-'+name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
+ }
+ let dirty=false;
+ function changed(){show('');dirty=true}
+ document.addEventListener('input',e=>{if(e.target.id!=='upload')changed()});
+ $('more').onclick=()=>{try{add();changed()}catch(e){show(e.message,true)}};
+ $('remove').onclick=()=>{if(n>1&&(!$('action'+(n-1)).value&&!$('reading'+(n-1)).value||confirm('移除最后一行及其读数？'))){$('steps').lastElementChild.remove();n--;changed()}};
+ $('draft').onclick=()=>{save('draft',{...get(),draft:true});dirty=false};
+ $('grade').onclick=()=>{try{grade()}catch(e){show(e.message,true)}};
+ $('save').onclick=()=>{try{const v=grade();save('result',{...v,reviewedAt:new Date().toISOString()});dirty=false}catch(e){show(e.message,true)}};
+ $('read').onclick=()=>$('upload').click();$('print').onclick=()=>window.print();
+ $('upload').onchange=async()=>{
+   const f=$('upload').files[0];$('upload').value='';if(!f)return;
+   try{
+    if(f.size>1048576)throw Error('文件过大');
+    const v=JSON.parse((await f.text()).replace(/^\uFEFF/,''));
+    if(v.id!==s.id||v.sha256!==seal.sha256||v.format!==Field.format||!Array.isArray(v.steps)||!v.steps.length||v.steps.length>100||!Array.isArray(v.decisions)||v.decisions.length!==s.top.length||[...v.steps,...v.decisions].some(x=>!x||typeof x!=='object'))throw Error('请选择同一份首轮建议对应的文件');
+    if(dirty&&!confirm('载入将替换当前未保存的填写内容。继续吗？'))return;
+    for(const k of [...keys,...metrics,'functional'])$(k).value=v[k]??'';
+    for(const k of bool)$(k).checked=!$(k).disabled&&v[k]===true;
+    $('steps').textContent='';n=0;v.steps.forEach(add);
+    v.decisions.forEach((q,i)=>{$('rating'+i).value=q.rating||'';$('reason'+i).value=q.reason||''});
+    dirty=false;show('已载入本地记录，请核对来源和内容。');
+   }catch(e){show(e.message,true)}
+ };
+ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "precase60",
+    "source": "https://raw.githubusercontent.com/NorthernWidget/Project-Okapi/b4032d4910b64ccfc178d552618d53bd5e04cf68/Hardware/Okapi.sch",
+    "board": "NorthernWidget/Project-Okapi",
+    "rail": "3V3_CORE",
+    "ids": [
+      37,
+      54
+    ],
+    "adapter": "eagle.py"
+  },
+  {
+    "id": "precase67",
+    "source": "https://raw.githubusercontent.com/NorthernWidget/Project-Margay/2e755b05d3d0be31f4014c0a556a8687e0f8b02f/Hardware/Margay.sch",
+    "board": "NorthernWidget/Project-Margay",
+    "rail": "3V3",
+    "ids": [
+      41,
+      43
+    ],
+    "adapter": "eagle.py"
+  },
+  {
+    "id": "precase8",
+    "source": "https://raw.githubusercontent.com/landonr/homething-c6/576db92707938ca8103077bc3dc16882f66da28d/c6remote-kicad/c6remote.kicad_sch",
+    "board": "landonr/homething-c6",
+    "rail": "+3.3V",
+    "ids": [
+      25
+    ],
+    "adapter": "flat-kicad.py"
+  }
+]

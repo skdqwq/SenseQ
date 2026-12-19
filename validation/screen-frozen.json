@@ -1,0 +1,105 @@
+{
+  "method": "conditional 3.3V; rank control loop > control > input > serial > passive by current; no real measurements; no automatic diagnoses",
+  "output": [
+    {
+      "id": "precase60",
+      "source": "https://raw.githubusercontent.com/NorthernWidget/Project-Okapi/b4032d4910b64ccfc178d552618d53bd5e04cf68/Hardware/Okapi.sch",
+      "board": "NorthernWidget/Project-Okapi",
+      "rail": "3V3_CORE",
+      "ids": [
+        37,
+        54
+      ],
+      "adapter": "eagle.py",
+      "sourceSHA256": "6ef03a495a84f57b3f3852085f8a4f83c66c3eb9f2c4036b11cd095d04645a5b",
+      "settings": {
+        "rails": {
+          "3V3_CORE": 3.3
+        },
+        "meterNet": "3V3_CORE"
+      },
+      "coverage": {
+        "components": 248,
+        "nets": 209,
+        "models": 0,
+        "unknown": 98
+      },
+      "candidates": 2,
+      "top": [
+        [
+          "control",
+          "U23.TXD → IC1.(PCINT24/RXD0)PD0",
+          "3V3_CORE",
+          "!LED_EN"
+        ],
+        [
+          "bridge",
+          "IC1.(PCINT25/TXD0)PD1 → U23.RXD",
+          "3V3_FTDI"
+        ]
+      ]
+    },
+    {
+      "id": "precase67",
+      "source": "https://raw.githubusercontent.com/NorthernWidget/Project-Margay/2e755b05d3d0be31f4014c0a556a8687e0f8b02f/Hardware/Margay.sch",
+      "board": "NorthernWidget/Project-Margay",
+      "rail": "3V3",
+      "ids": [
+        41,
+        43
+      ],
+      "adapter": "eagle.py",
+      "sourceSHA256": "a5ddc608b6d27e48e269e5e10309ebf1967547dbcffc4a295cd4653f3bff25e8",
+      "settings": {
+        "rails": {
+          "3V3": 3.3
+        },
+        "meterNet": "3V3"
+      },
+      "coverage": {
+        "components": 78,
+        "nets": 75,
+        "models": 0,
+        "unknown": 26
+      },
+      "candidates": 2,
+      "top": [
+        [
+          "bridge",
+          "U1.(PCINT25/TXD0)PD1 → U2.RXD",
+          "3V3_FTDI"
+        ],
+        [
+          "bridge",
+          "U2.TXD → U1.(PCINT24/RXD0)PD0",
+          "3V3"
+        ]
+      ]
+    },
+    {
+      "id": "precase8",
+      "source": "https://raw.githubusercontent.com/landonr/homething-c6/576db92707938ca8103077bc3dc16882f66da28d/c6remote-kicad/c6remote.kicad_sch",
+      "board": "landonr/homething-c6",
+      "rail": "+3.3V",
+      "ids": [
+        25
+      ],
+      "adapter": "flat-kicad.py",
+      "sourceSHA256": "42f6de2f92024bd17de487669e521747e39b5155f4cb4a629876f63e23bd1bdb",
+      "settings": {
+        "rails": {
+          "+3.3V": 3.3
+        },
+        "meterNet": "+3.3V"
+      },
+      "coverage": {
+        "components": 42,
+        "nets": 44,
+        "models": 0,
+        "unknown": 26
+      },
+      "candidates": 0,
+      "top": []
+    }
+  ]
+}

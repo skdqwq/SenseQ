@@ -2,7 +2,7 @@
 // Shared by the CLI and offline page. Ranking is an explicit order of checks,
 // never an estimated probability. Differential trials are independent.
 const Triage=(()=>{
- const node=typeof require==='function',probe=node?require('./probe.js'):Probe,clock=node?require('./timing.js'):Timing;
+ const node=typeof require==='function',probe=node?require('./probe.js'):Probe,clock=node?require('./timing.js'):Timing,waves=node?require('./current.js'):CurrentLog;
  const finite=Number.isFinite,fmt=(v,d=3)=>finite(v)?String(+v.toFixed(d)):'—';
  const unit=(v,s,d=3)=>finite(v)?fmt(v,d)+' '+s:'待补充',V=v=>unit(v,'V',4),UA=v=>unit(v,'µA',2);
  const key=(...xs)=>JSON.stringify(xs),pin=t=>t.id+'.'+t.no,unique=a=>[...new Set(a.filter(Boolean))];
@@ -254,12 +254,30 @@ const Triage=(()=>{
     const meter=p.meter,measured=bound?wave.mean:lab?null:opt.sim?null:p.measured;
     const budget=p.budget;
     const gap=finite(measured)&&finite(budget)?Math.max(0,measured-budget):null;
+    let comparison=null;
+    if(wave&&opt.after?.report){
+     comparison=waves.compare(wave,opt.after.report,{sameBoundary:opt.sameBoundary===true,oneChange:opt.oneChange===true,errorUA:p.error});
+     comparison.synthetic=!!(opt.log.synthetic||opt.after.synthetic);
+     if(!!opt.log.synthetic!==!!opt.after.synthetic){
+       comparison.problems.push('演练与本地记录混用');comparison.verdict='review';
+     }
+     comparison.used=bound&&comparison.verdict!=='review'&&lab===comparison.synthetic;
+     comparison.after=opt.after.report.mean;
+     comparison.before=wave.mean;
+     comparison.residual=finite(budget)&&comparison.used?Math.max(0,comparison.after-budget):null;
+    }
     for(const s of items){
       const latestEntry=latest.get(s.key);
       const ev=latestEntry?.assessment;
       s.state=ev?.state||'ready';
       s.status=labels[s.state];
       if(ev){s.assessment=ev;s.index=latestEntry.i}
+      if(s.kind==='wave'&&comparison?.used&&(!s.simulation||lab)){
+        const v=comparison.verdict,explains=comparison.split&&comparison.activity>comparison.bound;
+        s.state=v==='lower'&&explains?'support':v==='same'?'lower':v==='higher'?'opposite':'uncertain';
+        s.status=labels[s.state];s.assessment={state:s.state,label:s.status,delta:comparison.delta,
+         message:comparison.note+'周期匹配不能证明具体唤醒源。'};
+      }
       stats[s.state]=(stats[s.state]||0)+1;
       if(s.kind==='branch'&&s.qualified&&finite(gap)&&gap>0){
        s.explainableUA=Math.min(gap,s.estimateUA);
@@ -284,9 +302,22 @@ const Triage=(()=>{
     if(!finite(measured)||!finite(budget))notes.push('补齐目标与实测电流才能计算超标量。');
     if(r.trace.notes.length)notes.push(...r.trace.notes);
     const restricted=items.some(t=>t.kind==='limit');
+    const observed=last?.record.i1??(comparison?.used?comparison.after:measured);
+    const boundUA=last?.record.di??p.error;
+    const within=finite(observed)&&finite(budget)&&observed+boundUA<=budget;
+    const risk=pending.some(t=>t.kind==='limit'||t.kind==='pad'&&(t.qualified||t.state==='warning')||t.kind==='quality'&&(!t.simulation||lab));
+    const settled=within&&!risk;
     const queue=pending.filter(t=>!restricted||t.kind==='limit').slice(0,3);
-    return {schema:2,scope:stamp,meter,budget,measured,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,
-      errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,
+    if(settled){
+      const follow={key:key('repeat','verify'),kind:'verify',action:'verify',label:'目标内 · 仍需验证',
+        title:'本次读数已在目标内，复核唤醒与重复性',points:meter?[meter]:[],nets:meter?[meter]:[],path:[],priority:0,status:'待复测',state:'ready',
+        why:UA(observed)+' 加上单次误差 '+UA(boundUA)+' 仍未超过 '+UA(budget)+'。'+(lab?'本次为演练，未在实板验证。':''),
+        test:'恢复原条件再复测，随后重复相同改动。覆盖完整工作周期，并检查必要的采样、通信和唤醒功能。',
+        expected:'只有改善可重复且功能正常，才能记录本次修复。换电池电量或温度后还需确认适用范围。'};
+      items.unshift(follow);queue.splice(0,queue.length,follow);
+    }
+    return {schema:2,scope:stamp,meter,budget,measured,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
+      errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,within,settled,observed,
       remaining:pending.length,latest:last?{index:last.i,after:last.record.i1,before:last.record.i0,delta:last.assessment.delta,residual,label:last.title,origin:last.record.origin}:null};
  }
  function summary(plan){

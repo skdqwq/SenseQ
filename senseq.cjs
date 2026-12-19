@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const Sense=require('./analysis.js'),read=require('./circuit-io.js'),{source}=require('./review.cjs');
+const W=require('./current.js'),M=require('./power-modes.js'),Timing=require('./timing.js'),Triage=require('./triage.js'),Labbook=require('./labbook.js');
 const local=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const json=f=>JSON.parse(local(f));
 function builtins(){
@@ -8,6 +9,9 @@ function builtins(){
   const sensor=()=>({...json('examples/conditions.json'),resTol:1,sweepRail:'VIN5'});
   const f=(id,name,file,env,caption,drcFile=null,kwargs={})=>({id,name,raw:file?read.parse(local('examples/'+file),file):null,env,caption,drc:drcFile?json('examples/'+drcFile+'/check.json'):null,...kwargs});
   return [
+   f('timed','周期唤醒排查','timed.cir',json('examples/timed.json'),'合成演练 · 20 秒电流记录与示例固件',null,{
+    log:W.portable(W.fromText('pulse-simulated.csv',W.sample())),fw:{name:'timer-simulated.cpp',synthetic:true,...M.firmware(Timing.sample())},
+    book:{lab:true,waveBound:true}}),
    f('core','关机后仍耗电','coreink.enet',{},'M5Stack CoreInk · 公开图连接摘录 · 事后复盘',null,{field:ref+'issues/14#issuecomment-6675917707',pr:ref+'pull/16'}),
    f('okapi','外设的默认功耗','okapi.enet',{rails:{'3V3_CORE':3.3}},'NorthernWidget Okapi · 完整 EAGLE 逻辑连接 · 事后回归'),
    f('host','传感器断电','domain-host/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 A · 上拉接常电域','domain-host'),
@@ -26,7 +30,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','model-eval.js','desk.js'];
+ const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','model-eval.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -35,25 +39,30 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--lcsc] [--manuals]\n同样支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，生成包含网表的 HTML 和计算结果 JSON。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
- const report=dest.replace(/\.html$/i,'.json');
+ const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-  const q=rest[i];if(q==='--page'||q==='--config'||q==='--current'||q==='--firmware'){
+  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
-  }else if(q==='--lcsc'||q==='--manuals')opt[q.slice(2)]=true;
+  }else if(['--lcsc','--manuals','--use-current','--same-boundary','--single-change','--markdown'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
  }
+ if(opt.markdown&&fs.existsSync(md))throw Error('不会覆盖已有的排查单，请指定新的输出路径');
+ if(!opt.current&&(opt['compare-current']||opt['use-current']))throw Error('请提供 --current 原始记录.csv');
+ if(!opt['compare-current']&&(opt['single-change']||opt['same-boundary']))throw Error('比较开关需要 --compare-current 复测.csv');
  const pack=data();
  if(input==='--demo'){
   if(rest.length)throw Error('--demo 不读取额外参数');
-  for(const a of pack.examples)Sense.run(a.raw,a.env,pack);
+  for(const a of pack.examples)Triage.run(Sense.run(a.raw,a.env,pack),a.env,{...a.book,log:a.log,fw:a.fw});
   out(dest,render(pack));console.log('已检查并内嵌 '+pack.examples.length+' 个可交互案例。');return;
  }
- const conf=opt.config?JSON.parse(fs.readFileSync(opt.config,'utf8').replace(/^\uFEFF/,'')):{};
+ const fileJSON=(f,max=16)=>{if(fs.statSync(f).size>max*1048576)throw Error('文件过大，请缩小至 '+max+' MiB 内');return JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''))};
+ const conf=opt.config?fileJSON(opt.config,2):{};
+ if(!conf||typeof conf!=='object'||Array.isArray(conf))throw Error('工况需要 JSON 对象');
  if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
  let raw,drc=null;
  if(/\.(?:cir|sp|spice|ckt|net)$/i.test(input)){
@@ -75,20 +84,44 @@ async function main(args){
    pack.facts={...pack.facts,...snapshots};notes.push('已重新核对 '+Object.keys(snapshots).length+' 份原厂资料。');
  }
  const sample={id:'input',name:path.basename(input),raw,drc,env:conf,caption:'本地工程 · '+(drc?'原生 CLI 读取的副本':'本地网表'),notes};
+ const book=sample.book=Labbook.read();
+ if(opt.observations){
+    const mem=fileJSON(opt.observations);
+    const recs=Array.isArray(mem)?mem:mem.session?.book?.records||mem.observations;
+    if(!Array.isArray(recs))throw Error('请使用工作台导出记录或包含 scope 的测量数组');
+    book.records=Labbook.read({records:recs}).records;book.lab=mem.session?.book?.lab===true;
+ }
  if(opt.current){
-  const W=require('./current');if(fs.statSync(opt.current).size>16*1024*1024)throw Error('CSV 不能超过 16 MiB');
-  const rawLog=fs.readFileSync(opt.current,'utf8'),rows=W.parse(rawLog);
-  sample.log={title:path.basename(opt.current),synthetic:rawLog.replace(/\r/g,'').trim()===W.sample().trim(),report:W.analyze(rows,conf.thresholdUA??null)};
+  const readLog=f=>{
+    if(fs.statSync(f).size>16*1024*1024)throw Error('CSV 不能超过 16 MiB');
+    return W.fromText(path.basename(f),fs.readFileSync(f,'utf8'),conf.thresholdUA??null);
+  };
+  const first=readLog(opt.current);
+  if(opt['compare-current']){
+    const second=readLog(opt['compare-current']);
+    const pair=W.pair(first.series,second.series,{threshold:conf.thresholdUA});
+    first.report=pair.first;second.report=pair.second;
+    book.after=W.portable(second);
+    book.oneChange=!!opt['single-change'];book.sameBoundary=!!opt['same-boundary'];
+  }
+  sample.log=W.portable(first);book.waveBound=!!opt['use-current'];book.lab=first.synthetic;
  }
  if(opt.firmware){
   if(fs.statSync(opt.firmware).size>3145728)throw Error('固件源文件限 3 MiB');
-  sample.fw={name:path.basename(opt.firmware),...require('./power-modes.js').firmware(fs.readFileSync(opt.firmware,'utf8'))};
+  const code=fs.readFileSync(opt.firmware,'utf8');
+  sample.fw={name:path.basename(opt.firmware),synthetic:code.trim().replace(/\r/g,'')===Timing.sample().trim(),...M.firmware(code)};
  }
  pack.imported=sample;
  const result=Sense.run(raw,conf,pack);
  const {analysis:a,power:p,trace:d}=result;
- const payload={file:sample.name,settings:conf,drc,notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result)};
+ const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
+ const payload={file:sample.name,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
+  session:{schema:2,id:'input',name:sample.name,view:'plan',book,raw,initial:conf,log:sample.log}};
  out(dest,render(pack));out(report,JSON.stringify(payload,null,2)+'\n');
+ if(opt.markdown)out(md,Labbook.checklist(sample.name,result,plan,conf,sample));
+ console.log(plan.lab?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
+ for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
+ if(plan.comparison)console.log('均值前减后',+plan.comparison.delta.toFixed(4),'µA',plan.comparison.verdict,plan.comparison.problems.join('。'));
  console.log(sample.name,a.circuit.totals,'可疑收发路径',d.candidates.filter(v=>v.state!=='inactive').length,'外部上拉待复核',p.pads.filter(v=>v.status!=='ok').length);
  for(const u of d.modes.pins.filter(q=>q.profile))console.log('外设模式待核实',u.id,u.chip,u.label,u.net);
  if(sample.fw)console.log('固件文本线索',sample.fw.hits.length,'条，尚未验证实际运行状态。');

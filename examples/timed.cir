@@ -1,0 +1,5 @@
+* Synthetic sleep-current exercise. Peripheral waveforms are supplied separately.
+R6 BAT ADC 2.2MEG tol=1%
+R7 ADC 0 1.1MEG tol=1%
+C2 ADC 0 10n
+.end

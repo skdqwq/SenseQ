@@ -1,0 +1,84 @@
+'use strict';
+const Labbook=(()=>{
+ const node=typeof require==='function',T=node?require('./triage.js'):Triage,W=node?require('./current.js'):CurrentLog;
+ const finite=Number.isFinite;
+ const validReading=x=>x==null||finite(x);
+ function log(value){
+   if(value==null)return null;
+   const r=value.report;
+   if(!(r&&typeof value.title==='string'&&typeof value.synthetic==='boolean'&&Array.isArray(r.bucket)&&r.bucket.length>0&&r.bucket.length<=600&&
+      r.bucket.every(x=>x&&finite(x.min)&&finite(x.max)&&x.min<=x.max)&&Array.isArray(r.warnings)&&r.warnings.length<=40&&r.warnings.every(t=>typeof t==='string')&&Array.isArray(r.bouts)&&r.bouts.length<=60&&
+      r.bouts.every(b=>b&&[b.at,b.max,b.duration,b.samples].every(finite))&&[r.peak,r.floor,r.duration,r.points,r.threshold,r.count,r.mean,r.highFraction,r.typical,r.chargeUAh].every(finite)&&
+      [r.period,r.share,r.base,r.excess].every(validReading)&&Number.isInteger(r.points)&&r.points>=2&&r.duration>0&&r.typical>0&&r.highFraction>=0&&r.highFraction<=1+1e-9&&
+      ['periodic','steady','pulse','review'].includes(r.kind)))throw Error('电流汇总记录格式不完整，请重新导入原始 CSV');
+   return W.portable(value);
+ }
+ function firmware(value){
+   if(!value)return null;
+   const hits=value.hits,dates=value.timers??[];
+   if(!Array.isArray(hits)||hits.length>400||hits.some(q=>!Number.isInteger(q.line)||typeof q.label!=='string')||
+      !Array.isArray(dates)||dates.length>200||dates.some(q=>!Number.isInteger(q.line)||!finite(q.seconds)))throw Error('固件线索记录无效');
+   return {name:String(value.name||'本地源码'),hits:hits.map(q=>({tag:String(q.tag),label:q.label,line:q.line})),
+    timers:dates.map(v=>({line:v.line,api:String(v.api),seconds:v.seconds})),paired:value.paired===true,limit:String(value.limit||''),synthetic:value.synthetic===true};
+ }
+ function read(v={}){
+   const records=v.records||[];
+   if(!Array.isArray(records)||records.length>500)throw Error('最多可恢复 500 条排查记录');
+   return {records:records.map(T.validRecord),lab:v.lab===true,waveBound:v.waveBound===true,
+      oneChange:v.oneChange===true,sameBoundary:v.sameBoundary===true,after:log(v.after)};
+ }
+ function checklist(name,r,plan,env,details={}){
+   // Markdown is intended for human review, includes no raw schematic or C code.
+   const esc=v=>String(v??'').replace(/[\r\n\t]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/([\\\x60*_[\]#|!~])/g,'\\$1');
+   const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
+   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.lab?'合成演练，不能计作样机数据':'本地记录，读数来源未独立核验'),''];
+   if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
+   lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
+     '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | ±'+val(plan.errorUA)+' |','');
+   if(Object.keys(env.sleep||{}).length)lines.push('休眠电位　'+Object.entries(env.sleep).map(([n,x])=>esc(n)+' '+(x==null?'高阻或未知':val(x,'V'))).join('，'),'');
+   if(plan.latest)lines.push('最近可比试验　'+esc(plan.latest.label)+'，'+val(plan.latest.before)+' → '+val(plan.latest.after)+'，本次操作后仍超目标 '+val(plan.latest.residual)+'。','');
+   const log=details.log;
+   if(log){
+     const w=log.report;
+     lines.push('## 波形复核','',(log.synthetic?'合成演练　':'本地记录　')+esc(log.title)+'，窗口 '+val(w.duration,'s')+'，均值 '+val(w.mean)+'，低电流段 '+val(w.base)+'，活动额外贡献 '+val(w.excess)+'。','');
+     if(w.period)lines.push('平均间隔 '+val(w.period,'s')+'。','');
+     if(w.warnings.length)lines.push(...w.warnings.map(t=>'- '+esc(t)),'');
+     if(plan.comparison){
+       const a=plan.comparison;
+       lines.push((a.synthetic?'演练对照　':'采样对照　')+val(a.before)+' → '+val(a.after)+'，前减后为 '+val(a.delta)+'，两次误差之和 '+val(a.bound)+'。',a.split?'低电流段贡献变化 '+val(a.baseline)+'，高电流段贡献变化 '+val(a.activity)+'。':'未拆分贡献。',esc(a.note),'');
+       if(a.problems.length)lines.push(...a.problems.map(t=>'- '+esc(t)),'');
+       if(a.used)lines.push('对照后仍超目标 '+val(a.residual)+'。','');
+     }
+   }
+   lines.push('## 优先排查','');
+   if(!plan.queue.length)lines.push('本轮已处理所列候选，仍需验证功能、重复性及未覆盖项。','');
+   for(const [i,t] of plan.queue.entries()){
+    lines.push('### '+(i+1)+'. '+esc(t.title),'',esc(t.why),'');
+    if(t.points.length)lines.push('- 位置　'+esc(t.points.join(' · ')));
+    if(t.path.length)lines.push('- 线索　'+esc(t.path.join(' → ')));
+    lines.push('- 操作　'+esc(t.test),'- 判断　'+esc(t.expected));
+    if(t.probe?.model)lines.push('- 条件　'+esc(t.probe.model.assumptions.join('。')));
+    if(t.qualified&&finite(t.explainableUA))lines.push('- 估算最多覆盖 '+val(t.explainableUA)+'，未从整板读数扣除');
+    if(t.assessment)lines.push('- 最新结论　'+esc(t.assessment.message));
+    lines.push('');
+   }
+   if(plan.history.length)lines.push('## 复测记录','');
+   for(const t of plan.history){
+    const v=t.record;
+    const path=plan.items.find(u=>u.key===v.key);
+    const source=[v.origin==='simulation'?'演练':'录入',!t.current?'工况不同':t.active?'本轮有效':'仅存档',t.assessment?.label].filter(Boolean).join(' · ');
+    lines.push('### '+(t.i+1)+'. '+esc(t.title),'',source+'　'+esc(v.at),'');
+    if(finite(v.u0)||finite(v.u1))lines.push('- 电压读数　'+val(v.u0,'V')+(finite(v.u1)?' → '+val(v.u1,'V'):'')+'，单次误差 ±'+val(v.dv,'V'));
+    if(finite(v.i0)||finite(v.i1))lines.push('- 全板电流　'+val(v.i0)+' → '+val(v.i1)+'，单次误差 ±'+val(v.di));
+    for(const [k,x] of Object.entries(v.readings))lines.push('- '+esc(k)+'　'+val(x,'V'));
+    if(path&&v.meterMOhm)lines.push('- 表计输入　'+val(v.meterMOhm,'MΩ'));
+    if(t.assessment)lines.push('- 结果　'+esc(t.assessment.message));
+    if(v.note)lines.push('- 备注　'+esc(v.note));
+    lines.push('');
+   }
+   lines.push('## 适用范围','',...plan.notes.map(t=>'- '+esc(t)),'- '+r.analysis.circuit.unknown.length+' 个器件缺少工作点模型。未命中不能证明整板合格。','');
+   return lines.join('\n');
+ }
+ return {read,log,firmware,checklist};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Labbook;

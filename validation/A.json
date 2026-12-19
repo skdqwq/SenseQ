@@ -1,0 +1,390 @@
+{
+  "source": "SenseQ.enet",
+  "drc": null,
+  "conditions": {
+    "rails": {
+      "VIN5": 5
+    },
+    "targetNet": "VDD_3V3",
+    "target": 3.3,
+    "tol": 5,
+    "cap": 100,
+    "khz": 400,
+    "sink": 3,
+    "vol": 0.4
+  },
+  "notes": [
+    "未实时查询器件库，仅用网表及本地编号快照。",
+    "手册依据来自本地已核对参数。"
+  ],
+  "counts": {
+    "danger": 1,
+    "risk": 3,
+    "ask": 0,
+    "ok": 2
+  },
+  "coverage": {
+    "total": 2,
+    "matched": 2,
+    "devices": [
+      {
+        "id": "U1",
+        "mpn": "TLV75801PDBVR",
+        "sku": "",
+        "pack": "SOT-23-5",
+        "source": "制造商型号",
+        "profile": "tlv758p",
+        "collision": false,
+        "mismatch": false
+      },
+      {
+        "id": "U2",
+        "mpn": "BME280",
+        "sku": "",
+        "pack": "LGA-8_2.5x2.5",
+        "source": "制造商型号",
+        "profile": "bme280",
+        "collision": false,
+        "mismatch": false
+      }
+    ]
+  },
+  "reports": [
+    {
+      "id": "U2-supply-8 / 6",
+      "status": "danger",
+      "title": "U2 VDD、VDDIO 超过绝对上限",
+      "body": "按上游标称值 4.389 V 估算。正常范围 1.71–3.6 V，绝对上限 4.25 V。高出绝对上限 0.139 V。",
+      "trace": [
+        "U1 (R1、R2)",
+        "VDD_3V3",
+        "U2 脚 8 / 6"
+      ],
+      "fix": "先勿上电。复核上游电阻、压差、器件具体型号和电源容差。",
+      "sources": [
+        "bme280.range",
+        "bme280.abs",
+        "bme280.pinout",
+        "tlv758p.adjust"
+      ]
+    },
+    {
+      "id": "U1-set",
+      "status": "risk",
+      "title": "U1 设定 4.389 V，偏离目标",
+      "body": "0.55 × (1 + 69800 / 10000) = 4.389 V。目标 3.3 V ±5%。",
+      "trace": [
+        "U1.5 VDD_3V3",
+        "R1 69.8 kΩ",
+        "U1.4 FB",
+        "R2 10 kΩ",
+        "GND"
+      ],
+      "fix": "保留 R2 时，R1 的理论目标约 50 kΩ。先复核输入余量和精度，再改原图。",
+      "sources": [
+        "tlv758p.adjust",
+        "tlv758p.limits",
+        "tlv758p.bias"
+      ]
+    },
+    {
+      "id": "line-SDA",
+      "status": "risk",
+      "title": "SDA · 上升过慢",
+      "body": "等效 10 kΩ。在 4.389 V 和 VOL 0.4 V 下约需 0.4 mA，预算 3 mA。估算上升时间 847.3 ns，限值 300 ns。",
+      "trace": [
+        "SDA",
+        "R3 10 kΩ → VDD_3V3"
+      ],
+      "fix": "复核总线电容和速率，再评估减小上拉阻值。",
+      "sources": [
+        "slva689.rc",
+        "slva689.rise",
+        "slva689.sink"
+      ]
+    },
+    {
+      "id": "line-SCL",
+      "status": "risk",
+      "title": "SCL · 等效上拉过强",
+      "body": "等效 680 Ω。在 4.389 V 和 VOL 0.4 V 下约需 5.87 mA，预算 3 mA。估算上升时间 57.6 ns，限值 300 ns。",
+      "trace": [
+        "SCL",
+        "R4 680 Ω → VDD_3V3"
+      ],
+      "fix": "考虑减少重复上拉或增大上拉阻值，复核时序。",
+      "sources": [
+        "slva689.rc",
+        "slva689.rise",
+        "slva689.sink"
+      ]
+    },
+    {
+      "id": "U1-cap-输入",
+      "status": "ok",
+      "title": "U1 输入端标称电容 2.2 µF",
+      "body": "已识别的并联标称值合计 2.2 µF，手册建议下限 1 µF。",
+      "trace": [
+        "U1",
+        "VIN5",
+        "C1",
+        "GND"
+      ],
+      "fix": "检查供电源阻抗和电容靠近程度。",
+      "sources": [
+        "tlv758p.caps",
+        "tlv758p.effective"
+      ]
+    },
+    {
+      "id": "U1-cap-输出",
+      "status": "ok",
+      "title": "U1 输出端标称电容 2.4 µF",
+      "body": "已识别的并联标称值合计 2.4 µF，手册建议范围 1 至 220 µF。",
+      "trace": [
+        "U1",
+        "VDD_3V3",
+        "C2",
+        "C3",
+        "C4",
+        "GND"
+      ],
+      "fix": "输出电容降额后仍需至少 0.47 µF。网表不能单独验证直流偏压损失。",
+      "sources": [
+        "tlv758p.caps",
+        "tlv758p.effective"
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "id": "U1",
+      "out": "VDD_3V3",
+      "v": 4.389,
+      "valid": true,
+      "top": "R1",
+      "bottom": "R2",
+      "trace": [
+        "U1.5 VDD_3V3",
+        "R1 69.8 kΩ",
+        "U1.4 FB",
+        "R2 10 kΩ",
+        "GND"
+      ]
+    }
+  ],
+  "biases": [],
+  "lanes": [
+    {
+      "line": "SDA",
+      "branches": [
+        {
+          "ref": "R3",
+          "ohm": 10000,
+          "rail": "VDD_3V3"
+        }
+      ],
+      "voltage": 4.389,
+      "eq": 10000,
+      "rt": 847.3,
+      "tMax": 300,
+      "ma": 0.39890000000000003,
+      "min": 1329.6666666666667,
+      "max": 3540.6585624926233,
+      "status": "risk",
+      "reason": "上升过慢",
+      "extra": "SDA",
+      "action": "复核总线电容和速率，再评估减小上拉阻值。",
+      "explanation": "等效 10 kΩ。在 4.389 V 和 VOL 0.4 V 下约需 0.4 mA，预算 3 mA。估算上升时间 847.3 ns，限值 300 ns。",
+      "conflict": false
+    },
+    {
+      "line": "SCL",
+      "branches": [
+        {
+          "ref": "R4",
+          "ohm": 680,
+          "rail": "VDD_3V3"
+        }
+      ],
+      "voltage": 4.389,
+      "eq": 680,
+      "rt": 57.6164,
+      "tMax": 300,
+      "ma": 5.866176470588236,
+      "min": 1329.6666666666667,
+      "max": 3540.6585624926233,
+      "status": "risk",
+      "reason": "等效上拉过强",
+      "extra": "SCL",
+      "action": "考虑减少重复上拉或增大上拉阻值，复核时序。",
+      "explanation": "等效 680 Ω。在 4.389 V 和 VOL 0.4 V 下约需 5.87 mA，预算 3 mA。估算上升时间 57.6 ns，限值 300 ns。",
+      "conflict": false
+    }
+  ],
+  "manuals": {
+    "tlv758p": {
+      "id": "tlv758p",
+      "rev": "SBVS351D",
+      "pages": 37,
+      "sha256": "fd20da7ab07b8549229aee77d6d05d9d40a90c9a05b498dad4b24c23ba3ee765",
+      "rows": {
+        "adjust": {
+          "page": 16,
+          "nums": [
+            0.55
+          ]
+        },
+        "mapping": {
+          "page": 3,
+          "nums": []
+        },
+        "limits": {
+          "page": 5,
+          "nums": [
+            1.5,
+            6,
+            0.55,
+            5.5
+          ]
+        },
+        "caps": {
+          "page": 5,
+          "nums": [
+            1,
+            1,
+            220
+          ]
+        },
+        "effective": {
+          "page": 5,
+          "nums": [
+            0.47
+          ]
+        },
+        "bias": {
+          "page": 6,
+          "nums": [
+            0.1
+          ]
+        }
+      }
+    },
+    "bme280": {
+      "id": "bme280",
+      "rev": "BST-BME280-DS001-23",
+      "pages": 60,
+      "sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89",
+      "rows": {
+        "range": {
+          "page": 2,
+          "nums": [
+            1.71,
+            3.6,
+            1.2,
+            3.6
+          ]
+        },
+        "abs": {
+          "page": 13,
+          "nums": [
+            4.25,
+            0.3
+          ]
+        },
+        "pinout": {
+          "page": 38,
+          "nums": []
+        },
+        "mode": {
+          "page": 33,
+          "nums": [
+            2
+          ]
+        },
+        "address": {
+          "page": 32,
+          "nums": []
+        }
+      }
+    },
+    "tl072": {
+      "id": "tl072",
+      "rev": "SLOS080W",
+      "pages": 89,
+      "sha256": "fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a",
+      "rows": {
+        "pair": {
+          "page": 5,
+          "nums": []
+        },
+        "oprange": {
+          "page": 11,
+          "nums": [
+            4.5,
+            40,
+            4,
+            0.1
+          ]
+        },
+        "grade": {
+          "page": 34,
+          "nums": []
+        }
+      }
+    },
+    "slva689": {
+      "id": "slva689",
+      "rev": "SLVA689A",
+      "pages": 6,
+      "sha256": "84da7d3745364e881a72914ca609e93132c356dcc0a0461de483fa27a8669e7b",
+      "rows": {
+        "rc": {
+          "page": 3,
+          "nums": [
+            0.8473
+          ]
+        },
+        "rise": {
+          "page": 3,
+          "nums": [
+            1000,
+            300,
+            120
+          ]
+        },
+        "sink": {
+          "page": 3,
+          "nums": [
+            3,
+            2,
+            0.4
+          ]
+        }
+      }
+    }
+  },
+  "links": {
+    "tlv758p": {
+      "title": "TI · TLV758P",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv758p.pdf",
+      "rev": "SBVS351D"
+    },
+    "bme280": {
+      "title": "Bosch · BME280",
+      "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+      "rev": "BST-BME280-DS001-23"
+    },
+    "tl072": {
+      "title": "TI · TL072CP",
+      "url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+      "rev": "SLOS080W"
+    },
+    "slva689": {
+      "title": "TI · I²C 上拉电阻计算",
+      "url": "https://www.ti.com/lit/an/slva689a/slva689a.pdf",
+      "rev": "SLVA689A"
+    }
+  },
+  "online": []
+}

@@ -1,0 +1,271 @@
+{
+  "source": "bias.enet",
+  "drc": null,
+  "conditions": {
+    "rails": {
+      "VCC": 9
+    }
+  },
+  "notes": [
+    "未实时查询器件库，仅用网表及本地编号快照。",
+    "手册依据来自本地已核对参数。"
+  ],
+  "counts": {
+    "danger": 0,
+    "risk": 0,
+    "ask": 1,
+    "ok": 2
+  },
+  "coverage": {
+    "total": 1,
+    "matched": 1,
+    "devices": [
+      {
+        "id": "U3",
+        "mpn": "TL072CP",
+        "sku": "C7236",
+        "pack": "PDIP-8",
+        "source": "制造商型号",
+        "profile": "tl072",
+        "collision": false,
+        "mismatch": false
+      }
+    ]
+  },
+  "reports": [
+    {
+      "id": "U3-bias-5",
+      "status": "ask",
+      "title": "U3 第 5 脚 未接入可识别的网络",
+      "body": "未判断该运放通道的用途。",
+      "trace": [
+        "U3.5"
+      ],
+      "fix": "复核未使用通道的处理方式。",
+      "sources": [
+        "tl072.oprange",
+        "tl072.pair",
+        "tl072.grade"
+      ]
+    },
+    {
+      "id": "U3-op-rail",
+      "status": "ok",
+      "title": "U3 推荐供电范围 4.5–40 V",
+      "body": "已知 VCC 为 9 V。 仅针对 P 封装、负电源接地的单电源设计。",
+      "trace": [
+        "VCC",
+        "U3.8",
+        "U3.4",
+        "GND"
+      ],
+      "fix": "对照实际器件批次和工作温度。电源合规不代表输入电压合规。",
+      "sources": [
+        "tl072.oprange",
+        "tl072.pair",
+        "tl072.grade"
+      ]
+    },
+    {
+      "id": "U3-bias-3",
+      "status": "ok",
+      "title": "U3 第 3 脚 标称偏置在范围内",
+      "body": "输入偏置为 0.5 × VCC ≈ 4.5 V。按手册第 5.3 节，负电源接地时输入推荐下限为 4 V。按此分压比例，VCC 至少需 8 V 才满足这两项标称下限。",
+      "trace": [
+        "VCC",
+        "R4 47 kΩ",
+        "U3.3",
+        "R6 47 kΩ",
+        "GND"
+      ],
+      "fix": "地参考按运放负电源计算。仅复核静态分压，不含输入波形、偏置电流和误差。先核对实际电源、器件版本及信号余量，不宜据此直接调高整板供电。",
+      "sources": [
+        "tl072.oprange",
+        "tl072.pair",
+        "tl072.grade"
+      ]
+    }
+  ],
+  "outputs": [],
+  "biases": [
+    {
+      "id": "U3",
+      "pin": 3,
+      "ratio": 0.5,
+      "required": 8,
+      "bias": 4.5,
+      "inLow": 4,
+      "inHigh": 0.1,
+      "voltage": 9,
+      "rail": "VCC",
+      "top": "R4",
+      "bottom": "R6"
+    }
+  ],
+  "lanes": [],
+  "manuals": {
+    "tlv758p": {
+      "id": "tlv758p",
+      "rev": "SBVS351D",
+      "pages": 37,
+      "sha256": "fd20da7ab07b8549229aee77d6d05d9d40a90c9a05b498dad4b24c23ba3ee765",
+      "rows": {
+        "adjust": {
+          "page": 16,
+          "nums": [
+            0.55
+          ]
+        },
+        "mapping": {
+          "page": 3,
+          "nums": []
+        },
+        "limits": {
+          "page": 5,
+          "nums": [
+            1.5,
+            6,
+            0.55,
+            5.5
+          ]
+        },
+        "caps": {
+          "page": 5,
+          "nums": [
+            1,
+            1,
+            220
+          ]
+        },
+        "effective": {
+          "page": 5,
+          "nums": [
+            0.47
+          ]
+        },
+        "bias": {
+          "page": 6,
+          "nums": [
+            0.1
+          ]
+        }
+      }
+    },
+    "bme280": {
+      "id": "bme280",
+      "rev": "BST-BME280-DS001-23",
+      "pages": 60,
+      "sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89",
+      "rows": {
+        "range": {
+          "page": 2,
+          "nums": [
+            1.71,
+            3.6,
+            1.2,
+            3.6
+          ]
+        },
+        "abs": {
+          "page": 13,
+          "nums": [
+            4.25,
+            0.3
+          ]
+        },
+        "pinout": {
+          "page": 38,
+          "nums": []
+        },
+        "mode": {
+          "page": 33,
+          "nums": [
+            2
+          ]
+        },
+        "address": {
+          "page": 32,
+          "nums": []
+        }
+      }
+    },
+    "tl072": {
+      "id": "tl072",
+      "rev": "SLOS080W",
+      "pages": 89,
+      "sha256": "fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a",
+      "rows": {
+        "pair": {
+          "page": 5,
+          "nums": []
+        },
+        "oprange": {
+          "page": 11,
+          "nums": [
+            4.5,
+            40,
+            4,
+            0.1
+          ]
+        },
+        "grade": {
+          "page": 34,
+          "nums": []
+        }
+      }
+    },
+    "slva689": {
+      "id": "slva689",
+      "rev": "SLVA689A",
+      "pages": 6,
+      "sha256": "84da7d3745364e881a72914ca609e93132c356dcc0a0461de483fa27a8669e7b",
+      "rows": {
+        "rc": {
+          "page": 3,
+          "nums": [
+            0.8473
+          ]
+        },
+        "rise": {
+          "page": 3,
+          "nums": [
+            1000,
+            300,
+            120
+          ]
+        },
+        "sink": {
+          "page": 3,
+          "nums": [
+            3,
+            2,
+            0.4
+          ]
+        }
+      }
+    }
+  },
+  "links": {
+    "tlv758p": {
+      "title": "TI · TLV758P",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv758p.pdf",
+      "rev": "SBVS351D"
+    },
+    "bme280": {
+      "title": "Bosch · BME280",
+      "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+      "rev": "BST-BME280-DS001-23"
+    },
+    "tl072": {
+      "title": "TI · TL072CP",
+      "url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+      "rev": "SLOS080W"
+    },
+    "slva689": {
+      "title": "TI · I²C 上拉电阻计算",
+      "url": "https://www.ti.com/lit/an/slva689a/slva689a.pdf",
+      "rev": "SLVA689A"
+    }
+  },
+  "online": []
+}

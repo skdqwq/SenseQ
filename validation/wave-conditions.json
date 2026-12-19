@@ -1,0 +1,96 @@
+{
+  "scope": "只改变内部电压假设，没有改动原图或测量实物。不同客户端版本可能包含不同示例。",
+  "input": ".enet",
+  "initial": "b8f476819abdc1a4588ac91be7dcec52e34619aab9a99485a537dc43b8012e90",
+  "after": "b8f476819abdc1a4588ac91be7dcec52e34619aab9a99485a537dc43b8012e90",
+  "native": null,
+  "observations": [
+    {
+      "volts": null,
+      "reference": "VCC at U3.8, after D1. Not VCC_IN.",
+      "components": 33,
+      "bias": {
+        "id": "U3",
+        "pin": 3,
+        "ratio": 0.5,
+        "required": 8,
+        "bias": null,
+        "inLow": 4,
+        "inHigh": 0.1,
+        "rail": "VCC",
+        "top": "R4",
+        "bottom": "R6"
+      },
+      "result": "ask",
+      "supplyResult": "ask",
+      "counts": {
+        "danger": 0,
+        "risk": 0,
+        "ask": 4,
+        "ok": 0
+      }
+    },
+    {
+      "volts": 5,
+      "reference": "VCC at U3.8, after D1. Not VCC_IN.",
+      "components": 33,
+      "bias": {
+        "id": "U3",
+        "pin": 3,
+        "ratio": 0.5,
+        "required": 8,
+        "bias": 2.5,
+        "inLow": 4,
+        "inHigh": 0.1,
+        "voltage": 5,
+        "rail": "VCC",
+        "top": "R4",
+        "bottom": "R6"
+      },
+      "result": "risk",
+      "supplyResult": "ok",
+      "counts": {
+        "danger": 0,
+        "risk": 1,
+        "ask": 2,
+        "ok": 1
+      }
+    },
+    {
+      "volts": 9,
+      "reference": "VCC at U3.8, after D1. Not VCC_IN.",
+      "components": 33,
+      "bias": {
+        "id": "U3",
+        "pin": 3,
+        "ratio": 0.5,
+        "required": 8,
+        "bias": 4.5,
+        "inLow": 4,
+        "inHigh": 0.1,
+        "voltage": 9,
+        "rail": "VCC",
+        "top": "R4",
+        "bottom": "R6"
+      },
+      "result": "ok",
+      "supplyResult": "ok",
+      "counts": {
+        "danger": 0,
+        "risk": 0,
+        "ask": 2,
+        "ok": 2
+      }
+    }
+  ],
+  "nativeSource": {
+    "name": "示例工程_快速入门.eprj2",
+    "originalSha256": "83ff1fe75592f6f4c65d686fb03fe167444160911f021087b133d4bc3a585291",
+    "version": "4.1.128.eafc08c8",
+    "nativePassed": false,
+    "nativeIssues": [
+      "ATTRMATCHCODE"
+    ],
+    "sourceDescription": "ori .eprj2 -> snapshot.js -> JLCEDA + JSON.stringify -> verify-wave.cjs"
+  }
+}

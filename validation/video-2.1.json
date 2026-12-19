@@ -1,14 +1,14 @@
 {
   "file": "SenseQ-2.1-演示.mp4",
-  "sha256": "3efecd07c00b45c69ac73155cc762a9b967f625002869d705d3ff13147b5b11e",
-  "frames": 3690,
-  "durationSeconds": 147.6,
+  "sha256": "bd9024d3dbe5780958dac477b7d8614ba998c8cf875eeb8041deffd40a66eb23",
+  "frames": 4088,
+  "durationSeconds": 163.52,
   "fps": 25,
   "encoding": "H.264 1920x1080 yuv420p, AAC mono 44100Hz",
-  "audibleClips": 21,
+  "audibleClips": 23,
   "levelRangeDBFS": [
-    -20.38,
-    -18.31
+    -20.44,
+    -18.38
   ],
   "voice": "本地合成配音",
   "snips": [
@@ -34,69 +34,84 @@
     },
     {
       "start": 35,
+      "caption": "这份 PPK2 实测有近 375 万个点。哪 100 毫秒消耗的电量最多？"
+    },
+    {
+      "start": 42.32,
+      "caption": "放大 30.6 到 30.7 秒，窗内均值 1085.41 µA。短脉冲要复核。"
+    },
+    {
+      "start": 50.92,
       "caption": "同一块板的两个设计版本，原生原理图检查都是 0 条。"
     },
     {
-      "start": 42.6,
+      "start": 58.52,
       "caption": "A 版的传感器已断电，两颗上拉电阻仍接着 3.3 V。"
     },
     {
-      "start": 49.8,
+      "start": 65.72,
       "caption": "回到原图，定位 SDA、SCL、供电脚和两个上拉接点。"
     },
     {
-      "start": 56.56,
+      "start": 72.48,
       "caption": "先核对 U2 的 3 脚和 6 脚。开路估算不能代替实测。"
     },
     {
-      "start": 62.96,
+      "start": 78.88,
       "caption": "如果断电后是高阻，把 VSENS 从 0 改成 Z。"
     },
     {
-      "start": 68.12,
+      "start": 84.04,
       "caption": "供电电位未知，工具撤回确定的上限判断。"
     },
     {
-      "start": 74.16,
+      "start": 90.08,
       "caption": "B 版只改了 R3、R4 的供电端，两条跨域提示消失。"
     },
     {
-      "start": 82.12,
+      "start": 98.04,
       "caption": "持续耗电时，先测 R4。表笔位置和预计压降都列在图中。"
     },
     {
-      "start": 89.96,
+      "start": 105.88,
       "caption": "用演练读数验证这条假设，前后只改变一项。"
     },
     {
-      "start": 93.52,
+      "start": 109.44,
       "caption": "320 → 319 µA。单次误差 ±2 µA，这 1 µA 能算改善吗？"
     },
     {
-      "start": 100.16,
+      "start": 116.08,
       "caption": "变化没有超过两次误差之和。暂缓 R4，下一步测 R3。"
     },
     {
-      "start": 107.76,
+      "start": 123.68,
       "caption": "CoreInk 关机后仍耗电，先查串口路径与 USB 供电残压。"
     },
     {
-      "start": 115.16,
+      "start": 131.08,
       "caption": "Okapi 首筛漏掉 U32，补规则后才找回。复盘单独记录。"
     },
     {
-      "start": 122.8,
+      "start": 138.72,
       "caption": "四个模型做相同的三道题，通义千问和 Mistral 各有一个版本通过。"
     },
     {
-      "start": 129.84,
+      "start": 145.76,
       "caption": "小模型把单颗传感器当成整板，程序拒绝填入错误读数。"
     },
     {
-      "start": 137.76,
+      "start": 153.68,
       "caption": "运行 node verify.cjs 复现。仍缺 3 个独立实板盲测。"
     }
   ],
-  "screenVersion": "daece116b0ef80b97e4b5b4fce262af21ef79f63",
-  "method": "本机操作采集实用页面与输出，按操作顺序剪辑并加光标、缩放、字幕和本地合成旁白。输出按完整解码帧数和音轨逐段检查。"
+  "screenVersion": "4faa639b3d9427cd07f370af5662b0b9e32c06a3",
+  "method": "本机操作采集实用页面与输出，按操作顺序剪辑并加光标、缩放、字幕和本地合成旁白。输出按完整解码帧数和音轨逐段检查。",
+  "meter": {
+    "file": "nrf5340dk-sed-power_sweep_120B_UDP_send.csv",
+    "author": "xaver-zak",
+    "license": "CC BY-SA 4.0",
+    "source": "https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561",
+    "change": "从原始采样计算每个完整 100 ms 时窗的电量，截取 30.6 至 30.7 s 重算并绘图。"
+  }
 }

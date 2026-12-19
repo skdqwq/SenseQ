@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:; font-src data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>SenseQ · 原理图设计复核</title>
+<style>/*__CSS__*/</style></head>
+<body>
+<header><div class="bar shell">
+<div class="brand"><div class="mark"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="4"/><path d="m11 16 3.4 3.4 7.1-7.2M11 2v4m10-4v4M11 26v4m10-4v4M2 11h4m-4 10h4m20-10h4m-4 10h4"/></svg></div><div>SenseQ <span>原理图设计复核</span></div></div>
+<div class="topctrl"><span class="local"><i></i>离线计算</span><button data-act="manuals">手册依据</button><button data-act="print" title="使用系统打印对话框保存为 PDF">打印报告</button><button data-act="export" class="dark">导出结果</button></div>
+</div></header>
+<div class="shell">
+ <div class="intro"><div><h1>投板前，检查芯片接到的电压和信号</h1>
+ <p>读取器件和接线，按原厂手册复算，指出哪颗元件会影响哪一个引脚。</p></div>
+ <button data-act="load" class="primary upload"><span aria-hidden="true">＋</span> 导入嘉立创网表</button></div>
+ <nav id="tabs" aria-label="检查场景"><button data-act="sample">01　传感器供电</button><button data-act="modules">02　三块模块共用总线</button><button data-act="own">我的原理图</button></nav>
+ <div id="notice" role="status" hidden></div>
+ <main id="main"></main>
+ <section class="baseNote"><strong>检查范围</strong><span>目前只对 TLV75801P（DBV 封装）、BME280 和指定条件下的 I²C 无源上拉做专项复核。计算采用标称值，未覆盖瞬态、温升、布线及实际负载。未报风险不代表整板可投产。</span></section>
+ <footer>SenseQ　/　原理图静态复核原型　·　数据保留在本页，刷新后清空手动修改。<button data-act="license" class="link">资料和开源许可</button></footer>
+</div>
+<input id="pick" type="file" accept=".enet,.json" hidden>
+<input id="pdfpick" type="file" accept=".pdf" hidden multiple>
+<dialog id="dialog"><div class="dialogHead"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭对话框">关闭　×</button></div><div class="dialogBody" id="dialogBody"></div></dialog>
+<noscript>请下载到本地后使用启用 JavaScript 的浏览器打开。</noscript>
+<script id="dataset" type="application/json">__DATA__</script>
+<script>/*__BOOKS__*/</script>
+<script>/*__ENGINE__*/</script>
+<script>/*__UI__*/</script>
+</body></html>

@@ -41,11 +41,16 @@ const PowerScope=(()=>{
      const net=pin(u,no);if(net)pad.push({id:u.id,no:String(no),name,net,io,ioPin:'6',extra:refs.bme280.rows.abs.nums[1],basis:'bme280.abs'});
     }
    }else if(u.kind==='IC'&&!u.profile){
-    const feeds=u.pins.filter(p=>p.net&&/^(VDDIO|VCCIO|IOVDD|IOVCC|VIO)$/.test(clean(p.name)));
+    const label=p=>env.roles?.[u.id]?.[p.no]||p.name;
+    const terms=p=>String(label(p)||'').split(/[\/,():;|]/g).map(clean).map(n=>n.replace(/@\d+$/,'')).filter(Boolean);
+    const powerPins=re=>u.pins.filter(p=>p.net&&r(p.net)!==gnd&&terms(p).some(w=>re.test(w)));
+    const vio=powerPins(/^(?:VDDIO|VCCIO|IOVDD|IOVCC|VIO)\d*$/);
+    const feeds=vio.length?vio:powerPins(/^(?:VDD|VCC|AVDD|DVDD|VDDA|VDDD|VCCA|VCCB|VCCQ|VDDQ|VBAT|VIN|VREGIN|VBUS|VDD3P3|3V3|33V)\d*$/);
+    if(!vio.length&&!feeds.some(p=>terms(p).some(w=>/^(?:VDD|VCC|VDDA|VDD3P3|3V3|33V)\d*$/.test(w))))continue;
     if(new Set(feeds.map(p=>r(p.net))).size===1){
-     const {net:io,no:ioPin}=feeds[0];rail(io,u.id+'.'+ioPin+' I/O');
-     for(const p of u.pins)if(p.net&&/^(SDA|SCL|SDI|SCK|RESET|RSTN?|INT|IRQ|ALERT|CSB?|RXD?|TXD?|GPIO)\d*$/.test(clean(p.name))){
-      pad.push({id:u.id,no:p.no,name:p.name,net:p.net,io,ioPin,extra:null,basis:'仅依据引脚名，需核对所在电源域及断电容忍性'});
+     const {net:io,no:ioPin}=feeds[0];rail(io,u.id+'.'+ioPin+(vio.length?' I/O':' 单一候选供电'));
+     for(const p of u.pins)if(p.net&&terms(p).some(w=>/^(?:(?:I2C|SPI)\d*)?(?:SDA|SCL|SDI|SDO|SCLK?|SCK|RESETN?|RSTN?|INTN?|IRQ|ALERT|CSB?|NCS|MISO|MOSI|RXD?|TXD?|GPIO|DRDY|NRST)\d*$/.test(w))){
+      pad.push({id:u.id,no:p.no,name:label(p),net:p.net,io,ioPin,extra:null,inferred:!vio.length,basis:(vio.length?'依据 I/O 供电脚名':'按唯一候选供电推测')+'，需核对所在电源域及断电容忍性'});
      }
     }
    }
@@ -129,7 +134,7 @@ const PowerScope=(()=>{
     const {p,t,ends,drivers}=path;
     const name=p.id+'.'+p.no,io=r(p.io),src=ends.map(q=>supply.get(q));
     const item={...p,key:name,src,drivers,parts:t.parts.map(q=>q.id),routes:ends.map(q=>({rail:supply.get(q),via:t.roots.get(q)})),status:'ask',reason:'确认休眠时各路电压',open:null,ceiling:null,excess:null,boundaryUA:null,ioV:null};
-    if(!finite(p.extra)){item.reason='发现跨域支路，芯片掉电容忍规格未知';return item}
+    item.ioV=finite(sleep.get(io))?sleep.get(io):null;
     const matching=ends.every(n=>tracks.some(a=>a.some(x=>r(x)===n)&&a.some(x=>r(x)===io)));
     if(matching&&[io,...ends].every(k=>!explicit.has(k)||sleep.get(k)===sleep.get(io))){
       item.status='ok';item.reason='按所给等电位约束排除这项工况';return item
@@ -141,7 +146,9 @@ const PowerScope=(()=>{
     const trial={ground:gnd,rails:fixed,elements:t.parts};
     const solved=N.solve(trial);
     if(solved.errors.length||!finite(solved.volts[t.seed])){item.reason='未确定接口的直流等效电压';return item}
-    item.open=solved.volts[t.seed];item.ioV=sleep.get(io);item.ceiling=item.ioV+p.extra;item.excess=item.open-item.ceiling;
+    item.open=solved.volts[t.seed];
+    if(!finite(p.extra)){item.reason='发现跨域支路，芯片掉电容忍规格未知';return item}
+    item.ceiling=item.ioV+p.extra;item.excess=item.open-item.ceiling;
     if(!t.roots.has(t.seed)){
       const atLimit=N.solve(trial,{rails:{[t.seed]:item.ceiling}});
       if(!atLimit.errors.length&&finite(atLimit.railCurrent[t.seed]))item.boundaryUA=Math.max(0,-1e6*atLimit.railCurrent[t.seed]);
@@ -178,7 +185,7 @@ const PowerScope=(()=>{
        const e=edges.get(id),d=result.currents[id];
        if(!e||!d||Math.abs(d.i)<1e-14)continue;
        const u=d.i>0?e.a:e.b,v=d.i>0?e.b:e.a,ma=Math.abs(d.i)*1e6;
-       flows.push({id,from:u,to:v,ohms:e.value,ua:ma,drop:Math.abs(d.vr),added:!!e.added});
+       flows.push({id,from:u,to:v,ohms:e.value,ua:ma,drop:Math.abs(d.vr),added:!!e.added,forward:d.i>0});
        for(const [n,sign] of [[u,1],[v,-1]]){
          if(fixed.has(n))sides.set(n,(sides.get(n)||0)+sign*ma);
          else{
@@ -202,6 +209,8 @@ const PowerScope=(()=>{
        const ordered=series.length===flows.length?series:flows.map(t=>t.id);
        const bias=flows.filter(v=>v.added).map(q=>q.id);
        const branch={key,rail,sinks,ua,flows,via:ordered,taps,bias,affected:[...suspects],estimate:true,exclusive:[...sides.values()].filter(t=>t>1e-7).length===1,series:series.length===flows.length};
+       branch.allDeclared=group.anchors.every(a=>a===gnd||declared.has(a));
+       branch.hidden=group.elements.length!==flows.length;
        branches.push(branch);
        if(!loads.has(rail))loads.set(rail,0);
        loads.set(rail,loads.get(rail)+ua);

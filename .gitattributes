@@ -1,0 +1,12 @@
+# Preserve native project and evidence bytes on Windows checkouts.
+* text=auto eol=lf
+examples/** -text
+validation/** -text
+vendor/** -text
+licenses/** -text
+LICENSE -text
+DESIGN_REVIEW.md -text
+*.pdf binary
+*.png binary
+*.gz binary
+*.srt text eol=lf

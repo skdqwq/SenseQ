@@ -1,0 +1,55 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const dir=fs.mkdtempSync(path.join((fs.mkdirSync(path.join(__dirname,'build'),{recursive:true}),path.join(__dirname,'build')),'test-'));
+const digest=v=>crypto.createHash('sha256').update(v).digest('hex');
+const call=(program,args,fail=false)=>{
+ const r=cp.spawnSync(process.execPath,[program,...args],{encoding:'utf8',windowsHide:true,cwd:__dirname,timeout:100000,maxBuffer:10*1024*1024});
+ if(r.error)throw r.error;
+ if(!fail)assert.equal(r.status,0,r.stderr||r.stdout);else assert.notEqual(r.status,0);
+ return r;
+};
+function example(id,file,config,extra=[]){
+ const prefix=path.join(dir,id);
+ const args=[file,prefix+'.html',...(config?['--config','examples/'+config+'.json']:[]),'--markdown',...extra];
+ const w=call('senseq.cjs',args);
+ const j=JSON.parse(fs.readFileSync(prefix+'.json','utf8'));
+ assert.equal(j.session.schema,2);assert(j.session.raw);
+ assert(j.triage.queue.length<=3);
+ const body=fs.readFileSync(prefix+'.html','utf8');
+ assert(body.includes('SenseQ 2.1'));assert(body.includes('connect-src \'none\''));
+ assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
+ const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
+ assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
+ console.log('PASS',id,w.stdout.trim().split('\n')[1]);
+ return j;
+}
+for(const name of ['test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs']){
+ const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
+ console.log(name,r.stdout.trim().split('\n').at(-1));
+}
+const a=example('constant','examples/domain-host/SenseQ.enet','domain'),b=example('switched','examples/domain-local/SenseQ.enet','domain');
+assert.deepEqual(a.power.pads.map(q=>q.key),['U2.3','U2.4']);assert(!b.power.pads.length);
+const c=example('cycle','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--firmware','examples/timer-simulated.cpp','--use-current']);
+assert.equal(c.triage.items[0].matches[0].line,4);assert(Math.abs(c.triage.gap-280)<1e-6);
+const v=example('paired','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--compare-current','examples/post-simulated.csv','--use-current','--single-change','--same-boundary']);
+assert(v.triage.comparison.used&&v.triage.comparison.synthetic&&v.triage.settled);
+assert(Math.abs(v.triage.comparison.activity-290)<1e-5);
+const d=example('loop','examples/coreink.enet');assert.equal(d.triage.items[0].target,'U2.7');
+const z=example('external','examples/okapi.enet');assert.equal(z.triage.items[0].profile,'PAC1934');
+const p=example('passive','examples/standby.cir','standby');
+const r={scope:p.triage.scope,key:p.triage.queue[0],origin:'simulation',sameBoundary:true,oneChange:true,i0:320,i1:319};
+p.session.book.records=[r];p.session.book.lab=true;
+const obs=path.join(dir,'trial.json');fs.writeFileSync(obs,JSON.stringify(p));
+const observed=example('followup','examples/standby.cir','standby',['--observations',obs]);
+assert.equal(observed.triage.done.length,1);assert.equal(observed.triage.items.find(t=>t.key===observed.triage.queue[0]).probe.id,'R3');
+const image=require('./pin-map.js');
+for(const k of ['domain-host','domain-local','risk','nominal']){
+ const m=image.validated(require('./examples/'+k+'/pin-map.json')),s=image.project(m);
+ assert.equal(s.pins.length,k.startsWith('domain')?27:34);
+ assert(s.pins.every(p=>p.x>=0&&p.x<=s.width&&p.y>=0&&p.y<=s.height));
+ assert.throws(()=>image.validated({...m,png:'invalid'}));
+}
+const demo=path.join(dir,'demo.html');
+call('senseq.cjs',['--demo',demo]);
+assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
+console.log('PASS · 8 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

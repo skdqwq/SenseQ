@@ -1,0 +1,30 @@
+# SenseQ 目标验收表
+
+对应[正式立项目标](application.txt)与[赛事作品提交要求](https://oshwhub.com/activities/ai-hardware-tool-ecosystem)。本表按可复核的证据更新。“已验证”指在所列范围复现，不能据此推断任意芯片都适用。
+
+| 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
+|---|---|---|---|
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[四工程记录](validation/native-2.1.json) | 已核对 4 个原生工程，均为 0 条，目录内容未变 |
+| 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 8 组 CLI 输入 |
+| 跨域上拉 | A 指出 U2.3、U2.4 相对 U2.6 的供电关系，B 消除对应提示 | [A](examples/domain-host/)、[B](examples/domain-local/)，`examples/domain.json` | 27 脚中仅 R3.1、R4.1 的网络变化；浮空工况仍待核实 |
+| 回到原图 | 识别脚号并定位当前页，能分别查看 5 个测点 | `--locate`、`planner-test.cjs`、[定位图](docs/pin-group.png) | 两张 27 脚、两张 34 脚原生图页均能匹配 |
+| 串口和使能 | 寻找跨域收发及其与供电控制的关联，路径断开后撤回相关候选 | `node advanced-test.cjs`，`examples/coreink.enet` | 公开案例事后复盘，未量得内部电流 |
+| 外设关断 | 定位 PAC1934 关断脚，关联低速控制与刷新线索 | [首次筛查](validation/screen-frozen.json)、[修正后结果](validation/okapi-regression.json) | 首筛遗漏，事后补规则，不能计入盲测 |
+| 持续耗电 | 计算串联电阻、GPIO 偏置、仪表并联影响，分清不同测量电源 | `node triage-test.cjs`，`examples/standby.cir`、`examples/feather.enet` | 通过构造输入和公开支路复算，实板误差待测 |
+| 周期耗电 | 带单位 CSV 按时间积分，识别 5 s 周期，与固件行号对应 | `node timing-test.cjs`，`examples/timer-simulated.cpp` | 演练基线 10 µA，活动增加 290 µA，均值 300 µA |
+| 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |
+| 选配模型 | 同一版本同一输入，记录真实厂商、版本、命令、预期、原始输出和重新评分 | `node models-test.cjs` 仅为接口模拟 | 模拟覆盖 10 家，不能计为实测厂商。正式模型功能须有独立实测凭据 |
+| 实板盲测 | 至少 3 个已知故障，在揭晓根因前固定输入和前三项 | [盲测要求](BLIND_TEST.md) | 0 份符合条件的实板结果，未完成 |
+| 演示与提交 | 输入、操作、结果、异常处理、复现和限制均可见，README 和视频简介均含统一话题 | [赛事页](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) | 本表不代表官方审核、视频上线或最终作品已提交 |
+
+## 浏览器回归
+
+安装 Playwright 和对应 Chromium 后，使用已生成的 HTML 运行。也可通过 `PWBIN` 指定本机 Chromium 可执行文件。测试只读本地样例，截图和导出记录写入新的 `build` 子目录。
+
+```sh
+node senseq.cjs --demo out/test-desk.html
+node desk-test.cjs out/test-desk.html
+node planner-test.cjs out/test-desk.html
+```
+
+第一个脚本复核 12 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档及 5 种视窗宽度。

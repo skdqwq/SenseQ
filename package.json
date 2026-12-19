@@ -1,0 +1,13 @@
+{
+ "name":"senseq",
+ "version":"2.1.0",
+ "description":"Single-board low-power troubleshooting CLI for JLCEDA Pro",
+ "private":true,
+ "license":"MIT",
+ "engines":{"node":">=24"},
+ "scripts":{
+  "test":"node verify.cjs",
+  "native":"node verify-native.cjs",
+  "demo":"node senseq.cjs --demo out/SenseQ.html"
+ }
+}

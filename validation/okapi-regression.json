@@ -1,0 +1,233 @@
+{
+  "context": "Retrospective regression only. Frozen candidates missed U32 and C0/C1. No measured board current supplied.",
+  "source": "https://raw.githubusercontent.com/NorthernWidget/Project-Okapi/b4032d4910b64ccfc178d552618d53bd5e04cf68/Hardware/Okapi.sch",
+  "issues": [
+    "https://github.com/NorthernWidget/Project-Okapi/issues/37",
+    "https://github.com/NorthernWidget/Project-Okapi/issues/54"
+  ],
+  "summary": {
+    "components": 248,
+    "nets": 209,
+    "models": 0,
+    "unknown": 98
+  },
+  "powerDown": [
+    {
+      "id": "U32",
+      "pin": "!PWRDN",
+      "label": "!PWRDN",
+      "net": "3V3_CORE",
+      "chip": "PAC1934",
+      "role": "shutdown",
+      "profile": "PAC1934",
+      "caution": "同一网络使该脚不能独立拉低。需核对器件极性、寄存器模式和实际供电状态。",
+      "modeNet": "CSA_!ALERT",
+      "modePin": "SLOW/!ALERT",
+      "bias": [],
+      "neighbors": [
+        "U41.GPB4"
+      ],
+      "slowLevel": "unknown",
+      "spec": {
+        "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/PAC1931-Family-Data-Sheet-DS20005850E.pdf",
+        "number": "DS20005850E",
+        "sha256": "7a4bb54c2f04b178fc42d2499f75314196eb377a3dcd6de335389bd77e20a3da",
+        "pages": [
+          4,
+          19,
+          35,
+          36
+        ],
+        "typicalUA": {
+          "active": 585,
+          "slow": 16,
+          "sleep": 5,
+          "powerDown": 0.1
+        }
+      }
+    }
+  ],
+  "controls": [
+    {
+      "id": "U40",
+      "pin": "B",
+      "net": "C1",
+      "from": [
+        "U16.B2",
+        "IC1.(PCINT19/TMS)PC3"
+      ],
+      "output": "POWER_EN",
+      "to": [
+        "U3.EN",
+        "U2.EN"
+      ]
+    },
+    {
+      "id": "U40",
+      "pin": "A",
+      "net": "C0",
+      "from": [
+        "U16.B1",
+        "IC1.(PCINT18/TCK)PC2"
+      ],
+      "output": "POWER_EN",
+      "to": [
+        "U3.EN",
+        "U2.EN"
+      ]
+    }
+  ],
+  "firmware": {
+    "version": "https://github.com/NorthernWidget/Okapi_Library/blob/9b4df75abf556b5423e5c41ba8758f6439104ce3/src/Okapi.cpp#L364-L377",
+    "sha256": "67ea5fe8fd6e43abe7e23a45764f4c9b93992bd6c6f38f8c0e122b2a7a6d9194",
+    "hits": [
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 55
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 56
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 57
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 59
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 60
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 61
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 62
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 65
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 66
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 68
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 69
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 208
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 209
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 217
+      },
+      {
+        "tag": "pacSingle",
+        "label": "PAC 单次转换写入线索",
+        "line": 373
+      },
+      {
+        "tag": "pacRefresh",
+        "label": "PAC 刷新命令线索",
+        "line": 374
+      },
+      {
+        "tag": "pacRefresh",
+        "label": "PAC 刷新命令线索",
+        "line": 385
+      },
+      {
+        "tag": "pacRefresh",
+        "label": "PAC 刷新命令线索",
+        "line": 387
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 451
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 482
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 566
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 685
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 686
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 687
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 688
+      },
+      {
+        "tag": "serial",
+        "label": "串口释放",
+        "line": 691
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 692
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 693
+      },
+      {
+        "tag": "levels",
+        "label": "引脚模式或输出设置",
+        "line": 710
+      }
+    ],
+    "paired": true,
+    "limit": "仅识别单行文本线索。不能证明分支可达、地址正确、写入成功、配置已生效或固件实际进入休眠。"
+  }
+}

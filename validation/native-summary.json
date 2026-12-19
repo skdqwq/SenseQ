@@ -1,0 +1,109 @@
+[
+  {
+    "case": "domain-host",
+    "file": "SenseQ.eprj3",
+    "drc": {
+      "cli": {
+        "version": "4.1.128.eafc08c8",
+        "mode": "ONLINE"
+      },
+      "issues": [],
+      "passed": true,
+      "pages": 1,
+      "overlaps": []
+    },
+    "coverage": {
+      "components": 10,
+      "nets": 5,
+      "models": 1,
+      "unknown": 0
+    },
+    "lines": [
+      {
+        "key": "U2.3",
+        "net": "SDA",
+        "src": [
+          "VHOST"
+        ],
+        "status": "risk",
+        "open": 3.3000000000000003,
+        "ceiling": 0.3
+      },
+      {
+        "key": "U2.4",
+        "net": "SCL",
+        "src": [
+          "VHOST"
+        ],
+        "status": "risk",
+        "open": 3.3000000000000003,
+        "ceiling": 0.3
+      }
+    ]
+  },
+  {
+    "case": "domain-local",
+    "file": "SenseQ.eprj3",
+    "drc": {
+      "cli": {
+        "version": "4.1.128.eafc08c8",
+        "mode": "HALF_OFFLINE"
+      },
+      "issues": [],
+      "passed": true,
+      "pages": 1,
+      "overlaps": []
+    },
+    "coverage": {
+      "components": 10,
+      "nets": 5,
+      "models": 1,
+      "unknown": 0
+    },
+    "lines": []
+  },
+  {
+    "case": "nominal",
+    "file": "SenseQ.eprj3",
+    "drc": {
+      "cli": {
+        "version": "4.1.128.eafc08c8",
+        "mode": "HALF_OFFLINE"
+      },
+      "issues": [],
+      "passed": true,
+      "pages": 1,
+      "overlaps": []
+    },
+    "coverage": {
+      "components": 12,
+      "nets": 6,
+      "models": 2,
+      "unknown": 0
+    },
+    "lines": [],
+    "nominalSupplyV": 3.2945000000000007
+  },
+  {
+    "case": "risk",
+    "file": "SenseQ.eprj3",
+    "drc": {
+      "cli": {
+        "version": "4.1.128.eafc08c8",
+        "mode": "HALF_OFFLINE"
+      },
+      "issues": [],
+      "passed": true,
+      "pages": 1,
+      "overlaps": []
+    },
+    "coverage": {
+      "components": 12,
+      "nets": 6,
+      "models": 2,
+      "unknown": 0
+    },
+    "lines": [],
+    "nominalSupplyV": 4.389
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/sparkfun/ESP32_Thing/fb2dac4c1c493854c3db8a74acc9377a38db2b4a/Hardware/esp32-thing.sch",
+    "file": "trial0.sch",
+    "rail": "V_BATT",
+    "sha256": "8c122d9928a05f8901986f6bde27d99da8749e57eabc35ac8cc12560f014410c"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/sparkfun/ESP32_Thing_Plus/ed6d941070fa7756af6d2e24bdcfed8e27b2734a/Hardware/ESP32_Thing_Plus.sch",
+    "file": "trial1.sch",
+    "rail": "V_BATT",
+    "sha256": "1743c9e387842123e8201d8bf20bda6b6692659ad50b7ac1585e7b31e31d25b8"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/sparkfun/SparkFun_Thing_Plus_ESP32_WROOM_C/b5be8ef9be3940a1f722ff05084ec9b136def615/Hardware/SparkFun_Thing_Plus_ESP32_WROOM_C.sch",
+    "file": "trial2.sch",
+    "rail": "V_BATT",
+    "sha256": "b1185ca3c0313fd79a3022bb3219f285812aa046fdaec676fa1bab6081382bf9"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/adafruit/Adafruit-ESP32-Feather-V2-PCB/cbde2c6658acb3c788616ceb13423b5d36305ef0/Adafruit%20ESP32%20Feather%20V2.sch",
+    "file": "trial4.sch",
+    "rail": "VBAT",
+    "sha256": "b36bab9fe7b53f3cd1ee77af42140027ae02b607c040076431ed3cbf386dc42b"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/adafruit/Adafruit-Feather-ESP32-S3-PCB/2c95ed51a500d929fd6d8f519b895f0c4daeb982/Adafruit%20ESP32-S3%208MB%20No%20PSRAM.sch",
+    "file": "trial5.sch",
+    "rail": "VBAT",
+    "sha256": "b71cdf533f043c30c1b8ab87d476214c6a857b4f92245debe98694e88a69d398"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/adafruit/Adafruit-Feather-M0-Adalogger-PCB/0147a7204c11ae57fc42c5424d5c700bcca875b2/Adafruit%20Feather%20M0%20Adalogger.sch",
+    "file": "trial6.sch",
+    "rail": "VBAT",
+    "sha256": "636dca48a4a5e4ad2ab30b6e26353d9c258b054cf2b92aaa5baa6466eee9b3c6"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/e23514c6f9e124a60f9d1de6567c791561b43e73/Adafruit%20HUZZAH32%20ESP32%20Feather.sch",
+    "file": "adafe.sch",
+    "rail": "VBAT",
+    "sha256": "c94cbaf666b6cde286453c09c5263a185b167b1a747a9e404b9103fc0cacc414"
+  }
+]

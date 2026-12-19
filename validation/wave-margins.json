@@ -1,0 +1,110 @@
+{
+  "source": {
+    "name": "示例工程_快速入门.eprj2",
+    "originalSha256": "83ff1fe75592f6f4c65d686fb03fe167444160911f021087b133d4bc3a585291",
+    "version": "4.1.128.eafc08c8",
+    "nativePassed": false,
+    "nativeIssues": [
+      "ATTRMATCHCODE"
+    ],
+    "sourceDescription": "ori .eprj2 -> snapshot.js -> JLCEDA + JSON.stringify -> verify-wave.cjs"
+  },
+  "runs": [
+    {
+      "vccV": null,
+      "components": 33,
+      "role": "U3.3 after D1, relative to GND",
+      "mode": "corners",
+      "nominal": null,
+      "min": null,
+      "max": null,
+      "status": "ask",
+      "minimumSupply": 8.080808080808081,
+      "tolerances": [
+        [
+          "R6",
+          1,
+          "元件属性"
+        ],
+        [
+          "R4",
+          1,
+          "元件属性"
+        ]
+      ],
+      "boundaryOnly": false
+    },
+    {
+      "vccV": 5,
+      "components": 33,
+      "role": "U3.3 after D1, relative to GND",
+      "mode": "corners",
+      "nominal": 2.5,
+      "min": 2.475,
+      "max": 2.525,
+      "status": "risk",
+      "minimumSupply": 8.080808080808085,
+      "tolerances": [
+        [
+          "R6",
+          1,
+          "元件属性"
+        ],
+        [
+          "R4",
+          1,
+          "元件属性"
+        ]
+      ],
+      "boundaryOnly": false
+    },
+    {
+      "vccV": 8,
+      "components": 33,
+      "role": "U3.3 after D1, relative to GND",
+      "mode": "corners",
+      "nominal": 4,
+      "min": 3.9599999999999995,
+      "max": 4.04,
+      "status": "risk",
+      "minimumSupply": 8.080808080808083,
+      "tolerances": [
+        [
+          "R6",
+          1,
+          "元件属性"
+        ],
+        [
+          "R4",
+          1,
+          "元件属性"
+        ]
+      ],
+      "boundaryOnly": true
+    },
+    {
+      "vccV": 9,
+      "components": 33,
+      "role": "U3.3 after D1, relative to GND",
+      "mode": "corners",
+      "nominal": 4.5,
+      "min": 4.455,
+      "max": 4.545,
+      "status": "ok",
+      "minimumSupply": 8.080808080808081,
+      "tolerances": [
+        [
+          "R6",
+          1,
+          "元件属性"
+        ],
+        [
+          "R4",
+          1,
+          "元件属性"
+        ]
+      ],
+      "boundaryOnly": false
+    }
+  ]
+}

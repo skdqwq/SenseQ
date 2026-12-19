@@ -1,0 +1,131 @@
+{
+  "note": "Projection of flat EAGLE nets. Modeled resistive paths from one assumed battery rail to ground only. Null is no detected path, never a zero-current measurement.",
+  "results": [
+    {
+      "file": "trial0.sch",
+      "sha256": "8c122d9928a05f8901986f6bde27d99da8749e57eabc35ac8cc12560f014410c",
+      "rail": "V_BATT",
+      "assumedV": 4.2,
+      "components": 66,
+      "nets": 66,
+      "matched": 0,
+      "conditionalUA": null,
+      "branches": [],
+      "unmodeled": 20
+    },
+    {
+      "file": "trial1.sch",
+      "sha256": "1743c9e387842123e8201d8bf20bda6b6692659ad50b7ac1585e7b31e31d25b8",
+      "rail": "V_BATT",
+      "assumedV": 4.2,
+      "components": 32,
+      "nets": 44,
+      "matched": 0,
+      "conditionalUA": null,
+      "branches": [],
+      "unmodeled": 11
+    },
+    {
+      "file": "trial2.sch",
+      "sha256": "b1185ca3c0313fd79a3022bb3219f285812aa046fdaec676fa1bab6081382bf9",
+      "rail": "V_BATT",
+      "assumedV": 4.2,
+      "components": 48,
+      "nets": 51,
+      "matched": 0,
+      "conditionalUA": null,
+      "branches": [],
+      "unmodeled": 15
+    },
+    {
+      "file": "trial4.sch",
+      "sha256": "b36bab9fe7b53f3cd1ee77af42140027ae02b607c040076431ed3cbf386dc42b",
+      "rail": "VBAT",
+      "assumedV": 4.2,
+      "components": 44,
+      "nets": 49,
+      "matched": 1,
+      "conditionalUA": 10.500000000000002,
+      "branches": [
+        {
+          "via": [
+            "R1",
+            "R3"
+          ],
+          "ua": 10.500000000000002,
+          "taps": [
+            [
+              "A13_I35",
+              2.1
+            ]
+          ]
+        }
+      ],
+      "unmodeled": 20
+    },
+    {
+      "file": "trial5.sch",
+      "sha256": "b71cdf533f043c30c1b8ab87d476214c6a857b4f92245debe98694e88a69d398",
+      "rail": "VBAT",
+      "assumedV": 4.2,
+      "components": 40,
+      "nets": 42,
+      "matched": 0,
+      "conditionalUA": null,
+      "branches": [],
+      "unmodeled": 18
+    },
+    {
+      "file": "trial6.sch",
+      "sha256": "636dca48a4a5e4ad2ab30b6e26353d9c258b054cf2b92aaa5baa6466eee9b3c6",
+      "rail": "VBAT",
+      "assumedV": 4.2,
+      "components": 32,
+      "nets": 44,
+      "matched": 1,
+      "conditionalUA": 21.000000000000004,
+      "branches": [
+        {
+          "via": [
+            "R3",
+            "R6"
+          ],
+          "ua": 21.000000000000004,
+          "taps": [
+            [
+              "D9",
+              2.1
+            ]
+          ]
+        }
+      ],
+      "unmodeled": 13
+    },
+    {
+      "file": "adafe.sch",
+      "sha256": "c94cbaf666b6cde286453c09c5263a185b167b1a747a9e404b9103fc0cacc414",
+      "rail": "VBAT",
+      "assumedV": 4.2,
+      "components": 30,
+      "nets": 43,
+      "matched": 1,
+      "conditionalUA": 21.000000000000004,
+      "branches": [
+        {
+          "via": [
+            "R1",
+            "R3"
+          ],
+          "ua": 21.000000000000004,
+          "taps": [
+            [
+              "A13_I35",
+              2.1
+            ]
+          ]
+        }
+      ],
+      "unmodeled": 14
+    }
+  ]
+}

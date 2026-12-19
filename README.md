@@ -1,10 +1,24 @@
-# SenseQ 原理图跨器件设计复核助手
+# SenseQ 单板低功耗排障助手
 
 #嘉立创EDA AI生态热身赛
 
-工具生态赛道的本机原型。输入一份原理图和必要的设计条件，查看上游元件会使哪些下游引脚偏离手册要求。修改参数可以复算，不会回写工程。本包保留本地开发记录，没有代为报名、上传或公开发布。
+工具生态赛道的本地 CLI 原型。用单板原理图、休眠供电条件与实测信息回答“下一步先测哪里”。核心分析可以离线使用。工程读取使用副本，不回写原工程。
 
-## 最快体验
+## 先试单板排障
+
+解压后打开 `SenseQ-Pro.html`，先选“传感器断电”，再切到“上拉随电源关断”。两份嘉立创原生工程检查均通过，只有前者在设定的休眠条件下提示 SDA 和 SCL 的输入电压风险。点击“关机后仍耗电”可以按公开案例检查串口与电源控制路径。详见[操作、验收、资料来源和限制](ADVANCED.md)。
+
+安装 Node.js 24 后进入解压目录执行以下任一条命令。离线网表分析无需启动 EDA。输出文件名需未被占用。
+
+```sh
+node senseq.cjs --demo out/demo.html
+node senseq.cjs examples/domain-host/SenseQ.enet out/host.html --config examples/domain.json
+node senseq.cjs examples/domain-local/SenseQ.enet out/local.html --config examples/domain.json
+node senseq.cjs examples/standby.cir out/sleep.html --config examples/standby.json --current examples/pulse-simulated.csv
+node advanced-test.cjs
+```
+
+## 附带的原理图复核工具
 
 1. 双击压缩包根目录的 `SenseQ.html`。请先解压，在新版桌面 Edge 或 Chrome 里打开。页面自带资料参数和三个例子，正常运行不请求网络。
 2. 在“传感器供电”里点“查看原理图”，再点“只把 R1 改成 49.9 kΩ”。过压消失后，应仍有 SDA 和 SCL 两项风险。切换到 B 版，六项已覆盖检查应符合当前预算。
@@ -92,4 +106,4 @@ SparkFun 的三份 EAGLE 硬件原图及精确版本链接见 `external.json`。
 
 仅支持列明的器件、脚号、条件和简单拓扑。其他型号仍可展示身份或手动指定总线，但不会自动套用相似芯片的规则。输入资料不足时标为待确认。直流模型没有验证复杂开关、隔离器、电源时序、全工况误差、热设计、动态负载、PCB 或软件。标称值符合条件不能用作量产放行证明。
 
-提交比赛前仍需参赛人确定公开许可、发布仓库和视频并完成报名。压缩包中的 `history.gitbundle` 为真实本地版本记录，可通过 `git clone history.gitbundle source-copy` 查看历史。
+本地包未公开发布。公开前须核对第三方许可，选择自有代码许可，另行准备仓库和演示视频。压缩包中的 `history.gitbundle` 为真实本地版本记录，可通过 `git clone history.gitbundle source-copy` 查看历史。

@@ -15,6 +15,12 @@ const Triage=(()=>{
   for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n}
   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
  }
+ function budgetCheck(observed,budget,error){
+   if(![observed,budget,error].every(finite)||error<0)return 'missing';
+   if(observed+error<=budget)return 'within';
+   if(observed-error>budget)return 'over';
+   return 'boundary';
+ }
  function scope(result,env){
    const e={...env};
    for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA'])delete e[k];
@@ -265,6 +271,7 @@ const Triage=(()=>{
      comparison.after=opt.after.report.mean;
      comparison.before=wave.mean;
      comparison.residual=finite(budget)&&comparison.used?Math.max(0,comparison.after-budget):null;
+     comparison.budgetState=budgetCheck(comparison.used?comparison.after:null,budget,p.error);
     }
     for(const s of items){
       const latestEntry=latest.get(s.key);
@@ -304,8 +311,10 @@ const Triage=(()=>{
     const restricted=items.some(t=>t.kind==='limit');
     const observed=last?.record.i1??(comparison?.used?comparison.after:measured);
     const boundUA=last?.record.di??p.error;
-    const within=finite(observed)&&finite(budget)&&observed+boundUA<=budget;
-    const risk=pending.some(t=>t.kind==='limit'||t.kind==='pad'&&(t.qualified||t.state==='warning')||t.kind==='quality'&&(!t.simulation||lab));
+    const budgetState=budgetCheck(observed,budget,boundUA),within=budgetState==='within';
+    if(budgetState==='boundary')notes.push('当前读数的误差范围覆盖目标电流。单次读数不足以确认是否达标，请收窄误差后复测。');
+    const risk=pending.some(t=>t.kind==='limit'||t.kind==='pad'||t.kind==='quality'&&(!t.simulation||lab));
+    if(risk&&within)notes.push('当前读数虽在目标内，仍有未确认的接口、电源或采样条件，保留优先核实项。');
     const settled=within&&!risk;
     const queue=pending.filter(t=>!restricted||t.kind==='limit').slice(0,3);
     if(settled){
@@ -317,13 +326,13 @@ const Triage=(()=>{
       items.unshift(follow);queue.splice(0,queue.length,follow);
     }
     return {schema:2,scope:stamp,meter,budget,measured,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
-      errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,within,settled,observed,
-      remaining:pending.length,latest:last?{index:last.i,after:last.record.i1,before:last.record.i0,delta:last.assessment.delta,residual,label:last.title,origin:last.record.origin}:null};
+      errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,within,settled,observed,budgetState,
+      remaining:pending.length,latest:last?{index:last.i,after:last.record.i1,before:last.record.i0,delta:last.assessment.delta,residual,budgetState,label:last.title,origin:last.record.origin}:null};
  }
  function summary(plan){
    const {items,queue,done,...other}=plan;
    return {...other,queue:queue.map(t=>t.key),done:done.map(t=>t.key),items};
  }
- return {makeRecord,run,labels,summary,validRecord,scope};
+ return {makeRecord,run,labels,summary,validRecord,scope,budgetCheck};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Triage;

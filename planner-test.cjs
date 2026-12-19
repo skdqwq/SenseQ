@@ -40,6 +40,7 @@ const T=require('./timing'),W=require('./current');
   await select('standby');await shot('standby');await act('plExample');await act('plSaveLab');await check();assert.match(await text(),/测 R3 两端的压降/);
   await act('plLive');assert.match(await page.locator('.pl-copy h2').innerText(),/R4/);
   await select('host');await check();await shot('host');
+  assert(!await at('toast').isVisible(),'previous-case notice survived navigation');
   await act('plPins');await at('plNative').waitFor({state:'visible'});await page.waitForTimeout(140);
   assert.deepEqual(await page.locator('#plNative [data-pin]').evaluateAll(a=>a.map(t=>t.getAttribute('data-pin'))),['U2.3','U2.4','U2.6','R3.1','R4.1']);
   await shot('pin-group');await page.locator('[data-act="plSpot"][data-key="U2.3"]').click();

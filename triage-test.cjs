@@ -99,6 +99,25 @@ check('时间序列与静态线索在同一队列，需显式绑定才计算超�
  assert.equal(build('core',config,{log,fw,waveBound:true}).queue[0].kind,'trace');
  assert.equal(build('okapi').queue[0].profile,'PAC1934');
 });
+check('演示波形改名、换单位、平移时间轴后仍标为演练',()=>{
+ for(const flat of [false,true]){
+   const rows=W.parse(W.sample(flat)),s='\uFEFF# test\ntime_s;current_mA\n'+rows.map(({t,u})=>[t+9,u/1000].join(';')).join('\n');
+   assert(W.fromText('re-export.csv',s).synthetic);
+   assert(!W.fromText('retake.csv',s.replace('9;0.01\n','9;0.02\n')).synthetic);
+ }
+});
+check('目标边界包含误差，低于目标也保留未核实的接口',()=>{
+ for(const [read,state] of [[18,'within'],[19,'boundary'],[20,'boundary'],[22,'boundary'],[22.1,'over'],[null,'missing']]){
+  const p=build('standby',{budgetUA:20,measuredUA:read,errorUA:2});
+  assert.equal(p.budgetState,state);assert.equal(p.settled,state==='within');
+ }
+ const q=build('host',{sleep:{VHOST:3.3,VSENS:null},budgetUA:20,measuredUA:7});
+ assert(q.within&&!q.settled);assert.equal(q.queue[0].kind,'pad');
+ const cfg={budgetUA:20,measuredUA:90,errorUA:2},s=build('standby',cfg);
+ const r=rec(s,{i0:90,i1:19,di:2,...independent},1);
+ const next=build('standby',cfg,{records:[r]});
+ assert.equal(next.latest.budgetState,'boundary');assert(!next.settled);
+});
 check('电源约束冲突与已知绝对上限优先，禁止排入带电对照',()=>{
  const p=build('risk');assert.equal(p.restricted,true);assert.deepEqual(p.queue.map(t=>t.kind),['limit']);
  assert.equal(build('nominal').restricted,false);

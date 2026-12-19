@@ -36,7 +36,8 @@ const Labbook=(()=>{
    lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
      '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | ±'+val(plan.errorUA)+' |','');
    if(Object.keys(env.sleep||{}).length)lines.push('休眠电位　'+Object.entries(env.sleep).map(([n,x])=>esc(n)+' '+(x==null?'高阻或未知':val(x,'V'))).join('，'),'');
-   if(plan.latest)lines.push('最近可比试验　'+esc(plan.latest.label)+'，'+val(plan.latest.before)+' → '+val(plan.latest.after)+'，本次操作后仍超目标 '+val(plan.latest.residual)+'。','');
+   const compareTarget=q=>q.budgetState==='within'?'计入误差后仍在目标内':q.budgetState==='boundary'?'误差范围覆盖目标，需复测':finite(q.residual)?'仍超目标 '+val(q.residual):'目标未填写';
+   if(plan.latest)lines.push('最近可比试验　'+esc(plan.latest.label)+'，'+val(plan.latest.before)+' → '+val(plan.latest.after)+'，本次操作后'+compareTarget(plan.latest)+'。','');
    const log=details.log;
    if(log){
      const w=log.report;
@@ -47,7 +48,7 @@ const Labbook=(()=>{
        const a=plan.comparison;
        lines.push((a.synthetic?'演练对照　':'采样对照　')+val(a.before)+' → '+val(a.after)+'，前减后为 '+val(a.delta)+'，两次误差之和 '+val(a.bound)+'。',a.split?'低电流段贡献变化 '+val(a.baseline)+'，高电流段贡献变化 '+val(a.activity)+'。':'未拆分贡献。',esc(a.note),'');
        if(a.problems.length)lines.push(...a.problems.map(t=>'- '+esc(t)),'');
-       if(a.used)lines.push('对照后仍超目标 '+val(a.residual)+'。','');
+       if(a.used)lines.push('对照后'+compareTarget(a)+'。','');
      }
    }
    lines.push('## 优先排查','');

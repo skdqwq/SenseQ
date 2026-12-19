@@ -30,7 +30,8 @@ function PlannerUI(api){
    const a=p.latest,b=p.comparison?.used?p.comparison:null,seen=a||b;
    const row=(name,v,tip,css='')=>'<div><small>'+h(name)+'</small><strong class="'+css+'">'+h(v)+'</strong><small>'+h(tip)+'</small></div>';
    const base=p.source==='wave'?log?.synthetic?'合成波形均值':'已关联波形均值':p.measured==null?'未录入':'工况输入';
-   const under=isnum(seen?.residual)&&!seen.residual;
+   const under=seen?.budgetState==='within';
+   const near=seen?.budgetState==='boundary',initialNear=Triage.budgetCheck(p.measured,p.budget,p.errorUA)==='boundary';
    const t=p.queue[0];
    if(!isnum(p.measured)&&!isnum(p.budget)&&!seen&&!log){
      const context=t?.action==='pad'?[['上拉来源',t.path[0],t.channels.length+' 个接口'],['供电脚',t.channels[0].io,t.nets.at(-1)],['首路开路估算',V(t.channels[0].open),'未计钳位电流']]:
@@ -39,8 +40,8 @@ function PlannerUI(api){
      return '<div class="pl-strip pl-summary">'+context.map(v=>row(...v)).join('')+row('待排查',p.remaining+' 项','已处理 '+p.done.length+' 项')+'<div class="pl-edit">'+btn('plMeter','填写读数')+'</div></div>';
    }
    return '<div class="pl-strip">'+row('目标电流',UA(p.budget),env.meterNet||'测量电源待确认')+
-    row('基准电流',UA(p.measured),base)+row('初始超额',UA(p.gap),p.gap==null?'补齐目标与基准':'基准减目标',p.gap>0?'pl-amber':'')+
-    (seen?row('对照后',UA(seen.after),under?'读数已达目标':seen.residual==null?'尚无目标':'仍超 '+UA(seen.residual),under?'pl-green':'pl-amber'):log?row('活动额外贡献',UA(log.report.excess),log.synthetic?'演练时段':'波形分段估算'):row('本次排查',p.remaining+' 项','已处理 '+p.done.length+' 项'))+
+    row('基准电流',UA(p.measured),base)+row('初始超额',UA(p.gap),p.gap==null?'补齐目标与基准':initialNear?'误差覆盖目标':'基准减目标',p.gap>0||initialNear?'pl-amber':'')+
+    (seen?row('对照后',UA(seen.after),under?'计入误差后仍在目标内':near?'误差覆盖目标':seen.residual==null?'尚无目标':'仍超 '+UA(seen.residual),under?'pl-green':'pl-amber'):log?row('活动额外贡献',UA(log.report.excess),log.synthetic?'演练时段':'波形分段估算'):row('本次排查',p.remaining+' 项','已处理 '+p.done.length+' 项'))+
     '<div class="pl-edit">'+btn('plMeter','填写读数')+'</div></div>';
  }
  function waveGraph(a,b=null,compact=false){
@@ -125,7 +126,7 @@ function PlannerUI(api){
  function head(t,p){
    const {item}=read();
    const n=t.action==='verify'?'复测结果':p.restricted?'优先复核':'第一步';
-   const inspect=t.action==='wave'||t.action==='verify'?btn('tab','查看波形','alt','wave'):btn('plPins','定位引脚','alt',openKey(t));
+   const inspect=t.action==='verify'&&!read().log?btn('plMeter','复核读数','alt'):t.action==='wave'||t.action==='verify'?btn('tab','查看波形','alt','wave'):btn('plPins','定位引脚','alt',openKey(t));
    return '<section class="pl-main"><div class="pl-copy"><div class="pl-label">'+n+'　/　'+h(t.label)+'</div><h2>'+h(t.title)+'</h2><p>'+h(t.why)+'</p>'+
     actions(entry(t),inspect,...(item.id==='host'||item.id==='local'?[btn('go','对照另一版','alt',item.id==='host'?'local':'host')]:[]))+
     '</div>'+schematic(t)+'</section>';
@@ -170,7 +171,7 @@ function PlannerUI(api){
       (t.i===p.history.length-1?btn('plUndo','撤销最近一条','linkbtn'):'') ,css);
    }
    if(list.length>5)content+=text('页面展示最近 5 条。导出排查单包含全部 '+list.length+' 条记录。');
-   if(p.latest)content+=text('最近可比操作后'+(isnum(p.latest.residual)?p.latest.residual>0?'仍超目标 '+UA(p.latest.residual):'读数在目标内':'还需要目标电流')+'。各组操作独立，不累加差值。');
+   if(p.latest)content+=text('最近可比操作后'+(p.latest.budgetState==='boundary'?'的误差范围覆盖目标，需复测':isnum(p.latest.residual)?p.latest.residual>0?'仍超目标 '+UA(p.latest.residual):'读数在目标内':'还需要目标电流')+'。各组操作独立，不累加差值。');
    return card('复测记录',content,btn('plMarkdown','导出排查单','linkbtn'));
  }
  function draw(){

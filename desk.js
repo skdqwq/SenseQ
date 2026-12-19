@@ -45,6 +45,7 @@
  function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{t.hidden=true},3300)}
  function go(k,same=false){
    const next=clicked(k);if(!next)return;
+   clearTimeout(timer);$('toast').hidden=true;
    const copy=cl(next.env),stored=same?null:cache.get(k);
    const base=Sense.run(next.raw,copy,pack),proposal=stored?.env||copy;
    const report=stored?Sense.run(next.raw,proposal,pack):base;

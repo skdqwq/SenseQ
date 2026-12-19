@@ -126,8 +126,11 @@ const CurrentLog=(()=>{
    return {first,second,comparison:compare(first,second,opt)};
  }
  function fromText(title,raw,threshold=null){
-   const content=raw.replace(/\r/g,'').trim(),series=parse(raw);
-   const synthetic=[sample(),sample(true)].some(x=>x.trim()===content);
+   const series=parse(raw);
+   // Recognize the bundled teaching traces even after re-exporting in seconds,
+   // changing current units, adding a BOM, renaming columns or shifting time.
+   const synthetic=series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
+    Math.abs(t-series[0].t-i/100)<1e-7&&Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))<1e-7));
    return {title,synthetic,report:analyze(series,threshold),series};
  }
  function portable(log){

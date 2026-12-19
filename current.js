@@ -72,13 +72,67 @@ const CurrentLog=(()=>{
    if(high>duration*.5)warnings.push('高电流段超过总时长的一半，需复核阈值和采样窗口。');
    const kind=sparse||undersampled||floor<0||base===null||high>duration*.5?'review':regular&&share>=.5*100?'periodic':share>=50?'pulse':'steady';
    return {duration,points:n+1,typical,maxGap,mean,median,peak,floor,p10,p90,chargeUAh:area/3600,base,excess,share,threshold:cutoff,automated:threshold==null,
+    complete:onsets.length,edge:bouts.some(b=>b.boundary),
     count:bouts.length,highFraction:high/duration,regular,period:regular?period:null,kind,warnings,bouts:bouts.slice(0,60),bucket};
  }
- function sample(){
+ function sample(after=false){
    const rows=['time_ms,current_uA'];
-   for(let i=0;i<=2000;i++)rows.push(i*10+','+(i%500>=100&&i%500<110?14510:10));
+   for(let i=0;i<=2000;i++)rows.push(i*10+','+(!after&&i%500>=100&&i%500<110?14510:10));
    return rows.join('\n')+'\n';
  }
- return {parse,analyze,sample};
+ function windowed(data,from=0,to=null){
+   const initial=data[0].t,span=data.at(-1).t-initial;
+   to??=span;
+   if(!finite(from)||!finite(to)||from<0||from>=to||to>span+1e-10*span)throw Error('取样区间须落在记录内，按起点后的秒数填写');
+   const snap=x=>{
+     let lo=0,hi=data.length;
+     while(lo<hi){const mid=(lo+hi)>>1;if(data[mid].t<x)lo=mid+1;else hi=mid}
+     const candidates=[data[lo]?.t,data[lo-1]?.t].filter(finite).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x));
+     return Math.abs(candidates[0]-x)<=2*Number.EPSILON*Math.max(Math.abs(x),Math.abs(initial))?candidates[0]:x;
+   };
+   const a=snap(initial+from),b=snap(Math.min(initial+to,data.at(-1).t));
+   if(b<=a)throw Error('取样区间太短');
+   let i=0;
+   while(i<data.length-1&&data[i+1].t<=a)i++;
+   const sliced=[{t:a,u:data[i].u}];
+   while(i<data.length-1&&data[i+1].t<b)sliced.push(data[++i]);
+   sliced.push({t:b,u:data[i+1]?.t===b?data[i+1].u:data[i].u});
+   return sliced;
+ }
+ function compare(a,b,options={}){
+   if(!a||!b||![a.mean,b.mean,a.duration,b.duration].every(finite))throw Error('需要前后两段有效的波形汇总');
+   const error=options.errorUA??2;
+   if(!finite(error)||error<0)throw Error('每次读数误差应为非负值');
+   const delta=a.mean-b.mean,bound=2*error,problems=[];
+   if([a,b].some(r=>r.kind==='review'||r.floor<0||r.points<10))problems.push('采样不足或存在波形质量告警');
+   if([a,b].some(r=>r.edge))problems.push('窗口边界截断了高电流段');
+   if([a,b].some(r=>r.count&&!r.regular))problems.push('有不规则或不足四次的活动，先延长记录');
+   if(Math.abs(a.duration-b.duration)>Math.max(a.duration,b.duration)*.02+1e-9)problems.push('前后记录时长相差超过 2%');
+   if(Math.max(a.typical,b.typical)>Math.min(a.typical,b.typical)*2.1)problems.push('两次采样间隔差异过大');
+   if([a,b].some(r=>r.regular&&Math.abs(r.duration/r.period-Math.round(r.duration/r.period))>.1))problems.push('记录长度未覆盖近似整数个周期');
+   if(options.sameBoundary!==true)problems.push('未确认同一测量边界、供电与工作阶段');
+   if(options.oneChange!==true)problems.push('未确认只改变一个条件');
+   const sameCutoff=Math.abs(a.threshold-b.threshold)<=1e-8*Math.max(1,Math.abs(a.threshold),Math.abs(b.threshold));
+   const split=sameCutoff&&[a.base,b.base,a.excess,b.excess].every(finite)&&a.kind!=='review'&&b.kind!=='review';
+   const baseline=split?a.base-b.base:null,activity=split?a.excess-b.excess:null;
+   const verdict=problems.length?'review':delta>bound?'lower':delta< -bound?'higher':'same';
+   return {delta,baseline,activity,bound,split,problems,verdict,threshold:sameCutoff?a.threshold:null,
+    note:!split?'分段阈值不同或波形不适合拆分，只显示均值差。':Math.abs(activity)>Math.abs(baseline)+bound?'均值变化主要来自高电流段。':Math.abs(baseline)>Math.abs(activity)+bound?'均值变化主要来自低电流段。':'两部分的变化接近，不能单独归因。'};
+ }
+ function pair(before,after,opt={}){
+   const a=windowed(before,opt.from??0,opt.to),b=windowed(after,opt.afterFrom??opt.from??0,opt.afterTo??opt.to);
+   const cutoff=opt.threshold??Math.max(analyze(a).threshold,analyze(b).threshold);
+   const first=analyze(a,cutoff),second=analyze(b,cutoff);
+   return {first,second,comparison:compare(first,second,opt)};
+ }
+ function fromText(title,raw,threshold=null){
+   const content=raw.replace(/\r/g,'').trim(),series=parse(raw);
+   const synthetic=[sample(),sample(true)].some(x=>x.trim()===content);
+   return {title,synthetic,report:analyze(series,threshold),series};
+ }
+ function portable(log){
+   return log?{title:log.title,synthetic:log.synthetic===true,report:log.report,window:log.window}:undefined;
+ }
+ return {parse,analyze,sample,windowed,compare,pair,fromText,portable};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=CurrentLog;

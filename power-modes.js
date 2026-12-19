@@ -1,6 +1,7 @@
 'use strict';
 const PowerModes=(()=>{
  const N=typeof require==='function'?require('./network.js'):Network;
+ const T=typeof require==='function'?require('./timing.js'):Timing;
  const ref={url:'https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/PAC1931-Family-Data-Sheet-DS20005850E.pdf',
   number:'DS20005850E',sha256:'7a4bb54c2f04b178fc42d2499f75314196eb377a3dcd6de335389bd77e20a3da',
   pages:[4,19,35,36],typicalUA:{active:585,slow:16,sleep:5,powerDown:.1}};
@@ -82,7 +83,7 @@ const PowerModes=(()=>{
       if(hits.length>=400)break;
       if(re.test(line))hits.push({tag,label,line:idx+1});
    }
-   return {hits,paired:hits.some(t=>t.tag==='pacSingle'&&hits.some(z=>z.tag==='pacRefresh'&&z.line>t.line&&z.line-t.line<=12)),
+   return {hits,timers:T.read(src),paired:hits.some(t=>t.tag==='pacSingle'&&hits.some(z=>z.tag==='pacRefresh'&&z.line>t.line&&z.line-t.line<=12)),
      limit:'仅识别单行文本线索。不能证明分支可达、地址正确、写入成功、配置已生效或固件实际进入休眠。'};
  }
  return {scan,firmware,ref};

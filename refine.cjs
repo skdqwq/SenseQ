@@ -48,7 +48,7 @@ for(const p of d.parts){
  const [cx,cy]=d.sch.place[p.id];
  for(const a of attrs.filter(r=>['Name','Designator'].includes(r.b.key))){
   const isValue=a.b.key==='Name',pass=/^[RC]/.test(p.id);
-  const h={U1:55,U2:75,J1:45,J2:75}[p.id];
+  const h={U1:55,U2:75,J1:45,J2:75,J3:45}[p.id];
   if(pass)Object.assign(a.b,{x:cx+13,y:cy+(isValue?-8:8),align:'LEFT_MIDDLE'});
   else Object.assign(a.b,{x:cx,y:cy+(isValue?-h-13:h+13),align:'CENTER_MIDDLE'});
   Object.assign(a.b,{fontSize:11,fontWeight:!isValue});
@@ -82,6 +82,16 @@ if(!page.some(o=>o.h.type==='CANVAS')){
  final.splice(start+2,0,{h:{type:'CANVAS',ticket:2,id:'CANVAS'},b:{originX:0,originY:0,yAxisDirection:'up'}});
 }
 const note=(x,y,value,size=11,bold=false)=>add('TEXT',{x,y,value,rotation:0,color:null,fontFamily:null,fontSize:size,fontWeight:bold,italic:false,underline:false,strikeout:false,align:'LEFT_MIDDLE',fillColor:null,zIndex:700,groupId:'',locked:false,yAxisDirection:'up'});
+if(d.domains){
+ note(812,693,'POWER MODES',13,true);
+ note(812,664,'RUN          VHOST  3.3 V   /   VSENS  3.3 V');
+ note(812,638,'SLEEP      VHOST  3.3 V   /   VSENS  0 V');
+ note(812,607,'Sleep assumes active rail discharge.');
+ note(812,582,'I2C          400 kHz    /    100 pF per line');
+ note(812,556,'Host pins idle high-Z. No extra pull-ups.');
+ note(69,100,'SENSEQ    /    POWER STATE REVIEW',16,true);
+ note(69,70,'U2    BME280 / LGA-8       J1    always-on host rail       J3    switched sensor rail       J2    host signals',11);
+}else{
 note(899,683,'DESIGN INPUTS',13,true);
 note(899,653,'Supply     5.0 V');
 note(899,632,'Target     3.3 V +/- 5%');
@@ -90,6 +100,7 @@ note(899,590,'Bus           100 pF / line');
 note(899,569,'IOL            3 mA at 0.4 V');
 note(69,100,'SENSEQ    /    SCHEMATIC REVIEW FIXTURE',16,true);
 note(69,70,process.argv.includes('--mpn-only')?'U1    TLV75801PDBVR / DBV         U2    BME280 / LGA-8         Manufacturer part numbers only':'U1    TLV75801PDBVR / DBV     C2877852          U2    BME280 / LGA-8     C92489',11);
+}
 note(69,47,'Analysis only. Do not build or energize. No PCB or production files.',11);
 fs.cpSync(raw,out,{recursive:true,force:false,errorOnExist:true});
 fs.writeFileSync(path.join(out,schfile),final.map(({h,b})=>JSON.stringify(h)+'||'+(b===null?'':JSON.stringify(b))+'|').join('\n')+'\n');

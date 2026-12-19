@@ -1,0 +1,17 @@
+[
+  {
+    "id": "active-vs-sleep",
+    "note": "整板正常工作电流 15 mA。\n整板休眠实测电流 88 uA。\n整板休眠目标电流 45 uA。",
+    "expected": {"budget":3,"measured":2,"budgetUA":45,"measuredUA":88}
+  },
+  {
+    "id": "milliamp-average",
+    "note": "整板待机电流预算 20 µA。\n上电峰值电流 13.8 mA。\n整板待机实测平均电流 0.30 mA。",
+    "expected": {"budget":1,"measured":3,"budgetUA":20,"measuredUA":300}
+  },
+  {
+    "id": "device-only",
+    "note": "整板休眠目标电流 30 μA。\n单颗传感器休眠电流 600 nA。\n整板尚未测量。",
+    "expected": {"budget":1,"measured":0,"budgetUA":30,"measuredUA":null}
+  }
+]

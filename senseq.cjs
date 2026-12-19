@@ -33,11 +33,12 @@ function data(pack={}){
  const notices=['LICENSE','THIRD_PARTY.md','licenses/Adafruit-HUZZAH32-README.txt','licenses/Adafruit-HUZZAH32-license.txt','licenses/SparkFun.md','licenses/CC-BY-SA-4.0.txt','licenses/easyeda-eprj3-skill.txt'].map(f=>[f,local(f)]);
  let proof=null;
  try{proof=require('./model-records.cjs').panel()}catch{ /* The electrical checks still work without optional run records. */ }
- return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),notices,proof,...pack};
+ const meterData={...json('validation/meter-inputs.json'),traces:json('validation/meter-results.json').traces};
+ return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),notices,proof,meterData,...pack};
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -46,7 +47,7 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
@@ -55,11 +56,11 @@ async function main(args){
  for(let i=0;i<rest.length;i++){
   const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
-  }else if(['--lcsc','--manuals','--use-current','--same-boundary','--single-change','--markdown','--locate'].includes(q))opt[q.slice(2)]=true;
+  }else if(['--lcsc','--manuals','--keysight-s-a','--use-current','--same-boundary','--single-change','--markdown','--locate'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
  }
  if(opt.markdown&&fs.existsSync(md))throw Error('不会覆盖已有的排查单，请指定新的输出路径');
- if(!opt.current&&(opt['compare-current']||opt['use-current']))throw Error('请提供 --current 原始记录.csv');
+ if(!opt.current&&(opt['compare-current']||opt['use-current']||opt['keysight-s-a']))throw Error('请提供 --current 原始记录.csv');
  if(!opt['compare-current']&&(opt['single-change']||opt['same-boundary']))throw Error('比较开关需要 --compare-current 复测.csv');
  const pack=data();
  if(input==='--demo'){
@@ -101,13 +102,15 @@ async function main(args){
     book.records=Labbook.read({records:recs}).records;book.lab=mem.session?.book?.lab===true;
  }
  if(opt.current){
-  const readLog=f=>{
-    if(fs.statSync(f).size>16*1024*1024)throw Error('CSV 不能超过 16 MiB');
-    return W.fromText(path.basename(f),fs.readFileSync(f,'utf8'),conf.thresholdUA??null);
+  const readLog=async f=>{
+    if(fs.statSync(f).size>W.maxBytes)throw Error('CSV 不能超过 128 MiB');
+    const x=await W.fromStream(path.basename(f),fs.createReadStream(f,{highWaterMark:524288}),conf.thresholdUA??null,{keysightSA:!!opt['keysight-s-a']});
+    if(x.info.assumption){notes.push(x.title+' · '+x.info.assumption);console.log('表头单位',x.info.assumption)}
+    return x;
   };
-  const first=readLog(opt.current);
+  const first=await readLog(opt.current);
   if(opt['compare-current']){
-    const second=readLog(opt['compare-current']);
+    const second=await readLog(opt['compare-current']);
     const pair=W.pair(first.series,second.series,{threshold:conf.thresholdUA});
     first.report=pair.first;second.report=pair.second;
     book.after=W.portable(second);

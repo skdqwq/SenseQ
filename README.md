@@ -5,7 +5,7 @@
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
 嘉立创 EDA 工具生态赛道 · CLI · 2.1 开发版  
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
@@ -61,6 +61,10 @@ node senseq.cjs examples/okapi.enet out/okapi.html --markdown
 ```
 
 CoreInk 公开原图的连接摘录应出现 U1.41 → R22 → U2.20 以及 USB_5V 的 U2.7 测点。Okapi 的 248 个器件来自 EAGLE 逻辑连接，首项应为 U32 的关断模式。两者均为事后复盘。初次筛查的遗漏与修正另存于 [筛查快照](validation/screen-frozen.json) 和 [Okapi 回归](validation/okapi-regression.json)。
+
+### 5. 公开实测波形
+
+运行 `node verify-meters.cjs --saved`，应核对 7 份电流记录、23,275,976 个采样点对应的已保存统计。打开演示页，点“查看 7 份公开实测波形”。nRF5340 DK 的 120 B 记录均值为 192.73 µA，电量最高的完整 100 ms 时窗位于 30.6–30.7 s。可按[原始数据验证方法](METER_DATA.md)下载文件并重新积分。报告保留短脉冲告警，数据不计入盲测。
 
 ## 连接嘉立创 EDA 专业版
 

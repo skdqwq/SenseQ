@@ -1,0 +1,84 @@
+{
+  "numpy": "2.3.5",
+  "source": "a3daa2934e9096a821c4158ce92ae907c8236561",
+  "width": 0.1,
+  "results": [
+    {
+      "sha256": "407efb2f656eb03bb150095a36f671ea90ca7db1ea854d87598c29a39a034d00",
+      "points": 2929688,
+      "duration": 59.99998976,
+      "mean": 304.590989729022,
+      "chargeUAh": 5.076515629091552,
+      "peak": 105091.579258442,
+      "floor": -14020.8350494504,
+      "maxWindowIndex": 15,
+      "maxWindowMean": 19693.83504530192
+    },
+    {
+      "sha256": "e0ad8115a0cd0611510accfacf16a2f096f0a96f17d8897f1a6943f997f1dda4",
+      "points": 2929688,
+      "duration": 59.99998976,
+      "mean": 1784.5908108924784,
+      "chargeUAh": 29.743175105371886,
+      "peak": 103934.13156271,
+      "floor": 27.456320822238897,
+      "maxWindowIndex": 333,
+      "maxWindowMean": 10747.605024148797
+    },
+    {
+      "sha256": "f6ed1e00d9c967a775a95016d22baa7d1ccf48fd9d00e7fa17683a639b24ab1f",
+      "points": 2929688,
+      "duration": 59.99998976,
+      "mean": 123.380990681064,
+      "chargeUAh": 2.0563494937340265,
+      "peak": 9688.17621469498,
+      "floor": -39.0908680856228,
+      "maxWindowIndex": 471,
+      "maxWindowMean": 775.166141763093
+    },
+    {
+      "sha256": "758ea860abf46e2b93b5293ffbcbf0c7af5b975fe5ea860b2e192240f82629cf",
+      "points": 3838464,
+      "duration": 38.38463,
+      "mean": 2673.5049539706156,
+      "chargeUAh": 28.505971794813643,
+      "peak": 104279.203,
+      "floor": 0.0,
+      "maxWindowIndex": 14,
+      "maxWindowMean": 19827.399705892276
+    },
+    {
+      "sha256": "a452cf4ff02bae346e021c2dba138aecd9270a246cd428bd3f0b3a393d2f0231",
+      "points": 2689376,
+      "duration": 26.89375,
+      "mean": 753.5129275318675,
+      "chargeUAh": 5.62910785966949,
+      "peak": 19292.283,
+      "floor": 145.462,
+      "maxWindowIndex": 220,
+      "maxWindowMean": 2026.098599900688
+    },
+    {
+      "sha256": "a0eba78e03a22e28ed11dc0f0e9c1a8946271349b7f9e2f3bec88d473aba2048",
+      "points": 3749984,
+      "duration": 37.49983,
+      "mean": 192.73236471338126,
+      "chargeUAh": 2.0076196978471654,
+      "peak": 12895.433,
+      "floor": 6.821,
+      "maxWindowIndex": 306,
+      "maxWindowMean": 1085.4134839005292
+    },
+    {
+      "sha256": "7655336519768e85693056861f44b72ca582978ca43a3d21acf3efc704d947a4",
+      "points": 4209088,
+      "duration": 42.09087,
+      "mean": 130.69264529861712,
+      "chargeUAh": 1.5280464286722792,
+      "peak": 12764.58,
+      "floor": 6.865,
+      "maxWindowIndex": 96,
+      "maxWindowMean": 876.1739052000019
+    }
+  ]
+}

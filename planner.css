@@ -47,3 +47,6 @@
 .pl-location .actions{margin:8px 0;gap:5px}
 .pl-location button{font-size:13px;min-height:30px;padding:4px 10px}
 #plNative{display:block;width:100%;max-height:44vh;background:white;border-radius:8px;border:1px solid #dae4e3;margin-top:8px}
+
+#csvStatus:not([hidden]){position:fixed;inset:auto 12px 24px;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:15px;width:min(640px,92vw);margin:0 auto;background:#113e3b;color:#e2fff3;box-shadow:0 8px 30px #112e2850;border:1px solid #85c8b5;padding:16px 20px;border-radius:16px}#csvNotice{flex:1 1 210px;overflow-wrap:anywhere}#csvStatus progress{flex:1 1 120px;width:120px;max-width:100%;accent-color:#60ddbb}#csvStatus button{color:#134338}
+#panel:has(#meterGallery){max-width:min(960px,94vw)}#meterGallery{min-width:0}#meterGallery .bode{min-width:545px;max-height:256px}#meterGallery pre{white-space:pre-wrap;overflow-wrap:anywhere}#meterGallery h3{margin-top:15px}

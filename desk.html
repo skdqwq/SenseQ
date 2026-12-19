@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>SenseQ · 单板低功耗排障</title>
 <style>/* STYLE */</style>
 </head>
@@ -18,7 +18,7 @@
  <aside>
   <div class="sidecap">选择案例</div><nav id="scenes" aria-label="案例"></nav>
   <label class="compact">当前工程或案例<select id="picker"></select></label>
-  <div class="sideinfo"><b>本地计算</b><p>网表仅在本页处理。没有自动提交、联网查询或模型请求。</p><button data-act="guide">读取 .eprj3 工程 ↗</button></div>
+  <div class="sideinfo"><b>本地计算</b><p>网表仅在本页处理。没有自动提交、联网查询或模型请求。</p><button data-act="captures">查看 7 份公开实测波形</button><button data-act="guide">读取 .eprj3 工程 ↗</button></div>
  </aside>
  <main>
   <section id="title"></section>
@@ -33,6 +33,7 @@
 <input id="afterFile" type="file" accept=".csv,.tsv,.txt" hidden>
 <input id="load" type="file" accept=".enet,.json,.cir,.sp,.spice,.ckt,.net,.eprj3,.eprj2" hidden>
 <dialog id="panel"><div class="dhead"><h2 id="dtitle"></h2><button aria-label="关闭" data-act="close">关闭 ×</button></div><div id="dbody"></div><div id="derror" role="alert" hidden></div></dialog>
+<div id="csvStatus" hidden role="status" aria-live="polite"><span id="csvNotice"></span><progress id="csvProgress" max="100" value="0" aria-label="电流记录读取进度"></progress><button id="csvCancel">取消读取</button></div>
 <output id="toast" hidden aria-live="polite"></output>
 <script id="bundle" type="application/json">/* DATA */</script>
 <script>/* CODE */</script>

@@ -11,6 +11,13 @@ const Labbook=(()=>{
       r.bouts.every(b=>b&&[b.at,b.max,b.duration,b.samples].every(finite))&&[r.peak,r.floor,r.duration,r.points,r.threshold,r.count,r.mean,r.highFraction,r.typical,r.chargeUAh].every(finite)&&
       [r.period,r.share,r.base,r.excess].every(validReading)&&Number.isInteger(r.points)&&r.points>=2&&r.duration>0&&r.typical>0&&r.highFraction>=0&&r.highFraction<=1+1e-9&&
       ['periodic','steady','pulse','review'].includes(r.kind)))throw Error('电流汇总记录格式不完整，请重新导入原始 CSV');
+   if(r.windows!=null){
+     const z=r.windows;
+     if(!finite(z.width)||z.width<=0||!Number.isInteger(z.full)||z.full<3||z.full>1001||!finite(z.tail)||z.tail<0||
+        !Array.isArray(z.top)||z.top.length!==3||z.top.some(b=>!b||![b.from,b.to,b.mean,b.chargeUAh].every(finite)||
+        b.from<0||b.to>b.from+z.width+1e-8||b.to<=b.from||b.to>r.duration+1e-8||!validReading(b.share)))
+         throw Error('电量分段记录不完整，请重新导入原始 CSV');
+   }
    return W.portable(value);
  }
  function firmware(value){
@@ -41,8 +48,13 @@ const Labbook=(()=>{
    const log=details.log;
    if(log){
      const w=log.report;
+     if(log.info?.assumption)lines.push('单位说明　'+esc(log.info.assumption)+'。','');
      lines.push('## 波形复核','',(log.synthetic?'合成演练　':'本地记录　')+esc(log.title)+'，窗口 '+val(w.duration,'s')+'，均值 '+val(w.mean)+'，低电流段 '+val(w.base)+'，活动额外贡献 '+val(w.excess)+'。','');
      if(w.period)lines.push('平均间隔 '+val(w.period,'s')+'。','');
+     if(w.windows?.top?.length){
+       const x=w.windows.top[0],offset=log.window?.from??0;
+       lines.push('等长完整时窗中，电量最多的一段在原记录起点后 '+val(offset+x.from,'s')+' 至 '+val(offset+x.to,'s')+'，段内均值 '+val(x.mean)+'，电量 '+val(x.chargeUAh,'µAh')+'。末尾不足一窗的部分只参与总积分。','');
+     }
      if(w.warnings.length)lines.push(...w.warnings.map(t=>'- '+esc(t)),'');
      if(plan.comparison){
        const a=plan.comparison;

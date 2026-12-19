@@ -1,0 +1,56 @@
+{
+  "repository": "xaver-zak/openthread-sleepy-device-power-consumption",
+  "revision": "a3daa2934e9096a821c4158ce92ae907c8236561",
+  "license": "CC-BY-SA-4.0",
+  "sources": [
+    {
+      "path": "keysight n6705a/esp_32/esp32_sed_experimental_20250623_113354.csv",
+      "bytes": 97043505,
+      "sha256": "407efb2f656eb03bb150095a36f671ea90ca7db1ea854d87598c29a39a034d00",
+      "format": "14585A",
+      "points": 2929688
+    },
+    {
+      "path": "keysight n6705a/esp_32/esp32_sed_gpio_working_20250623_114524.csv",
+      "bytes": 97616617,
+      "sha256": "e0ad8115a0cd0611510accfacf16a2f096f0a96f17d8897f1a6943f997f1dda4",
+      "format": "14585A",
+      "points": 2929688
+    },
+    {
+      "path": "keysight n6705a/nrf_5340/nrf_5340_sed_sweep_20250623_135501.csv",
+      "bytes": 97990978,
+      "sha256": "f6ed1e00d9c967a775a95016d22baa7d1ccf48fd9d00e7fa17683a639b24ab1f",
+      "format": "14585A",
+      "points": 2929688
+    },
+    {
+      "path": "power_profiler_kit_II/esp32-h2/sed/esp32-h2-sed-96mhz-power_sweep_120B_UDP_send.csv",
+      "bytes": 61425751,
+      "sha256": "758ea860abf46e2b93b5293ffbcbf0c7af5b975fe5ea860b2e192240f82629cf",
+      "format": "PPK2",
+      "points": 3838464
+    },
+    {
+      "path": "power_profiler_kit_II/nrf52840dongle/sed/nrf52840dongle-sed-power_sweep_120B_UDP_send-3_0V-VOUT.csv",
+      "bytes": 44776568,
+      "sha256": "a452cf4ff02bae346e021c2dba138aecd9270a246cd428bd3f0b3a393d2f0231",
+      "format": "PPK2",
+      "points": 2689376
+    },
+    {
+      "path": "power_profiler_kit_II/nrf5340dk/sed/nrf5340dk-sed-power_sweep_120B_UDP_send.csv",
+      "bytes": 58790789,
+      "sha256": "a0eba78e03a22e28ed11dc0f0e9c1a8946271349b7f9e2f3bec88d473aba2048",
+      "format": "PPK2",
+      "points": 3749984
+    },
+    {
+      "path": "power_profiler_kit_II/nrf5340dk/sed/nrf5340dk-sed-power_sweep_40B_UDP_send.csv",
+      "bytes": 65964775,
+      "sha256": "7655336519768e85693056861f44b72ca582978ca43a3d21acf3efc704d947a4",
+      "format": "PPK2",
+      "points": 4209088
+    }
+  ]
+}

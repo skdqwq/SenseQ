@@ -45,6 +45,7 @@
  function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{t.hidden=true},3300)}
  function go(k,same=false){
    const next=clicked(k);if(!next)return;
+   LogFile.stop();
    clearTimeout(timer);$('toast').hidden=true;
    const copy=cl(next.env),stored=same?null:cache.get(k);
    const base=Sense.run(next.raw,copy,pack),proposal=stored?.env||copy;
@@ -54,7 +55,7 @@
    experiment=stored?.experiment||{};draftTrace=0;sim=!!stored?.sim;fieldMode=!!stored?.fieldMode;compareNote='';
    if(same){cache.delete(k);logs.delete(k);files.delete(k)}
    if(item.fw&&!files.has(k))files.set(k,item.fw);
-   if(item.log&&!logs.has(k))logs.set(k,item.log);
+   if(item.log&&!logs.has(k))logs.set(k,k==='timed'?CurrentLog.fromText(item.log.title,CurrentLog.sample()):item.log);
    workspace.enter(same);
    render();window.scrollTo(0,0);
  }
@@ -321,9 +322,9 @@
     card('不能由此得出的结论',text('供电环路候选来自引脚功能和可达性。不会模拟芯片内部反灌电流、上电时序、热行为、睡眠固件、所有器件的动态功耗或 PCB 寄生。抽样无报警不代表整板可靠。'));
  }
  async function loadWave(f){
-  if(!f)return;if(f.size>16*1024*1024)throw Error('电流记录不能超过 16 MiB');
-  const target=item,str=await f.text(),log=CurrentLog.fromText(f.name,str);
-  if(item===target){workspace.replaceLog(log);mode='wave';render()}
+  if(!f)return;
+  const target=item,log=await LogFile.read(f);
+  if(log&&item===target){workspace.replaceLog(log);mode='wave';render()}
  }
  function handleWave(act){
   const key=item.id,old=logs.get(key);
@@ -331,7 +332,7 @@
   if(act==='waveExample'){
     workspace.replaceLog(CurrentLog.fromText('合成演练 · 20 秒',CurrentLog.sample()));
   }
-  if(act==='waveClear')workspace.replaceLog(null);
+  if(act==='waveClear'){LogFile.stop();workspace.replaceLog(null)}
   if(act==='waveDownload'){download('SenseQ-simulated.csv',CurrentLog.sample(),'text/csv');return}
   if(act==='waveThreshold'&&old?.series)workspace.recalculate(number('waveCut'));
   if(act==='waveAuto'&&old?.series)workspace.recalculate(null);
@@ -341,20 +342,46 @@
  function plotWave(r){
   const min=Math.min(0,r.floor),max=Math.max(1,r.peak),height=Math.max(1,max-min),X=i=>67+640*i/r.bucket.length,Y=x=>213-(x-min)*177/height;
   let v='<svg class="bode" viewBox="0 0 741 255" role="img" aria-label="采样电流最小最大值包络，横轴为秒"><g fill="#426764" font-size="12">';
+  if(r.windows?.top?.length){
+   const x=67+640*r.windows.top[0].from/r.duration,range=640*r.windows.width/r.duration;
+   v+='<rect x="'+x+'" y="35" width="'+Math.max(2,range)+'" height="178" fill="#fac261" opacity=".42"/><path d="M'+(x+range/2-6)+' 22h12l-6 9Z" fill="#c46b20"/>';
+  }
   for(let i=0;i<=4;i++){
    const t=r.duration*i/4,x=67+640*i/4,y=213-i*177/4;
    v+='<path d="M67 '+y+' H707 M'+x+' 35V213" stroke="#e0eae7"/><text x="57" y="'+(y+4)+'" text-anchor="end">'+num(min+height*i/4,2)+'</text><text x="'+x+'" y="233" text-anchor="middle">'+num(t,4)+'</text>';
   }
   const d=r.bucket.map((b,i)=>(i?'V'+num(Y(b.min)):'M'+num(X(i))+' '+num(Y(b.min)))+' V'+num(Y(b.max))+' H'+num(X(i+1))).join(' ');
-  v+='<text x="15" y="18">µA</text><text x="724" y="234">s</text></g><path d="'+d+'" stroke="#09745f" stroke-width="1.9" fill="none"/>';
+  v+='<text x="15" y="18">µA</text><text x="387" y="252" text-anchor="middle">时间 (s)</text></g><path d="'+d+'" stroke="#09745f" stroke-width="1.9" fill="none"/>';
   if(r.threshold>=min&&r.threshold<=max)v+='<path d="M67 '+Y(r.threshold)+' H707" stroke="#a75b11" stroke-width="1.4" stroke-dasharray="6 5"/>';
   return '<div class="graph">'+v+'</svg></div>';
+ }
+ function rankedWindows(r,offset=0,editable=false){
+   const z=r.windows;if(!z?.top?.length)return '';
+   const table=rows(['距记录起点 (s)','段内均值','电量 (µAh)','占全段电量',...(editable?['查看']:[])],z.top.map((v,i)=>[
+    (i===0?'<b>':'')+num(offset+v.from,8)+' – '+num(offset+v.to,8)+(i===0?'</b>':''),UA(v.mean),num(v.chargeUAh,7),u(v.share,'%',2),...(editable?[btn('plPeak','放大','linkbtn',i)]:[])]));
+   const explanation='按 '+num(z.width*1000,6)+' ms 等长分为 '+z.full+' 个完整时窗，按带符号电量排序。橙色三角标出首项。'+(z.tail>1e-8?'末尾不足一窗的部分仅参与总积分。':'')+(r.floor<0?'存在负电流，隐藏电量占比。':'');
+   const quality=r.shortCount?'有 '+r.shortCount+' 段活动不足 3 个采样间隔，'+(isnum(r.shortShare)?'这些点记录的电量占总量 '+u(r.shortShare,'%',3)+'。':'')+'短脉冲的峰值和持续时间仍需复核。':'';
+   return '<h3>哪段时间耗电最多</h3>'+text(h(explanation))+table+(quality?text(h(quality)):'');
+ }
+ function captures(number=5){
+   const d=pack.meterData,ref=d.sources[number],r=d.traces[number];
+   const labels=['ESP32 · experimental','ESP32 · GPIO working','nRF5340 · sweep','ESP32-H2 · 120 B','nRF52840 · 120 B','nRF5340 DK · 120 B','nRF5340 DK · 40 B'];
+   const name=i=>d.sources[i].format+'　/　'+labels[i];
+   const address='https://github.com/'+d.repository+'/tree/'+d.revision;
+   showDialog('公开实测波形', '<div id="meterGallery">'+
+    pick('meterChoice','OpenThread 低功耗终端实测 · 7 份原始采样',d.sources.map((_,i)=>[i,name(i)]),number)+
+    text('独立查看公开记录的统计和包络，不会把这些读数应用到当前板。'+(r.assumption?h(r.assumption)+'。':''))+
+    metrics([['时间加权均值',UA(r.mean)],['采样点',r.points.toLocaleString('zh-CN')],['采样时长',u(r.duration,'s',5)],['总电量',u(r.chargeUAh,'µAh',5)]])+
+    plotWave({...r,bucket:r.envelope.map(([min,max])=>({min,max}))})+rankedWindows(r)+
+    (r.floor<0?box('含负电流，已保留符号。请核对表计方向与零偏。','ask'):'')+
+    text('数据来源　'+ext(address,'xaver-zak / OpenThread 实测数据')+' · CC BY-SA 4.0。SenseQ 按原采样时间积分并生成分段包络，结果不代表故障根因或盲测成绩。')+
+    more('原始记录与复现','<pre>'+h(ref.path)+'\nSHA256  '+h(ref.sha256)+'</pre>'+text('使用源码包 METER_DATA.md 中的命令复核。页面只内嵌统计摘要，重新分段需要原始文件。'))+'</div>');
  }
  function waveView(){
   const log=logs.get(item.id),r=log?.report;
   const lead=card('先区分持续耗电和周期活动',text('导入电流表或功耗分析仪导出的时间序列。波形按当前案例保存，不会当成该板的实测证据。')+
-   actions(btn('waveLoad','导入电流 CSV','primary'),btn('waveExample','试算 300 µA 演练'),btn('waveDownload','下载演练 CSV'),...(r?[btn('waveClear','移除波形')]:[]))+
-   more('支持的文件格式与算法',text('需要严格递增的时间和电流两列。示例表头为 time_ms,current_uA。时间支持 s、ms、us，电流支持 A、mA、uA、nA。允许额外列，逗号、制表符或分号分隔。')+
+   actions(btn('waveLoad','导入电流 CSV','primary'),btn('captures','查看 7 份公开实测波形'),btn('waveExample','试算 300 µA 演练'),btn('waveDownload','下载演练 CSV'),...(r?[btn('waveClear','移除波形')]:[]))+
+   more('支持的文件格式与算法',text('CSV 单份上限 128 MiB、800 万个采样间隔。需要严格递增的时间和一列带单位电流。支持 time_ms,current_uA 和 PPK2 的 Timestamp(ms),Current(uA)。14585A 单通道 Current Avg 需确认时间为秒，电流为安培。时间支持 s、ms、us，电流支持 A、mA、uA、nA。允许额外列，逗号、制表符或分号分隔。')+
    '<pre>time_ms,current_uA\n0,10\n10,12\n20,11</pre>'+text('每个读数保持到下一时间点，最后一个采样点用于界定结束时间。平均电流按实际时长积分。默认阈值由加权中位数、低分位噪声和幅度估算。连续越阈合并为一段。至少 4 段完整活动且间隔均在平均周期的 ±10% 内才标记周期性。波形只提示排查顺序，不能识别具体的唤醒源。')));
   if(!r)return lead+box('保持相同供电点和工作阶段再比较。若同时接着 USB 调试器，先核实它是否改变板子供电。','ask')+workspace.wave();
   const messages={
@@ -363,15 +390,19 @@
    steady:['先查持续负载','这段记录没有显示高电流活动占主导。检查电源使能、上拉偏置、常供电支路及芯片实际休眠模式。'],
    review:['先复核采样条件','当前记录可能受采样空缺、量程、符号或分段阈值影响。优先改善采样后再归因。']
   }[r.kind];
-  const out=hero(log.synthetic?'合成演练 · 不代表任何实物读数':(log.series?'本地 CSV · ':'已恢复的汇总 · ')+short(log.title),messages[0],text(messages[1])+actions(btn('waveDesk','回到排障工作台')));
+  const out=hero(log.synthetic?'合成演练 · 不代表任何实物读数':(log.series?'本地 CSV · ':'已恢复的汇总 · ')+short(log.title),messages[0],text(messages[1])+
+    (r.kind==='review'&&r.windows?.top?.length?text('可先回看电量最大的完整时窗。当前均值为采样积分，质量告警未解除，暂不写入休眠预算。'):'')+
+    actions(btn('waveDesk','回到排障工作台'),btn('captures','查看公开采样对照')));
   const detail=card('电流随时间的变化',metrics([['时间加权均值',UA(r.mean)],['低电流段均值',UA(r.base)],['高电流段额外占比',u(r.share,'%',1)],['稳定间隔',u(r.period,'s',4)]])+
    plotWave(r)+text('时长 '+u(r.duration,'s',4)+'，'+r.points+' 个采样点，电量积分 '+u(r.chargeUAh,'µAh',5)+'。绿色为分段包络，橙色虚线为区分阈值。')+
    metrics([['高电流段',r.count+' 次'],['时间占比',u(100*r.highFraction,'%',2)],['峰值',UA(r.peak)],['相对基线增加',UA(r.excess)]])+
    text('额外占比用高电流段相对低电流段均值的增加量计算。低电流段不必然等于深睡。')+
+   (log.window?box('已截取原始记录的 '+num(log.window.from,8)+' 至 '+num(log.window.to??log.window.from+r.duration,8)+' s。图上时间从当前窗口起点开始。'+btn('plRangeAll','恢复全段','linkbtn')):'')+
+   rankedWindows(r,log.window?.from||0,!!log.series&&!workspace.paired())+
    (log.series?fields(field('waveCut','分段阈值 (µA)',num(r.threshold,6)))+actions(btn('waveThreshold','重新分段','primary'),btn('waveAuto','使用自动阈值')):box('记录保存的是统计结果和波形包络。重新导入原始 CSV 后可以修改阈值。','ask'))+
    r.warnings.map(t=>box(h(t),'risk')).join('')+
    (r.bouts.length?more('前 60 个高电流段',rows(['开始 (s)','持续时间 (ms)','峰值 (µA)','间隔数'],r.bouts.map(b=>[num(b.at,5),num(b.duration*1000,4),num(b.max,3),num(b.samples,0)]))):''));
-  return out+workspace.wave()+detail+lead;
+  return out+(log.info?.assumption?box(h(log.info.assumption),'ask'):'')+(workspace.paired()?workspace.wave()+detail:detail+workspace.wave())+lead;
  }
  function modelProof(){
    const p=pack.proof;
@@ -521,6 +552,7 @@
    if(act==='fwClear'){files.set(item.id,null);render();return}
    if(act==='open'){if(form)d();$('load').click();return}
    if(act==='guide'){guide();return}
+   if(act==='captures'){captures();return}
    if(act==='config'){config();return}
    if(act==='apply'){update(readConfig());return}
    if(act==='advanced'||act==='viewConfig'){
@@ -592,6 +624,7 @@
    const t=e.target;
    try{
     if(t.id==='picker')go(t.value);
+    if(t.id==='meterChoice')captures(+t.value);
     if(t.id==='fwFile'){
      const f=t.files[0],target=item;t.value='';
      if(f){if(f.size>3145728)throw Error('源码限 3 MiB');f.text().then(code=>{if(item!==target)return;files.set(item.id,{name:f.name,synthetic:code.trim().replace(/\r/g,'')===Timing.sample().trim(),...PowerModes.firmware(code)});render();$('fwPanel')?.scrollIntoView({block:'center'});toast('已读取固件线索，仅用于对照')}).catch(showError)}

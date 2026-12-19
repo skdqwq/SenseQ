@@ -304,6 +304,7 @@ function PlannerUI(api){
    const b=book();
    b.waveBound=b.sameBoundary=b.oneChange=false;b.after=null;
    b.lab=!!log?.synthetic;
+   if(log&&!log.synthetic&&read().fw?.synthetic)setFW(null);
    setLog(log);
  }
  function recalculate(threshold){
@@ -321,16 +322,15 @@ function PlannerUI(api){
  async function importAfter(f){
    if(!f)return;
    const {log,item}=read();if(!log)throw Error('请先导入第一段电流 CSV');
-   if(f.size>16*1024*1024)throw Error('电流记录不能超过 16 MiB');
-   const next=CurrentLog.fromText(f.name,await f.text(),log.report.threshold);
-   if(item!==read().item||log!==read().log)return;
+   const next=await LogFile.read(f,log.report.threshold);
+   if(!next||item!==read().item||log!==read().log)return;
    const b=book();b.after=next;b.oneChange=b.sameBoundary=false;
    if(log.series)recalculate(log.report.automated?null:log.report.threshold);
    redirect('wave');toast('请确认前后采样和单变量条件');
  }
 
  function wave(){
-    const p=plan(),b=book(),{log,fw,item}=read(),w=log?.report,m=Timing.match(w,fw),second=b.after?.report,c=p.comparison;
+    const p=plan(),b=book(),{log,fw,item}=read(),w=log?.report,m=fw?.synthetic&&!log?.synthetic?[]:Timing.match(w,fw),second=b.after?.report,c=p.comparison;
     let result='';
     if(w){
      const finish=c?(c.verdict==='review'?tag('ask','仅展示差值'):c.verdict==='lower'?tag('ok','电流下降'):c.verdict==='higher'?tag('risk','电流增加'):tag('','未见显著变化')):'';
@@ -343,7 +343,7 @@ function PlannerUI(api){
         actions(btn('plRange','重算窗口'),btn('plRangeAll','恢复全段'))):'';
      const positive=w.kind!=='review'&&!w.edge&&w.points>=10;
      result+=card('前后波形对照',text('前段　'+h(log.title)+(second?'<br>后段　'+h(b.after.title):'。导入相同时间跨度的复测文件，比较持续耗电和短时活动。'))+
-       (c?.synthetic?hint('演练对照，不计为设备实测。','amber'):'')+paired+
+       (b.after?.info?.assumption?hint('后段　'+h(b.after.info.assumption),'amber'):'')+(c?.synthetic?hint('演练对照，不计为设备实测。','amber'):'')+paired+
        actions(btn('plLoadAfter',second?'更换后段 CSV':'导入复测 CSV','primary'),...(second?[btn('plClearAfter','移除后段')]:[]),
          ...(log.synthetic&&!second?[btn('plSamplePair','演示一次复测')]:[]),btn('waveLoad','更换前段 CSV'))+
        edit+(positive?flag('plWaveBound',log.synthetic?'将均值用于演练排查':'确认前段与本板目标处于同一测量边界与工况，用均值作为基准',b.waveBound):text('波形质量或窗口边界需复核，暂不将均值用于排查。'))+
@@ -382,13 +382,20 @@ function PlannerUI(api){
     b.lab=!!log?.synthetic&&b.waveBound;
     redirect('plan');return;
   }
-  if(a==='plRange'||a==='plRangeAll'){
-    const range=a==='plRange'?{from:number('plFrom')??0,to:number('plTo')}:undefined;
+  if(['plRange','plRangeAll','plPeak'].includes(a)){
+    let range=a==='plRange'?{from:number('plFrom')??0,to:number('plTo')}:undefined;
+    if(a==='plPeak'){
+      const win=log?.report?.windows?.top[Number(k)],offset=log?.window?.from||0;
+      if(!win||b.after)throw Error('请先移除对照或手工选择两条波形共同的时段');
+      range={from:offset+win.from,to:offset+win.to};
+    }
     if(!log?.series)throw Error('请重新导入原始 CSV');
     if(b.after&&!b.after.series)throw Error('请重新导入后段原始 CSV 或移除后段');
     for(const file of [log,b.after].filter(Boolean))CurrentLog.windowed(file.series,range?.from,range?.to);
     log.window=range;if(b.after)b.after.window=range;
-    recalculate(null);refresh();toast('已按新窗口复算，请重新确认比较条件');return;
+    recalculate(null);refresh();toast('已按新窗口复算，请重新确认比较条件');
+    if(a==='plPeak'||a==='plRangeAll')document.querySelector('#main .graph')?.scrollIntoView({block:'center'});
+    return;
   }
   if(a==='plLive'){
     b.lab=b.waveBound=false;
@@ -406,5 +413,5 @@ function PlannerUI(api){
   if(a==='plUndo'){b.records.pop();redirect('plan');toast('最近一条读数已撤销，重新计算了排查顺序');return}
   if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc}),'text/markdown');
  }
- return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote};
+ return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote,paired:()=>!!book()?.after};
 }

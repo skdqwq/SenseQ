@@ -54,7 +54,7 @@ const Triage=(()=>{
     test:'先核实电压源、零欧电阻与地线的连接及输入条件，不进行通电对照。',expected:'消除冲突后重新计算。',action:'review'
    });
    if(w){
-    const matched=clock.match(w,fw),m=matched[0],simulation=!!log.synthetic||!!fw?.synthetic;
+    const matched=fw?.synthetic&&!log.synthetic?[]:clock.match(w,fw),m=matched[0],simulation=!!log.synthetic;
     const signal='平均 '+UA(w.mean)+'，低电流段 '+UA(w.base)+'，活动额外贡献 '+UA(w.excess)+'。';
     if(w.kind==='review'||w.points<10||w.edge)add('quality',fingerprint(w),2,{
       title:'先复核采样窗口',label:'采样质量',points:[log.title],why:signal+(w.warnings[0]||'样本不足或高电流段被截断。'),

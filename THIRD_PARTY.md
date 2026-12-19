@@ -4,6 +4,7 @@
 
 | 文件 | 原始来源和改动 | 声明 |
 |---|---|---|
+| `validation/meter-*.json` 与离线波形浏览 | xaver-zak 的 [OpenThread Sleepy End Device 数据集](https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561)。按时间积分，从原始 CSV 提取包络、统计和等长时窗。原始文件未随包分发 | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt)，[复核方法与单位条件](METER_DATA.md) |
 | `examples/okapi.enet` | [NorthernWidget Project-Okapi](https://github.com/NorthernWidget/Project-Okapi/tree/b4032d4910b64ccfc178d552618d53bd5e04cf68) 的 `Hardware/Okapi.sch`，用 `eagle.py` 转成引脚和网络关系，省略图形与布局 | NorthernWidget，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `examples/feather.enet` | [Adafruit HUZZAH32 ESP32 Feather](https://github.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/tree/e23514c6f9e124a60f9d1de6567c791561b43e73)，仅保留电池采样支路的逻辑端点 | Limor Fried / Ladyada for Adafruit Industries，[原始说明](licenses/Adafruit-HUZZAH32-README.txt) 和 [CC BY-SA 3.0](licenses/Adafruit-HUZZAH32-license.txt) |
 | `mux.json`、`external.json` | SparkFun Electronics 的 [Qwiic Mux](https://github.com/sparkfun/Qwiic_Mux_TCA9548A/tree/5f1e44bd72012911e0cdbca28fbb848afd1cbaaf)、[Qwiic Scale](https://github.com/sparkfun/Qwiic_Scale/tree/ab136d756a781f9ff104c225318d1604af385aac) 与各 JSON 中的源文件。整理上拉、跳线与连接关系，省略图形与其余功能 | [SparkFun 许可](licenses/SparkFun.md)，硬件内容按 [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt) 共享 |

@@ -12,6 +12,7 @@
 | 外设关断 | 定位 PAC1934 关断脚，关联低速控制与刷新线索 | [首次筛查](validation/screen-frozen.json)、[修正后结果](validation/okapi-regression.json) | 首筛遗漏，事后补规则，不能计入盲测 |
 | 持续耗电 | 计算串联电阻、GPIO 偏置、仪表并联影响，分清不同测量电源 | `node triage-test.cjs`，`examples/standby.cir`、`examples/feather.enet` | 通过构造输入和公开支路复算，实板误差待测 |
 | 周期耗电 | 带单位 CSV 按时间积分，识别 5 s 周期，与固件行号对应 | `node timing-test.cjs`，`examples/timer-simulated.cpp` | 演练基线 10 µA，活动增加 290 µA，均值 300 µA |
+| 公开仪表记录 | 大文件流式导入，单位确认，电量积分与等长时窗定位 | [七份真实采样与独立复算](METER_DATA.md)，`node verify-meters.cjs --saved` | 已复核 23,275,976 个点，七份都保留短脉冲告警，14585A 的秒、安培单位由使用者确认 |
 | 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |
 | 选配模型 | 同一版本同一输入，记录真实厂商、版本、命令、预期、原始输出和重新评分 | `node note-model.cjs --verify`，[样例、命令与证据](MODEL_TEST.md) | 四个本地模型中两家通过三题，另外两个版本有失败记录。十家云端接口模拟不参与计数 |
 | 实板盲测 | 至少 3 个已知故障，在揭晓根因前固定输入和前三项 | [本地记录器](BLIND_TEST.md)、`node field-test.cjs` | 首轮冻结、测量记录、结果复核和排除重复案例已验证。实际样机 0 / 3 |

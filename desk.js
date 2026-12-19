@@ -429,8 +429,8 @@
     ['用读数筛掉错误猜测','保持供电和测量时段一致，单独改变允许的一个条件并复测。先看电压，再比较电流差额。所有数字都可以留空。'],
     ['导出并恢复本次排障','导出记录带有工况、原始网表和读数。下次用“导入网表”打开 JSON 即可重新计算。未导出的修改只留在当前页。分享前请删除敏感信息。']
    ])+
-   '<h3>直接读取 .eprj3</h3>'+text('在源码包中执行，需已连接嘉立创 EDA 专业版 CLI。本程序仅在副本中打开工程。网页不能单独读取 .eprj3 入口文件。')+
-   '<pre>node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/board.html --config examples/domain.json</pre>'+
+   '<h3>直接读取 .eprj3</h3>'+text('在源码包中执行，需已连接嘉立创 EDA 专业版 CLI。本程序仅在副本中打开工程。网页不能单独读取 .eprj3 入口文件。加 --locate 可在本地报告中标记所选原理图页的引脚。此时报告含原图，分享前请核对。')+
+   '<pre>node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/board.html --config examples/domain.json --locate --markdown</pre>'+
    text('支持 .cir、.sp、.ckt 等线性网表子集。选择“工作余量”可检查电压、公差、功率和可用的小信号响应。')+actions(btn('open','选择本地网表','primary'),btn('viewConfig','查看条件示例')));
  }
  function download(filename,content,type='application/json'){
@@ -460,6 +460,7 @@
       }
       Pathfinder.assess(path,b);readings[path.key]=b;
     }
+    if(!ref&&v.map)source.map=PinMap.validated(v.map);
     const restoreBook=Labbook.read(v.book||{}),restoreLog=Labbook.log(v.log),restoreFW=Labbook.firmware(raw.firmware);
     Triage.run(checked,raw.settings,{...restoreBook,log:restoreLog,fw:restoreFW});
     if(!ref)imported=source;
@@ -536,7 +537,7 @@
     capture();
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
-    const session={schema:2,log:CurrentLog.portable(log),book:workspace.snapshot(),view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
+    const session={schema:2,log:CurrentLog.portable(log),book:workspace.snapshot(),map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
     const data={...Sense.summary(result),firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
     download('SenseQ-'+item.id+'-record.json',tsv(data));return

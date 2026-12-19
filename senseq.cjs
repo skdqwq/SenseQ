@@ -7,7 +7,11 @@ const json=f=>JSON.parse(local(f));
 function builtins(){
   const ref='https://github.com/3DJupp/3310-eink/';
   const sensor=()=>({...json('examples/conditions.json'),resTol:1,sweepRail:'VIN5'});
-  const f=(id,name,file,env,caption,drcFile=null,kwargs={})=>({id,name,raw:file?read.parse(local('examples/'+file),file):null,env,caption,drc:drcFile?json('examples/'+drcFile+'/check.json'):null,...kwargs});
+  const f=(id,name,file,env,caption,drcFile=null,kwargs={})=>{
+   const mapPath=drcFile?'examples/'+drcFile+'/pin-map.json':'';
+   const map=mapPath&&fs.existsSync(path.join(__dirname,mapPath))?json(mapPath):undefined;
+   return {id,name,raw:file?read.parse(local('examples/'+file),file):null,env,caption,map,drc:drcFile?json('examples/'+drcFile+'/check.json'):null,...kwargs};
+  };
   return [
    f('timed','周期唤醒排查','timed.cir',json('examples/timed.json'),'合成演练 · 20 秒电流记录与示例固件',null,{
     log:W.portable(W.fromText('pulse-simulated.csv',W.sample())),fw:{name:'timer-simulated.cpp',synthetic:true,...M.firmware(Timing.sample())},
@@ -30,7 +34,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','model-eval.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','current.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -39,7 +43,7 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持 .eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
@@ -48,7 +52,7 @@ async function main(args){
  for(let i=0;i<rest.length;i++){
   const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
-  }else if(['--lcsc','--manuals','--use-current','--same-boundary','--single-change','--markdown'].includes(q))opt[q.slice(2)]=true;
+  }else if(['--lcsc','--manuals','--use-current','--same-boundary','--single-change','--markdown','--locate'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
  }
  if(opt.markdown&&fs.existsSync(md))throw Error('不会覆盖已有的排查单，请指定新的输出路径');
@@ -64,12 +68,14 @@ async function main(args){
  const conf=opt.config?fileJSON(opt.config,2):{};
  if(!conf||typeof conf!=='object'||Array.isArray(conf))throw Error('工况需要 JSON 对象');
  if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
- let raw,drc=null;
+ let raw,drc=null,map,mapNotice;
+ if(opt.locate&&!/\.eprj[23]$/i.test(input))throw Error('--locate 需提供带原理图的 .eprj3 或 .eprj2 工程');
  if(/\.(?:cir|sp|spice|ckt|net)$/i.test(input)){
    if(fs.statSync(input).size>8*1024*1024)throw Error('SPICE 超出 8 MiB');
    raw=read.parse(fs.readFileSync(input,'utf8'),input);
- }else({raw,drc}=source(path.resolve(input),opt.page));
+ }else({raw,drc,map,mapNotice}=source(path.resolve(input),opt.page,!!opt.locate));
  const notes=[];
+ if(mapNotice)notes.push('原理图预览不可用。'+mapNotice);
  if(opt.lcsc){
    if(raw.format==='SPICE')throw Error('SPICE 文本没有立创编号');
    const ids=[...new Set(require('./engine.js').itemList(raw).map(q=>q.sku).filter(s=>/^C[1-9]\d{1,10}$/.test(s)))];
@@ -83,7 +89,7 @@ async function main(args){
    const snapshots=await require('./manuals.cjs').verify(path.resolve(__dirname,'refs'),ids);
    pack.facts={...pack.facts,...snapshots};notes.push('已重新核对 '+Object.keys(snapshots).length+' 份原厂资料。');
  }
- const sample={id:'input',name:path.basename(input),raw,drc,env:conf,caption:'本地工程 · '+(drc?'原生 CLI 读取的副本':'本地网表'),notes};
+ const sample={id:'input',name:path.basename(input),raw,drc,map,env:conf,caption:'本地工程 · '+(drc?'原生 CLI 读取的副本':'本地网表'),notes};
  const book=sample.book=Labbook.read();
  if(opt.observations){
     const mem=fileJSON(opt.observations);
@@ -116,7 +122,7 @@ async function main(args){
  const {analysis:a,power:p,trace:d}=result;
  const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
  const payload={file:sample.name,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
-  session:{schema:2,id:'input',name:sample.name,view:'plan',book,raw,initial:conf,log:sample.log}};
+  session:{schema:2,id:'input',name:sample.name,view:'plan',book,raw,map,initial:conf,log:sample.log}};
  out(dest,render(pack));out(report,JSON.stringify(payload,null,2)+'\n');
  if(opt.markdown)out(md,Labbook.checklist(sample.name,result,plan,conf,sample));
  console.log(plan.lab?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
@@ -127,6 +133,8 @@ async function main(args){
  if(sample.fw)console.log('固件文本线索',sample.fw.hits.length,'条，尚未验证实际运行状态。');
  if(sample.log)console.log(sample.log.synthetic?'合成演练':'本地采样','平均电流',+sample.log.report.mean.toFixed(4),'µA',sample.log.report.kind);
  if(drc)console.log('原生检查',drc.passed,drc.issues.length);
+ if(map)console.log('原理图定位',map.pageName,map.pins.length,'个引脚',map.found,'/',map.total,'个器件');
+ if(mapNotice)console.warn('原图预览',mapNotice);
  console.log('结果仅在已建模范围与给定工况下有效。已输出',dest,report);
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1});

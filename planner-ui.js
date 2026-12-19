@@ -246,6 +246,7 @@ function PlannerUI(api){
     if(b.records.length>=500)throw Error('已达到 500 条，请先导出保存');
     b.records.push(r);b.lab=lab;redirect('plan');toast('已记录。下次打开前请导出本地记录。');
  }
+ let showing=[];
  function pins(t,query=''){
    const c=read().result.analysis.circuit,all=[],target=new Set(t?.points||[]),nets=new Set(t?.nets||[]);
    const q=query.trim().toLowerCase();
@@ -257,7 +258,10 @@ function PlannerUI(api){
    }
    all.sort((a,b)=>a.rank-b.rank||a.x.net.localeCompare(b.x.net)||a.at.localeCompare(b.at));
    const out=rows(['位号.脚号','引脚名','网络','型号或参数','来源'],all.slice(0,180).map(({rank,at,x,u})=>['<b class="mono">'+h(at)+'</b>',h(x.name||'—'),h(x.net),h(u.mpn||u.value||'—'),u.dnp?tag('','未装'):rank===0?tag('ok','测点'):rank===1?tag('ask','同网'):'网表']));
-   showDialog('在网表中定位',text('按位号、引脚号、网络名或器件型号搜索。位置来自逻辑连接，请与板上的封装编号核对。')+
+   const map=read().item.map;
+   showing=q?all.slice(0,16).map(k=>k.at):t?.points||[];
+   const figure=map?PinMap.display(map,showing,h,''):'';
+   showDialog('在网表中定位','<div id="plFigure">'+figure+'</div>'+text('按位号、引脚号、网络名或器件型号搜索。位置来自逻辑连接，请与板上的封装编号核对。')+
     '<div class="pl-find">'+field('plSearch','查找',query,'例如 U2.6、USB_5V 或 R3','search')+btn('plSearchGo','查找','primary',t?.key||'')+btn('plPins',t?'回到测点':'全部','',''+(t?.key||''))+'</div>'+
     (all.length?text('找到 '+all.length+' 个端点'+(all.length>180?'，仅列前 180 个，请进一步筛选。':'。'))+out:text('未匹配到引脚，请简化关键词。')));
    $('plSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pins(t,$('plSearch').value)}};
@@ -364,6 +368,7 @@ function PlannerUI(api){
   if(a==='plEntry'||a==='plExample')return testDialog(t,p,a==='plExample');
   if(a==='plSave'||a==='plSaveLab')return submit(t,p,a==='plSaveLab');
   if(a==='plPins')return pins(t);
+  if(a==='plSpot'){$('plFigure').innerHTML=PinMap.display(item.map,showing,h,k);return}
   if(a==='plSearchGo')return pins(t,$('plSearch').value);
   if(a==='plDetail')return details(t,p);
   if(a==='plFocus')return redirect('diagnose');

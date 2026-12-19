@@ -1,0 +1,47 @@
+'use strict';
+// Run on a machine with a matching editor, never as a web or model request.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),child=require('node:child_process'),assert=require('node:assert/strict');
+const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
+const root=__dirname,tmp=fs.mkdtempSync(path.join((fs.mkdirSync(path.join(root,'build'),{recursive:true}),path.join(root,'build')),'native-'));
+const fileHash=file=>hash(fs.readFileSync(file));
+const tree=dir=>Object.fromEntries(fs.readdirSync(dir,{recursive:true,withFileTypes:true}).filter(x=>x.isFile()).map(q=>path.join(q.parentPath,q.name)).sort().map(p=>[path.relative(dir,p).replaceAll('\\','/'),fileHash(p)]));
+function endpoints(raw){
+ return Object.fromEntries(Object.values(raw.components).flatMap(q=>Object.entries(q.pinInfoMap).map(([k,v])=>[q.props.Designator+'.'+String(v.number||k),v.net])));
+}
+const reports=[],pairs=[];
+console.log('run',path.basename(tmp));
+for(const name of ['domain-host','domain-local','risk','nominal']){
+ const folder=path.join(root,'examples',name,'SenseQ'),first=tree(folder);
+ const prefix=path.join(tmp,name),domain=name.startsWith('domain');
+ const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html','--config','examples/'+(domain?'domain':'conditions')+'.json','--locate','--markdown'];
+ const run=child.spawnSync(process.execPath,command,{cwd:root,encoding:'utf8',windowsHide:true,timeout:230000});
+ assert.deepEqual(tree(folder),first,'原目录有变化');
+ assert.equal(run.status,0,run.stderr||run.error?.message);
+ const d=JSON.parse(fs.readFileSync(prefix+'.json','utf8')),map=d.session.map;
+ assert(map?.pins?.length,d.importNotes?.join(',')||'缺少图页引脚');
+ const actual=endpoints(d.session.raw),expected=endpoints(JSON.parse(fs.readFileSync(path.join(root,'examples',name,'SenseQ.enet'),'utf8')));
+ assert.deepEqual(actual,expected);
+ const marks=map.pins.map(t=>t.id+'.'+t.no);
+ assert.deepEqual(marks.sort(),Object.keys(expected).sort());
+ const png=Buffer.from(map.png,'base64');
+ assert(png.toString('ascii',1,4)==='PNG');
+ const width=png.readUInt32BE(16),height=png.readUInt32BE(20);
+ const r=map.region;assert(Math.abs(width*(r.maxY-r.minY)/(r.maxX-r.minX)-height)<2);
+ assert(map.pins.every(t=>t.x>r.minX&&t.x<r.maxX&&t.y>r.minY&&t.y<r.maxY));
+ if(domain){
+  assert(d.drc.passed&&!d.drc.issues.length);
+  pairs.push(actual);assert.equal(d.power.pads.length,name==='domain-host'?2:0);
+  assert.equal(d.triage.items[0].kind,name==='domain-host'?'pad':'setup');
+ }
+ if(name==='risk')assert.equal(d.triage.items[0].kind,'limit');
+ fs.writeFileSync(prefix+'.map.json',JSON.stringify(map)+'\n',{flag:'wx'});
+ const report={case:name,command:['node',...command.map(t=>t.endsWith('.html')?'out/'+name+'.html':t)].join(' '),sourceSHA256:first,unchanged:true,version:d.drc.cli.version,mode:d.drc.cli.mode,pass:d.drc.passed,drcItems:d.drc.issues.length,pins:marks.length,
+  page:map.pageName,width,height,alignedByPin:true,first:d.triage.items.find(t=>t.key===d.triage.queue[0]).title,focus:d.triage.items.find(t=>t.key===d.triage.queue[0]).points,rawMapSHA256:fileHash(prefix+'.map.json')};
+ reports.push(report);
+ console.log(name,run.stdout.trim().split('\n').filter(t=>t.includes('原生检查')||t.includes('原理图定位')),report.first);
+}
+const diff=Object.keys(pairs[0]).filter(k=>pairs[0][k]!==pairs[1][k]).sort();
+assert.deepEqual(diff,['R3.1','R4.1']);
+const out={tool:'SenseQ 2.1',generated:new Date().toISOString(),test:'native schematic reading & endpoint comparison, no physical measurements',reports,diff};
+fs.writeFileSync(path.join(tmp,'native-2.1.json'),JSON.stringify(out,null,2)+'\n',{flag:'wx'});
+console.log('PASS',diff,'full original directories unchanged. Evidence in',tmp);

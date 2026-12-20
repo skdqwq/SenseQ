@@ -23,6 +23,7 @@ function builtins(){
    f('standby','休眠电流分解','standby.cir',json('examples/standby.json'),'合成网表 · 测试 GPIO 偏置和复测排除'),
    f('feather','电池采样支路','feather.enet',json('examples/feather.json'),'Adafruit HUZZAH32 · 公开工程的采样支路摘录'),
    f('supply','开关供电余量','supply.enet',json('examples/supply.json'),'简化教学网表 · 两种电池电压与假设效率 · 无实测'),
+   f('divider','分压与 ADC 采样','divider.enet',json('examples/divider.json'),'简化教学网表 · 14 MHz 采样与分压误差 · 全部条件为假设'),
    f('risk','稳压与传感器','risk/SenseQ.enet',sensor(),'嘉立创原生待审版 · TLV758P 与 BME280','risk'),
    f('nominal','稳压对照版','nominal/SenseQ.enet',sensor(),'嘉立创原生对照版 · 连接相同，3 个阻值不同','nominal'),
    f('bias','运放偏置公差','bias.enet',{rails:{VCC:8},resTol:1,sweepRail:'VCC'},'嘉立创《波形变换电路》局部重建 · 8 V 为假设'),
@@ -39,7 +40,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','divider-ui.js','revision-ui.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -48,14 +49,14 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--observations'].includes(q)){
+  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--try-divider','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
   }else if(['--lcsc','--manuals','--keysight-s-a','--use-current','--same-boundary','--single-change','--markdown','--locate','--freeze'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
@@ -66,6 +67,8 @@ async function main(args){
  if(!opt['compare-design']&&(opt['compare-page']||opt['battery-voltage']))throw Error('请配合 --compare-design 使用对比选项');
  if(opt['compare-design']&&(!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)||opt.freeze))throw Error('仅支持两份嘉立创网表或原理图工程的设计对比，不能与交样封存合用');
  if(opt['compare-page']&&!/\.eprj[23]$/i.test(opt['compare-design']))throw Error('--compare-page 仅用于新版原生工程');
+ if(opt['try-divider']&&(opt['compare-design']||opt.freeze||!opt.config||!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)))
+  throw Error('--try-divider 需要原理图与 --config 中的分压条件，不能与另一版网表或交样封存合用');
  const pack=data();
  if(input==='--demo'){
   if(rest.length)throw Error('--demo 不读取额外参数');
@@ -138,17 +141,28 @@ async function main(args){
   const code=fs.readFileSync(opt.firmware,'utf8');
   sample.fw={name:path.basename(opt.firmware),synthetic:code.trim().replace(/\r/g,'')===Timing.sample().trim(),...M.firmware(code)};
  }
+ pack.imported=sample;
+ const result=Sense.run(raw,conf,pack);
  let revision,appendix='';
  if(opt['compare-design']){
   const file=opt['compare-design'],other=source(path.resolve(file),opt['compare-page'],!!opt.locate&&/\.eprj[23]$/i.test(file));
   if(other.mapNotice)notes.push('新版原理图预览不可用。'+other.mapNotice);
-  const compare=require('./revision.js'),pair=sample.revision={name:path.basename(file),raw:other.raw,map:other.map,drc:other.drc,batteryV:opt['battery-voltage']!=null?Number(opt['battery-voltage']):null};
-  revision=compare.compare(raw,pair.raw,conf,pack,{batteryV:pair.batteryV});
+  sample.revision={name:path.basename(file),raw:other.raw,map:other.map,drc:other.drc,batteryV:opt['battery-voltage']!=null?Number(opt['battery-voltage']):null};
+ }
+ if(opt['try-divider']){
+  const pf=result.preflight,matched=pf.dividers.filter(q=>q.pin===opt['try-divider']&&q.index!=null);
+  if(matched.length!==1||Object.keys(conf.overrides||{}).length)throw Error('需唯一匹配已配置的分压引脚，并移除临时改值');
+  const q=matched[0],t=pf.dividerTrials[q.index],x=t.trials[0];
+  if(!x)throw Error('没有可对比的等比例试算候选。请先在不带 --try-divider 的报告中查看限制。');
+  const copy=require('./divider.js').draft(raw,q,x);
+  sample.revision={name:'试算副本 · '+q.pin+' · E24',raw:copy,batteryV:pf.batteries.length===1?t.limits.sourceV:null,simulated:true};
+ }
+ if(sample.revision){
+  const compare=require('./revision.js'),pair=sample.revision;
+  revision=compare.compare(raw,pair.raw,conf,pack,{batteryV:pair.batteryV,simulated:pair.simulated});
   appendix='\n'+compare.markdown(sample.name,pair.name,revision);
   console.log('改版对比',sample.name,'→',pair.name,revision.totals.wires,'处接线变化',revision.counts);
  }
- pack.imported=sample;
- const result=Sense.run(raw,conf,pack);
  const {analysis:a,power:p,trace:d}=result;
  const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
  const payload={revision,file:sample.name,intakeId:intake?.id,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
@@ -166,6 +180,8 @@ async function main(args){
  if(sample.fw)console.log('固件文本线索',sample.fw.hits.length,'条，尚未验证实际运行状态。');
  if(sample.log)console.log(sample.log.synthetic?'合成演练':'本地采样','平均电流',+sample.log.report.mean.toFixed(4),'µA',sample.log.report.kind);
  for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
+ for(const q of result.preflight.dividers)console.log('分压节点',require('./divider.js').describe(q));
+ for(const t of result.preflight.dividerTrials)console.log('分压试算',require('./divider.js').constraints(t),require('./divider.js').summary(t),...t.caution);
  for(const q of result.preflight.supplyPaths)if(q.index==null)console.log('供电候选',require('./supply.js').describe(q));
  for(const q of result.preflight.checks.slice(0,12)){
   console.log('投板前复核',q.text);

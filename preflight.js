@@ -29,7 +29,7 @@ const Preflight=(()=>{
    const a=u.pins[direction??0],b=u.pins[1-(direction??0)];
    return {id:u.id,a:a.net,b:b.net,pa:pin(u,a),pb:pin(u,b),inferred:direction!==null,basis:named?'电池位号':'双针接口与电池网名'};
  }
- function solvePort(src,adj,at){
+ function solvePort(src,adj,at,dividers){
    const {a,b}=src;
    // Reconstruct an actual series path for navigation. Compute total input current
    // with the *entire* connected resistor graph including parallel and bridge edges.
@@ -80,13 +80,15 @@ const Preflight=(()=>{
    const lead=active[0],terms=(at.get(lead?.from)||[]).filter(t=>t.u.id===lead?.id);
    const red=terms[0]?.p,black=terms[0]?.u.pins.find(t=>t.net===lead.to);
    const probe=lead&&red&&black?{...lead,red:lead.id+'.'+red.no,black:lead.id+'.'+black.no}:null;
-   return {...src,path,via,ohm:1/g,uaPerV:g*1e6,taps,switches,probe,active,parallel:active.some(e=>!via.includes(e.id)),kcl:z.maxKCL};
+   const battery={...src,path,via,ohm:1/g,uaPerV:g*1e6,taps,switches,probe,active,parallel:active.some(e=>!via.includes(e.id)),kcl:z.maxKCL};
+   dividers.push(...Tap.inspect(battery,[...edges.values()],at));
+   return battery;
  }
- const PowerPath=node?require('./supply.js'):Supply;
+ const PowerPath=node?require('./supply.js'):Supply,Tap=node?require('./divider.js'):Divider;
  function scan(c,raw,env={}){
    const data=raw?.netlist||raw?.sch||raw;
    const attrs=new Map(Object.values(data?.components||{}).map(v=>[f(v.props?.Designator||v.props?.['位号']),v.props]));
-   const result={batteries:[],checks:[],notes:[]},ports=[],at=new Map(),adj=new Map(),parts=new Map();
+   const result={batteries:[],checks:[],notes:[],dividers:[]},ports=[],at=new Map(),adj=new Map(),parts=new Map();
    for(const part of c.parts){
     if(part.dnp||c.format!=='JLCEDA')continue;
     const properties=attrs.get(part.id)||{};
@@ -105,7 +107,7 @@ const Preflight=(()=>{
    }
    if(ports.length>24)result.notes.push('电池候选超过 24 个，只对前 24 个进行独立回路检查。');
    for(const src of ports.slice(0,24)){
-    const p=solvePort(src,adj,at);if(p)result.batteries.push(p);
+    const p=solvePort(src,adj,at,result.dividers);if(p)result.batteries.push(p);
    }
    for(const u of parts.values())if(/^LED\d/i.test(u.id)&&u.pins.length===2){
     const a=u.pins.find(p=>/^A(?:NODE)?$/i.test(p.name)),k=u.pins.find(p=>/^(C|K|CATHODE)$/i.test(p.name));
@@ -114,6 +116,7 @@ const Preflight=(()=>{
      result.checks.push({kind:'led',id:u.id,net:t.to,resistor:t.e.id,text:t.to+' 经 '+t.e.id+'、'+u.id+' 到 '+k.net+'。核对该电源保持供电时的指示灯电流，需实际正向压降。'});break;
     }
    }
+   result.dividerTrials=Tap.scan(env.dividerTrials,result.dividers);
    const supply=PowerPath.scan(parts,ports,c,env,result.notes,result.batteries);
    result.supplyPaths=supply.paths;
    result.checks.unshift(...supply.checks);

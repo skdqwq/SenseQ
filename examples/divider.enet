@@ -1,0 +1,25 @@
+{
+  "title": "采样与分压电流 · 简化教学网表，仅展示测量端和参考引脚",
+  "components": {
+    "BT22": {
+      "props": {"Designator":"BT22","DeviceName":"Battery"},
+      "pinInfoMap": {"1":{"number":"1","name":"+","net":"CELL_IN"},"2":{"number":"2","name":"-","net":"GND"}}
+    },
+    "R31": {
+      "props": {"Designator":"R31","Value":"15K","Tolerance":"1%","DeviceName":"Resistor"},
+      "pinInfoMap": {"1":{"number":"1","net":"CELL_IN"},"2":{"number":"2","net":"MONITOR"}}
+    },
+    "R32": {
+      "props": {"Designator":"R32","Value":"15K","Tolerance":"1%","DeviceName":"Resistor"},
+      "pinInfoMap": {"1":{"number":"1","net":"MONITOR"},"2":{"number":"2","net":"GND"}}
+    },
+    "U55": {
+      "props": {"Designator":"U55","Manufacturer Part":"STM32F103CBT6","DeviceName":"MCU"},
+      "pinInfoMap": {
+        "8":{"number":"8","name":"VSSA","net":"GND"},
+        "9":{"number":"9","name":"VDDA","net":"ANALOG_RAIL"},
+        "11":{"number":"11","name":"PA1","net":"MONITOR"}
+      }
+    }
+  }
+}

@@ -34,6 +34,10 @@
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
     setLog:x=>logs.set(item.id,x||null),
     setFW:x=>files.set(item.id,x||null),
+    compareDraft:(next,raw,name,batteryV)=>{
+     update(next,'已保存试算条件，原工程未改动',true);
+     revisions.install(item,{name,raw,batteryV,simulated:true});window.scrollTo(0,0);
+    },
     redirect:(next,top=true)=>{if($('panel').open)$('panel').close();mode=next||mode;render();if(top)window.scrollTo(0,0)},
     refresh:()=>render(),config:()=>config(),jump:id=>go(id),change:(next,reset=false,manual=false)=>{if(reset)next=edits(next);update(next,'已按当前工况复算',!reset&&!manual)}
  });
@@ -501,7 +505,7 @@
    }
    if(file.size>16777216)throw Error('请选择不超过 16 MiB 的文件');
    const raw=CircuitIO.parse(await file.text(),file.name);
-   if(['SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

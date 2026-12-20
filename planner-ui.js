@@ -1,7 +1,7 @@
 'use strict';
 function PlannerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,read,setLog,setFW,redirect,refresh,config,jump,change}=api;
- const supply=SupplyUI(api);
+ const supply=SupplyUI(api),divider=DividerUI(api);
  const books=new Map(),book=()=>books.get(read().item.id);
  function enter(reset=false){
   const {item}=read();
@@ -204,7 +204,7 @@ function PlannerUI(api){
        '<div class="sq-route">'+h([b.a,...b.via,b.b].join(' → '))+'</div>'+
        (taps?text('需核对掉电状态的引脚　'+h(taps)):'')+
        (q?text('按 '+h(V(v))+'、其余引脚高阻试算　<b>'+h(UA(q.ua))+'</b>，恒压 30 天约 '+h(num(q.mah,2))+' mAh。'):'')+
-       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id)):'')+'</div>');
+       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id),...data.dividers.flatMap((d,i)=>d.id===b.id?[btn('plDivide','分压与采样 · '+d.pin,'linkbtn',i)]:[])):'')+'</div>');
    }
    const names={return:'地脚',cap:'容值',led:'指示灯',supply:'供电'};
    for(const t of data.checks){
@@ -247,7 +247,7 @@ function PlannerUI(api){
     more('排序依据与适用范围',p.notes.map(v=>text(h(v))).join('')+actions(btn('tab','查看未建模器件','linkbtn','coverage'),btn('plPins','查找网表引脚','linkbtn'))));
    const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
-   return '<div class="pl-work">'+label+strip(p)+msg+supply.panel()+(p.queue.length?head(p.queue[0],p):'')+
+   return '<div class="pl-work">'+label+strip(p)+msg+supply.panel()+divider.panel()+(p.queue.length?head(p.queue[0],p):'')+
      beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
@@ -434,6 +434,7 @@ function PlannerUI(api){
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
    if(['plSupply','plApplySupply','plClearSupply'].includes(a))return supply.act(a,k);
+   if(a.startsWith('plDiv'))return divider.act(a,k);
    if(a==='plDesign')return showDialog('投板前复核',beforePanel(true));
    if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
    if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));

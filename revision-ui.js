@@ -7,6 +7,7 @@ function RevisionUI(api){
   if(!pair){sessions.set(item,null);return}
   if(typeof pair.name!=='string'||pair.name.length>300||!pair.raw)throw Error('缺少新版网表或文件名');
   const clean={name:pair.name,raw:pair.raw,batteryV:pair.batteryV??null};
+  if(pair.simulated===true)clean.simulated=true;
   if(pair.map)clean.map=PinMap.validated(pair.map);
   if(pair.drc&&typeof pair.drc.passed==='boolean'&&Array.isArray(pair.drc.issues))clean.drc={passed:pair.drc.passed,issues:pair.drc.issues.map(()=>({}))};
   sessions.set(item,{pair:clean,filter:'all'});
@@ -20,7 +21,7 @@ function RevisionUI(api){
   const {item,env}=read();
   if(!data)return null;
   if(data.env!==env||!data.report){
-   const q=engine.compare(item.raw,data.pair.raw,env,pack,{batteryV:data.pair.batteryV});
+   const q=engine.compare(item.raw,data.pair.raw,env,pack,{batteryV:data.pair.batteryV,simulated:data.pair.simulated});
    data.report=q;data.env=env;
   }
   return data.report;
@@ -32,7 +33,7 @@ function RevisionUI(api){
  function reset(item){sessions.delete(item);ticket++}
  const stateName={raised:'新增或升高',unverified:'无法确认',reduced:'降低',remains:'仍需关注'};
  const classes={raised:'danger',unverified:'ask',reduced:'ok',remains:'risk'};
- const types={battery:'电池常接支路',pad:'接口上拉',voltage:'工作电压',bus:'总线',supply:'供电能力',cap:'电容标注',return:'回流引脚',led:'指示灯'};
+ const types={battery:'电池常接支路',divider:'分压与采样',pad:'接口上拉',voltage:'工作电压',bus:'总线',supply:'供电能力',cap:'电容标注',return:'回流引脚',led:'指示灯'};
  const demo=()=>actions(btn('rvExample','上拉改接电源','','host'),btn('rvExample','调整反馈和上拉电阻','','risk'));
  function empty(){
   const {item,result}=read(),ready=result.analysis.circuit.format==='JLCEDA'&&!result.mux&&!item.intakeId;
@@ -92,13 +93,14 @@ function RevisionUI(api){
     '<div class="rv-lead '+(c.raised?'alert':c.unverified?'caution':'')+'">'+h(lead)+'</div>'+
     '<div class="rv-pair"><div><small>原版 A</small>'+title(item)+'</div><div id="rvDrop"><small>新版 B</small>'+title(pair)+'</div></div>'+
     '<div class="rv-count">'+counts.map(v=>'<span>'+h(v)+'</span>').join('')+'</div>'+
-    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('rvDownload','导出对比单'),btn('rvClear','移除对比','linkbtn'))+
+    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('rvDownload','导出对比单'),
+     d.previous?btn('rvRestore','恢复上一份网表'):btn('rvClear','移除对比','linkbtn'))+
     (q.batteryCount===1?'<div class="rv-volts"><label>电池支路对比电压 (V)<input type="number" id="rvV" step="any" placeholder="自动或按每伏" value="'+h(pair.batteryV??'')+'"></label>'+btn('rvVoltage','按此电压复算')+'</div>':'')+
     text(h(engine.summary(q)))+
     (q.batteryCount?text('对比电压只用于估算电阻支路。'):'')+
     q.notes.map(n=>'<div class="rv-warning">'+h(n)+'</div>').join(''))+
     card('前后复核','<div id="rvRows">'+listing(d)+'</div>'+text('“降低”仅适用于当前条件。无法确认的项目仍要核对。实测记录只属于原版。')+
-    more('本次比较范围与记录',text('覆盖电池电阻网络、开关供电能力、接口上拉、电压约束、总线和部分器件属性。器件内部状态、PCB 走线、软件行为及实际功耗需另行确认。')+
+    more('本次比较范围与记录',text('覆盖电池电阻网络、分压源阻抗、开关供电能力、接口上拉、电压约束、总线和部分器件属性。器件内部状态、PCB 走线、软件行为及实际功耗需另行确认。')+
      text('缺少工作模型的器件数　'+q.coverage.before.length+' → '+q.coverage.after.length)+
      text('导出记录包含两份网表，请自行保管。')+actions(btn('export','保存双版记录')))+
     more('载入其他演示',demo()))+
@@ -106,7 +108,11 @@ function RevisionUI(api){
  }
  function install(item,pair){
   const restore=load();
-  try{set(item,pair);solve(load());refresh('revision')}
+  try{
+   set(item,pair);
+   if(pair.simulated&&restore)load().previous=restore.pair.simulated?restore.previous:restore;
+   solve(load());refresh('revision');
+  }
   catch(e){sessions.set(item,restore);throw e}
  }
  async function open(file){
@@ -127,6 +133,7 @@ function RevisionUI(api){
   }
   const {item}=read(),d=load();
   if(a==='rvClear'){ticket++;set(item,null);refresh('revision');return}
+  if(a==='rvRestore'&&d?.previous){ticket++;sessions.set(item,d.previous);refresh('revision');return}
   if(!d)throw Error('请先导入新版网表');
   if(a==='rvSpot')return locate(d,k);
   if(a==='rvFilter'){

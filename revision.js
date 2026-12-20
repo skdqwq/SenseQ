@@ -2,7 +2,7 @@
 // Compare two netlists under a shared set of electrical assumptions. Never transfer measured data.
 const Revision=(()=>{
  const node=typeof require==='function',R=node?require('./engine.js'):Review,S=node?require('./analysis.js'):Sense,
-    P=node?require('./supply.js'):Supply;
+    P=node?require('./supply.js'):Supply,D=node?require('./divider.js'):Divider;
  const finite=Number.isFinite,fmt=(v,d=3)=>finite(v)?String(+v.toFixed(d)):'—',cmp=(a,b)=>a<b?-1:a>b?1:0;
  const groups=(list,k)=>new Map(list.map(t=>[k(t),t])),union=(a,b)=>[...new Set([...a.keys(),...b.keys()])].sort(cmp);
  const text=x=>String(x??'').trim(),tkey=(u,p)=>u.id+'.'+p.no;
@@ -61,7 +61,7 @@ const Revision=(()=>{
   return {changes,renames,totals,same};
  }
  function conditions(config){
-  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
+  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
   return Object.fromEntries(Object.entries(config).filter(([k])=>!remove.has(k)));
  }
  const active=u=>!!u&&!u.dnp;
@@ -82,6 +82,7 @@ const Revision=(()=>{
    return active(u)&&active(v)&&u.mpn===v.mpn&&u.sku===v.sku&&u.profile===v.profile&&u.attr.封装===v.attr.封装;
   };
   const weak=totals.shared*2<Math.max(a.parts.size,b.parts.size);
+  if(opts.simulated===true)notes.push('新版为内存中的电阻试算副本。只改变阻值，未更新采购料号、封装或原工程。');
   if(weak)notes.push('共同位号不足较大版本的一半。可能重编号或换板，所有改善结论暂停。');
   if(renames.length)notes.push('只有端点集合完全一致且不与已有名称冲突时才合并网名变更。电源工况不随改名迁移。');
   if(Object.keys(config.overrides||{}).length)notes.push('对比使用两份网表原值，未套用页面的临时改值。');
@@ -116,6 +117,7 @@ const Revision=(()=>{
     if(scoped&&env.ground===x.b&&validV(env.rails?.[x.a]))return env.rails[x.a];
     const volts=new Set((config.powerChains||[]).filter(c=>Array.isArray(c.source)?c.source[0]===x.pa&&c.source[1]===x.pb:
       left.preflight.supplyPaths.some(q=>q.parts[3]===c.load&&q.source[0]===x.pa&&q.source[1]===x.pb)).map(c=>c.sourceV).filter(validV));
+    for(const d of config.dividerTrials||[])if(d.source===x.id&&validV(d.sourceV))volts.add(d.sourceV);
     return volts.size===1?[...volts][0]:null;
   }
   each(left.preflight.batteries,right.preflight.batteries,x=>x.id,(id,x,y)=>{
@@ -136,6 +138,47 @@ const Revision=(()=>{
    for(const k of union(a1,b1))if(!a1.has(k)||!b1.has(k)||Math.abs(a1.get(k)-b1.get(k))>1e-7)moved.push(k);
    add('battery',id,change?delta>0?'raised':moved.length?'unverified':'reduced':'remains',from,to,label+shift+(moved.length?'采样节点或比例变动，核对 '+moved.slice(0,6).join('、')+'。':''),
     {sourceV:v,deltaPerV:y.uaPerV-x.uaPerV,deltaUA:v?delta:null,deltaMAh30:v?delta*.72:null,changedTaps:moved});
+  });
+
+  // Equal ratios do not imply equal settling or sensitivity to input leakage.
+  // Rebind the source, sense pin, other loads and references before transferring limits.
+  const divKey=z=>JSON.stringify([z.id,z.pin]);
+  each(left.preflight.dividers,right.preflight.dividers,divKey,(key,x,y)=>{
+   const t=x||y,ref=t.id+' → '+t.pin;
+   const cfg=(config.dividerTrials||[]).find(c=>c.source===t.id&&c.pin===t.pin);
+   const label=(q,z)=>!q?'未检出对应节点':fmt(q.ratio*100,4)+'% · '+R.ohms(q.rth)+
+    (finite(z?.errorMV)?' · '+fmt(z.errorMV)+' mV':'')+(z?.misses.length?' · 超出'+z.misses.join('、'):'');
+   const data={rthBefore:x?.rth??null,rthAfter:y?.rth??null};
+   const stable=x&&y&&x.positive===y.positive&&x.negative===y.negative&&
+    sameNet(x.net,y.net)&&sameNet(x.returnNet,y.returnNet)&&x.reference===y.reference&&x.grounds.length===y.grounds.length&&
+    x.grounds.every(n=>y.grounds.some(m=>sameNet(n,m)))&&x.pins.length===y.pins.length&&x.pins.length<24&&
+    x.pins.every(p=>partSame(p.pin.split('.')[0])&&y.pins.some(z=>p.pin===z.pin&&p.name===z.name&&p.model===z.model));
+   const raw=(why,state='unverified')=>add('divider',ref,state,label(x),label(y),why,data);
+   if(!stable)return raw('分压端点、采样器件、并接引脚或参考发生变化。原条件不能直接沿用。');
+   if(Math.abs(x.ratio-y.ratio)>1e-8)return raw('分压比改变。先重核采样量程与固件换算系数。');
+   if(x.unknownR.length||y.unknownR.length||!x.series||!y.series||x.capacitors.length||y.capacitors.length)
+     return raw('含分支、未识别阻值或外接电容，直流等效阻抗不能证明动态采样满足要求。');
+   const changed=Math.abs(x.rth-y.rth)>x.rth*1e-8;
+   const extra=y.stm?'按 14 MHz 查表，标称源阻抗对应的最短有数据档位为 '+(D.cycles(y.rth)?D.cycles(y.rth)+' 周期。':'未知。'):'';
+   if(!cfg)return raw((changed?'源阻抗变化，采样时间和漏电误差需复核。':'标称比例和源阻抗未变。')+extra+'尚未设置采样条件。',changed?'unverified':'remains');
+   let prev,next;
+   try{prev=D.compute(x,cfg);next=D.compute(y,cfg)}catch{return raw('分压条件无法在两版共同复现。')}
+   if(!prev.reference||!next.reference)return raw('尚未核对采样参考和分压返回端的电位差，不能沿用输入范围。');
+   if(!prev.eligible||!next.eligible)return raw('缺少源阻抗上限或公差，暂不判定采样余量。'+extra);
+   const c=next.limits;
+   const lessStrict=[x,y].some(s=>s.resistors.some(r=>finite(r.tol)&&r.tol>c.tolerancePct));
+   if(lessStrict)return raw('网表标注公差比试算条件宽，先核对两版阻值精度。');
+   const old=prev.original,now=next.original;
+   const added=now.misses.filter(name=>!old.misses.includes(name));
+   const removed=old.misses.filter(name=>!now.misses.includes(name));
+   const state=added.length?'raised':removed.length&&!now.misses.length?'reduced':'remains';
+   const note=(c.stmCycles!=null?'按 14 MHz、'+c.stmCycles+' 周期，':'')+
+    '源阻抗上界 '+R.ohms(old.rthMax)+' → '+R.ohms(now.rthMax)+'，限值 '+R.ohms(c.maxSourceOhm)+'。'+
+    (added.length?'新增超限项为'+added.join('、')+'。':'')+(removed.length?'已消除的超限项为'+removed.join('、')+'。':'')+
+    (finite(c.maxErrorMV)?'新版静态误差余量 '+fmt(c.maxErrorMV-now.errorMV)+' mV。':'')+
+    D.constraints(next)+(x.reference==='common'?'':'按所选假设，采样时参考地等电位。')+'仍需核对实际负载、采样方式与动态误差。';
+   add('divider',ref,state,label(x,old),label(y,now),note,
+      {...data,limits:c,missesBefore:old.misses,missesAfter:now.misses,errorBeforeMV:old.errorMV,errorAfterMV:now.errorMV});
   });
 
   // A vanished pad warning is not positive evidence. Require a new resistor path

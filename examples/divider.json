@@ -1,0 +1,16 @@
+{
+  "dividerTrials": [
+    {
+      "source":"BT22",
+      "pin":"U55.11",
+      "sourceV":4,
+      "highV":4.8,
+      "tolerancePct":1,
+      "leakUA":1,
+      "maxErrorMV":40,
+      "maxInputV":3,
+      "budgetUA":90,
+      "stmCycles":28.5
+    }
+  ]
+}

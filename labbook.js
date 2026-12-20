@@ -104,6 +104,18 @@ const Labbook=(()=>{
       for(const t of q.taps)lines.push('  - '+esc(t.net+'（'+t.pins.join('、')+'）相对 '+b.b)+' 为 '+val(t.volts,'V')+'。');
      }
     }
+    const divider=node?require('./divider.js'):Divider;
+    for(const q of pf.dividers||[]){
+     lines.push('- 分压节点　'+esc(divider.describe(q)),'  - 同网　'+esc(q.pins.map(p=>p.pin+' '+p.name).join('、')));
+     const t=pf.dividerTrials[q.index];if(!t)continue;
+     lines.push('  - '+esc(divider.constraints(t)),'  - '+esc(divider.summary(t)),...t.caution.map(v=>'  - '+esc(v)));
+     if(t.sampling){
+      lines.push('  - ['+esc(divider.ref.label)+']('+divider.ref.url+')，下列档位只用于 14 MHz。');
+      for(const a of t.sampling)lines.push('  - '+a.cycles+' 周期，源阻抗上限 '+a.limit+' Ω，'+
+       (a.values?'候选 '+a.values.join(' / ')+' Ω，约 '+val(a.current)+(a.errorMV==null?'':'，分压误差上界 '+val(a.errorMV,'mV')):a.eligible?'无满足项':'需补条件')+'。');
+     }
+    }
+    if(pf.dividers?.length)lines.push('  - 仅考虑电阻及所填静态漏电误差。采样配置、实际参考地、器件输入限制和动态影响需另行核对。');
     for(const t of pf.supplyPaths||[])if(t.index==null){
      lines.push('- 供电候选（未代入条件）　'+esc(supply.describe(t)),'  - 端点　'+esc(t.points.join(' · ')));
     }

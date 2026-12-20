@@ -5,9 +5,9 @@ const LogFile=(()=>{
  let running=null;
  function stop(){running?.abort()}
  function script(){
-  return "'use strict';\n"+createMeterCSV.toString()+'\n'+createCurrentLog.toString()+'\n'+
+  return "'use strict';\n"+createReadingBounds.toString()+'\n'+createMeterCSV.toString()+'\n'+createCurrentLog.toString()+'\n'+
    '('+(function(){
-    const C=createCurrentLog(createMeterCSV());
+    const C=createCurrentLog(createMeterCSV(),createReadingBounds());
     self.onmessage=async event=>{
      const {file,threshold,keysightSA}=event.data;
      try{

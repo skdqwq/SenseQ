@@ -22,6 +22,10 @@ function run(){
  assert(seal.frozen.practice&&H.checkSeal(raw,seal));
  assert.equal(seal.frozen.top.length,3);assert.equal(seal.frozen.top[0].points[0],'R4.1');
  const entry=testEntry(seal),result=path.join(tmp,'practice-result.json');
+ const decimals=structuredClone(seal);
+ Object.assign(decimals.frozen,{beforeUA:.4,errorUA:.1,targetUA:.3});
+ const edge=F.evaluate(decimals,{...entry,afterUA:.1,afterErrorUA:.2});
+ assert(edge.belowBudget);assert.match(edge.conclusion,/未超过/);
  assert(!F.evaluate(seal,entry).eligible);assert.equal(F.summarize([{seal,entry}]).top3Rate,null);
  assert.equal(F.evaluate(seal,entry).rank,2);assert.equal(F.evaluate(seal,entry).multiChange,1);
  assert.throws(()=>F.evaluate(seal,{...entry,minutes:0}));assert.throws(()=>F.evaluate(seal,{...entry,draft:true}));

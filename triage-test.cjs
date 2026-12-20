@@ -6,6 +6,28 @@ const independent={oneChange:true,sameBoundary:true};
 const rec=(p,values={},n=0)=>P.makeRecord(p,p.queue[n],values);
 let count=0;
 function check(title,work){work();console.log('ok',++count,title)}
+check('十进制读数碰到误差边缘时按原始值判定，电流与电压使用相同比较方法',()=>{
+ const x=require('./reading-bounds.js');
+ assert.equal(P.budgetCheck(.4,.3,.1),'boundary');
+ assert.equal(P.budgetCheck(.1,.3,.2),'within');
+ assert.equal(P.budgetCheck(.40000001,.3,.1),'over');
+ assert.equal(x.budget(3.6,.3,0,3.3),'within');
+ assert.equal(x.budget(3.7,.3,.1,3.3),'boundary');
+ assert.equal(x.direction(.4,.1,.2,.1),0);
+ assert.equal(x.direction(.1,.4,.1,.2),0);
+ assert.equal(x.direction(.4000001,.1,.2,.1),1);
+ assert.equal(x.direction(1e-7,7e-8,1e-8,2e-8),0);
+ for(const base of [1,10,100,1000,1e6]){
+   for(let target=0;target<=60;target++)for(let error=0;error<=12;error++)for(const diff of [-1,0,1]){
+    const observed=target+error+diff;if(observed<0)continue;
+    const expected=observed+error<=target?'within':observed-error>target?'over':'boundary';
+    assert.equal(P.budgetCheck(observed/base,target/base,error/base),expected);
+    assert.equal(x.direction(observed/base,target/base,0,error/base),Math.sign(observed-target)*Number(Math.abs(observed-target)>error)||0);
+   }
+ }
+ const a=W.analyze(W.parse(W.sample(true))),q={...a,kind:'steady',count:0,floor:0,regular:false,edge:false};
+ assert.equal(W.compare({...q,mean:.4},{...q,mean:.1},{...independent,errorUA:.15}).verdict,'same');
+});
 check('所有案例均有 1–3 项建议，序列化不依赖 DOM 或输入顺序',()=>{
  for(const e of d.examples){
   const p=build(e.id);assert(p.queue.length<=3&&p.queue.length);

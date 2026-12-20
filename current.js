@@ -1,7 +1,7 @@
 'use strict';
 // Two-column meter logs. Right-continuous sample-and-hold convention:
 // the measurement at t[i] represents [t[i],t[i+1]). Never assume the last interval.
-function createCurrentLog(meter){
+function createCurrentLog(meter,bounds){
  const finite=Number.isFinite;
  const parse=(text,options)=>meter.parse(text,options).series;
  // Equal-length intervals aligned to the selected origin. The trailing
@@ -146,7 +146,8 @@ function createCurrentLog(meter){
    const sameCutoff=Math.abs(a.threshold-b.threshold)<=1e-8*Math.max(1,Math.abs(a.threshold),Math.abs(b.threshold));
    const split=sameCutoff&&[a.base,b.base,a.excess,b.excess].every(finite)&&a.kind!=='review'&&b.kind!=='review';
    const baseline=split?a.base-b.base:null,activity=split?a.excess-b.excess:null;
-   const verdict=problems.length?'review':delta>bound?'lower':delta< -bound?'higher':'same';
+   const change=bounds.direction(a.mean,b.mean,error);
+   const verdict=problems.length?'review':change>0?'lower':change<0?'higher':'same';
    return {delta,baseline,activity,bound,split,problems,verdict,threshold:sameCutoff?a.threshold:null,
     note:!split?'分段阈值不同或波形不适合拆分，只显示均值差。':Math.abs(activity)>Math.abs(baseline)+bound?'均值变化主要来自高电流段。':Math.abs(baseline)>Math.abs(activity)+bound?'均值变化主要来自低电流段。':'两部分的变化接近，不能单独归因。'};
  }
@@ -176,5 +177,6 @@ function createCurrentLog(meter){
  }
  return {parse,analyze,sample,windowed,compare,pair,fromText,fromStream,portable,maxBytes:meter.maxBytes};
 }
-const CurrentLog=createCurrentLog(typeof require==='function'?require('./meter.js'):MeterCSV);
+const CurrentLog=createCurrentLog(typeof require==='function'?require('./meter.js'):MeterCSV,
+ typeof require==='function'?require('./reading-bounds.js'):ReadingBounds);
 if(typeof module!=='undefined')module.exports=CurrentLog;

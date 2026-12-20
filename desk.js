@@ -217,7 +217,8 @@
      rows(['位号','方向','电阻','压降','电流'],detail)+
      box((single?'如果只消除这条独立路径，同时保持其他负载不变，预计下降约 '+UA(test.ua)+'。':'这个分区有多个供电端，不能单独指定电流变化。')+(test.bias.length?'先核对 '+h(test.bias.join('、'))+'，使用允许的状态切换做对照。':'优先通过已有测试点测量电阻两端压降，以压降除以阻值复算。'))+
      (sim?box('下面是本地模拟读数。导出的记录也会标注为演练。','risk'):'')+
-     fields(field('beforeUA','调整前 (µA)',p.measured),field('afterUA','调整后 (µA)',p.test),field('toleranceUA','变化容差 (µA)',p.error),field('budgetUA','目标 (µA)',p.budget))+
+     fields(field('beforeUA','调整前 (µA)',p.measured),field('afterUA','调整后 (µA)',p.test),field('toleranceUA','单次绝对误差 (µA)',p.error),field('budgetUA','目标 (µA)',p.budget))+
+     text('比较前后两次电流时，误差上限相加。本次变化量容差为 ±'+UA(p.changeError)+'。')+
      actions(btn('checkUA','判断当前假设','primary'),btn('appendUA','记下结果并查下一条'),btn('cleanUA','清空记录'))+
      box('<b>'+labels[p.decision]+'</b>　'+(isnum(p.delta)?'下降 '+UA(p.delta)+'，预期 '+UA(p.expected)+'。':'给出前后读数后，工具会比较实测变化和估算。')+(p.decision==='unchanged'?'若能确认已隔离该支路，暂时降低它的优先级。':'')+(next&&next.key!==test.key?'下一条建议核对 '+h(next.via.join(' → '))+'。':'')+(p.decision==='consistent'?'还需恢复原状态复测，排除同时变化的其他负载。':''),p.decision==='consistent'?'ok':'ask')+
      (p.history.length?rows(['支路','电流差','判定'],p.history.map(t=>[h(t.branch),UA(t.delta),labels[t.decision]])):''));
@@ -468,7 +469,7 @@
  }
  function guide(){
    showDialog('怎样用自己的板子验证',stack([
-    ['从单板开始','在嘉立创 EDA 专业版导出 JLCEDA 格式的原理图网表 .enet，再点“导入网表”。可直接拖入文件。不会修改原工程。'],
+    ['从单板开始','在嘉立创 EDA 专业版导出 JLCEDA 格式的原理图网表 .enet，再点“导入网表”。可直接拖入文件。也可拖入 SenseQ 交样页生成的原始 ZIP，同时加载网表和工况。不会修改原工程。'],
     ['只补充真实工况','先看自动识别到的引脚和路径。填入独立电源的常态与休眠电压、测量电源、GPIO 偏置。电源高阻时不能当成 0 V。'],
     ['用读数筛掉错误猜测','保持供电和测量时段一致，单独改变允许的一个条件并复测。先看电压，再比较电流差额。所有数字都可以留空。'],
     ['导出并恢复本次排障','导出记录带有工况、原始网表和读数。下次用“导入网表”打开 JSON 即可重新计算。未导出的修改只留在当前页。分享前请删除敏感信息。']
@@ -486,12 +487,23 @@
    if(!file)return;
    if(/\.(csv|tsv)$/i.test(file.name)){await loadWave(file);return}
    if(/\.eprj[23]$/i.test(file.name)){guide();return}
+   if(/\.zip$/i.test(file.name)){
+    if(file.size>Intake.maxZip)throw Error('交样 ZIP 超出 19 MiB');
+    const take=Intake.open(new Uint8Array(await file.arrayBuffer()));
+    const base=Sense.run(take.raw,take.env,pack);
+    const book=Labbook.read();
+    Triage.run(base,take.env,book);
+    imported={id:'input',name:take.id+'.zip',intakeId:take.id,raw:take.raw,env:take.env,drc:null,book,
+      caption:(take.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对'};
+    go('input',true);
+    toast(take.flags.length?'已载入。请复核名称是否包含私密信息或答案。':'已载入精简网表、读数和电源工况。');return;
+   }
    if(file.size>16777216)throw Error('请选择不超过 16 MiB 的文件');
    const raw=CircuitIO.parse(await file.text(),file.name);
    if(['SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
-    const source=ref||{id:'input',raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};
+    const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};
     if(!ref&&(!v.raw||v.id!=='input'||raw.settings.mux))throw Error('缺少可恢复的原网表');
     if(!ref&&v.initial&&typeof v.initial==='object'&&!v.initial.mux)source.env=v.initial;
     const checked=Sense.run(source.raw,raw.settings,pack);Sense.run(source.raw,source.env,pack);
@@ -534,7 +546,7 @@
     if(act==='appendUA'){
       if(next.measuredUA==null||next.repeatUA==null)throw Error('先输入两次读数。');
       const now=Sense.run(item.raw,next,pack).power.passive;
-      (next.experiments??=[]).push({branch:next.branchTest,before:next.measuredUA,after:next.repeatUA,error:now.error,source:sim?'simulation':'entered'});
+      (next.experiments??=[]).push({branch:next.branchTest,before:next.measuredUA,after:next.repeatUA,error:now.changeError,source:sim?'simulation':'entered'});
       next.branchTest=now.next||next.branchTest;delete next.repeatUA;
     }
    }
@@ -582,7 +594,7 @@
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
     const session={schema:2,log:CurrentLog.portable(log),book:workspace.snapshot(),map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
-    const data={...Sense.summary(result),firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
+    const data={...Sense.summary(result),intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
     download('SenseQ-'+item.id+'-record.json',tsv(data));return
    }

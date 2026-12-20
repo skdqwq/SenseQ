@@ -15,6 +15,7 @@ function topology(r){
 function planFrom(input,id,stamp){
  if(!idOK(id))throw Error('匿名编号请用字母开头的 2 至 24 位字母、数字、横线或下划线');
  const d=parse(input),s=d.session||{},e=d.settings,pack=D.data();
+ if(d.intakeId!=null&&d.intakeId!==id)throw Error('匿名编号与原交样包不符');
  if(d.version!=='SenseQ 2.1'||s.schema!==2||!s.raw||s.id!=='input'||!e||e.mux||!d.triage)throw Error('请提供用 CLI 读取网表后生成的 SenseQ 2.1 首轮 JSON');
  if(d.records&&Object.keys(d.records).length||s.book?.records?.length||s.book?.after||e.experiments?.length||e.repeatUA!=null||d.triage?.history?.length||d.triage?.comparison)throw Error('首轮不能包含干预、复测或之前的试验，请使用揭晓前的原始输入');
  const book=B.read(s.book||{}),log=B.log(s.log),fw=B.firmware(d.firmware);
@@ -24,11 +25,11 @@ function planFrom(input,id,stamp){
  if(!q.queue.length||q.settled||q.budgetState!=='over')throw Error('当前数据无法确认超标，请先核实误差和完整的测量窗口');
  const board=topology(r);
  const bundled=pack.examples.filter(t=>!!t.raw).some(t=>topology(S.run(t.raw,t.env,pack))===board);
- const practice=!!(bundled||q.simulation||log?.synthetic||fw?.synthetic||d.publicSource||d.recordType==='simulation');
+ const practice=!!(id.toUpperCase()==='PRACTICE'||bundled||q.simulation||log?.synthetic||fw?.synthetic||d.publicSource||d.recordType==='simulation');
  const meter=e.meterNet||'整板，位置须另记';
  const top=q.queue.map((t,i)=>({rank:i+1,title:t.title,kind:t.kind,points:t.points,why:t.why,test:t.test,expected:t.expected,
    actionable:['branch','pad','trace','mode','control','limit'].includes(t.kind)||t.kind==='wave'&&!!t.matches?.length}));
- const build=hash(['analysis.js','engine.js','current.js','meter.js','probe.js','pathfinder.js','power.js','power-modes.js','timing.js','triage.js','field.cjs','field.js'].map(f=>local(f).replace(/\r\n/g,'\n')).join('\n'));
+ const build=hash(['analysis.js','engine.js','reading-bounds.js','current.js','meter.js','probe.js','pathfinder.js','power.js','power-modes.js','timing.js','triage.js','field.cjs','field.js'].map(f=>local(f).replace(/\r\n/g,'\n')).join('\n'));
  const frozen={format:F.format,version:d.version,id,at:stamp,build,board,practice,
   inputSHA256:hash(input),inputKey:hash(canonical([board,q.scope,meter,q.measured,q.budget])),scope:q.scope,meter,
   beforeUA:q.measured,targetUA:q.budget,errorUA:e.errorUA,top};
@@ -43,7 +44,7 @@ function checkSeal(input,seal){
 }
 function html(seal){
  const safe=JSON.stringify(seal).replace(/[<>&\u2028\u2029]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
- return local('field.html').replace('/* FROZEN */',()=>safe).replace('/* LOGIC */',()=>local('field.js'));
+ return local('field.html').replace('/* FROZEN */',()=>safe).replace('/* LOGIC */',()=>local('reading-bounds.js')+'\n;\n'+local('field.js'));
 }
 function writeKit(input,id,dest){
  if(!dest||fs.existsSync(dest))throw Error('请使用全新的存档目录，已有内容不会覆盖');

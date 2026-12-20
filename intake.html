@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<title>SenseQ · 实板盲测交样</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#0c3034;--dim:#50696b;--seal:#006955;--line:#c6d9d5;--soft:#e6f5ed;--warn:#865008;--paper:#f2f6f4;font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:15px;color:var(--ink);background:var(--paper);line-height:1.55}
+body{margin:0}strong,b{font-weight:650}button,input,select{font:inherit;color:inherit;min-width:0}button,select{cursor:pointer}
+button{border:1px solid transparent;border-radius:8px;background:var(--seal);color:white;font-weight:650;padding:9px 16px;min-height:42px}
+button:hover:not(:disabled){filter:brightness(1.09)}button.alt{background:white;color:var(--seal);border-color:#b5d2ca}
+button:disabled{opacity:.57;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #16a683;outline-offset:2px}
+input:not([type=checkbox]),select{display:block;background:white;border:1px solid #b6cfca;border-radius:7px;padding:9px;line-height:1.4;height:43px;width:100%;font-size:15px}
+input:disabled,select:disabled{background:#eff3f1;color:var(--dim)}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,35px);letter-spacing:-.04em;line-height:1.24;margin-bottom:8px}
+h2{font-size:18px;display:flex;gap:10px;align-items:center}h2 span{font:600 13px/1.4 Consolas,monospace;letter-spacing:.05em;color:var(--seal);border:1px solid #c6e9d9;background:#ebf8f2;border-radius:6px;padding:4px 7px}
+p,.small{font-size:14px;color:var(--dim)}.wrap{max-width:1184px;margin:auto;padding-inline:26px}
+header{background:#0b3034;color:white}.nav,.brand,.actions,.facts,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nav{min-height:65px;justify-content:space-between;padding-block:10px}.brand{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.brand em{font-size:13px;color:#a5d6cd;border-left:1px solid #557576;font-style:normal;font-weight:400;padding-left:14px;letter-spacing:0}
+.offline{color:#bdeddf;font-size:13px}.offline:before{content:"";display:inline-block;width:8px;height:8px;background:#7deac6;border-radius:50%;margin-right:9px}
+main{padding-block:31px 40px}.heading{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:23px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:22px;align-items:start}
+.flow,aside{display:grid;gap:16px;min-width:0}aside{position:sticky;top:16px}
+section,article{background:white;padding:21px 23px;border:1px solid #d9e5e2;border-radius:15px;min-width:0}
+section>p{margin-top:8px}.actions{margin-top:14px}.tools{margin-top:12px;gap:9px}
+#drop{border:1px dashed #84b6aa;border-radius:10px;padding:16px;margin-top:15px;background:#f6faf8;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+#drop b{display:block;font-size:16px}#drop.active{border:2px solid var(--seal);background:var(--soft)}
+#drop .file-info{flex:1 1 210px;min-width:0}#sample{padding-inline:10px}
+label{font-size:14px;display:block;color:#385755;font-weight:600;min-width:0}
+label>span:first-child{display:block;margin:0 0 6px}
+.fields,.powers{display:grid;gap:13px;margin-top:15px}
+.fields{grid-template-columns:repeat(3,minmax(0,1fr))}.measure{display:grid;grid-template-columns:minmax(0,1fr) 69px;gap:4px}
+label input,label select{font-weight:400}.two{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.powers{grid-template-columns:minmax(125px,1.3fr) 1fr 1fr 42px;align-items:end;padding-top:11px;border-top:1px solid #e1ebe9}
+#powerRows .powers:first-child{border:0;padding-top:0}.remove{padding:3px;width:42px;font-size:21px}.meter{display:flex;height:43px;align-items:center;justify-content:center;background:#e5f4ec;border-radius:8px;font-size:12px;color:#086451}
+.powers select{max-width:100%}.powerTip{border-left:3px solid #e2b66d;padding-left:12px;color:#775220;margin-top:13px}
+.card{background:#103e40;color:#effdfa;border:none}.card h2{font-size:15px;color:#b2e0d4}
+.card p{color:#cde6de}.delta{font:650 36px/1.25 "Segoe UI",sans-serif;color:#a6f6d3;overflow-wrap:anywhere;margin:12px 0 6px}
+#summary{font-size:14px;overflow-wrap:anywhere}.facts{margin-top:14px;gap:10px}.facts span{border:1px solid #43726d;color:#dcece8;padding:4px 8px;border-radius:6px;font-size:13px}
+article p{margin-top:10px}article .main{width:100%;margin-top:12px}.check{display:flex;gap:9px;align-items:flex-start;line-height:1.6;margin-top:16px;font-weight:400}
+input[type=checkbox]{flex:0 0 auto;width:17px;height:17px;margin:3px 0 0;accent-color:var(--seal)}
+.note{background:#fff5dd;color:#724600;font-size:14px;padding:11px 13px;border-radius:7px;margin-top:10px;overflow-wrap:anywhere}
+.bad{background:#fff0eb;color:#9e3528}.good{background:var(--soft);color:#075b4b}#mode{display:inline-block;color:#ecfff8;background:#305c5e;border-radius:6px;font-size:13px;padding:4px 9px;margin-left:auto}
+#mode.mock{background:#ffdc9f;color:#633d03}.status{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#preview{margin-top:17px}pre{border:1px solid var(--line);font:13px/1.55 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;padding:12px;margin-bottom:0;max-height:380px;border-radius:7px;background:#f4f8f6;tab-size:2}
+details{border-top:1px solid #d9e6e2;padding:12px 0 0;margin-top:14px}summary{cursor:pointer;font-weight:650;color:var(--seal);font-size:14px}
+ol{padding-left:21px;color:var(--dim);font-size:14px;margin:8px 0 0}li{margin-block:5px}
+#reset{background:transparent}#reset:hover{background:white}#file{width:1px;position:absolute;clip-path:inset(50%)}[hidden]{display:none!important}a{color:var(--seal)}
+@media(max-width:960px){.wrap{padding-inline:18px}.grid{gap:14px;grid-template-columns:minmax(0,1.65fr) minmax(266px,1fr)}section,article{padding:17px}.fields{gap:9px}.measure{gap:3px;grid-template-columns:minmax(0,1fr) 64px}.measure select{padding-inline:4px}}
+@media(max-width:830px){.grid{grid-template-columns:minmax(0,1fr)}aside{position:static}.heading{align-items:flex-start}.heading button{flex:0 0 auto}main{padding-block:22px}.nav{gap:6px}.brand em{font-size:13px}.fields{gap:13px}}
+@media(max-width:550px){.wrap{padding-inline:12px}section,article{padding:16px 14px}.heading{flex-wrap:wrap;gap:10px;margin-bottom:14px}.fields{grid-template-columns:1fr}.two{grid-template-columns:1fr 1fr}.measure{grid-template-columns:minmax(0,1fr) 84px}.powers{grid-template-columns:1fr 1fr;gap:8px}.powers label:first-child{grid-column:1;grid-row:1}.powers>span,.powers>button{grid-column:2;grid-row:1}.powers>button{justify-self:end}.powers .meter{width:54px;justify-self:end}.powers label:nth-child(2),.powers label:nth-child(3){grid-row:2}#drop{padding:12px}.offline{font-size:12px}.nav{padding-block:12px}.brand{font-size:20px}.tools button,.actions button{padding-inline:11px}.flow,aside{gap:13px}h2{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<div class="brand"><svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#9ff3d4"/><path d="M5 17h5l3-8 5 14 3-8 2 2h4" fill="none" stroke="#0e413c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>SenseQ <em>实板盲测 · 提供方</em></div>
+<div class="offline">本机处理，文件不会自动上传</div></div></header>
+<main class="wrap">
+<div class="heading"><div><h1>准备故障板的首轮资料</h1><p>只提供修复前的网表和读数。根因、维修记录和修复后电流留到首轮建议锁定后再揭晓。</p></div>
+<button type="button" class="alt" id="reset">清空页面</button></div>
+<div class="grid">
+<div class="flow">
+<section>
+<h2><span>01</span>选择原理图网表</h2>
+<p>从嘉立创 EDA 专业版导出 JLCEDA 格式的原理图网表。每份资料只放一块板。</p>
+<div id="drop">
+<div class="file-info"><b id="boardTitle">拖入 .enet 文件</b><p id="boardInfo">保留原文件，另生成精简副本。</p></div>
+<input id="file" type="file" accept=".enet,.json" tabindex="-1" aria-label="原理图网表">
+<button id="choose">选择网表</button>
+</div>
+<div id="fileError" class="note bad" role="alert" hidden></div>
+<div class="tools"><button id="sample" class="alt">试填演练样例</button><span class="small">不计入实板盲测</span></div>
+</section>
+<section>
+<h2><span>02</span>填写同一工况的整板读数</h2>
+<p>抄录实际休眠阶段的平均值及单次绝对误差，单位可以分别选择。芯片手册的典型电流不能当作整板读数。</p>
+<div class="fields" id="readings"></div>
+</section>
+<section>
+<h2><span>03</span>指定测量位置与电源状态</h2>
+<div class="fields two">
+<label><span>匿名编号</span><input autocomplete="off" id="caseId" maxlength="24" placeholder="如 B01"></label>
+<label><span>参考地</span><select id="ground" aria-label="参考地"></select></label>
+</div>
+<p class="powerTip">第一行选电流表串接的供电。电压均相对参考地。休眠电位不确定或为高阻时填 Z，确认拉到地才填 0。工作电压可留空。</p>
+<div id="powerRows"></div>
+<div class="actions"><button class="alt" id="add">＋ 添加其他电源</button></div>
+<p>只填写有依据的电源状态。未列出的电源和 GPIO 需向工程师说明，不会从网名猜测电压。</p>
+</section>
+</div>
+<aside>
+<article class="card" aria-live="polite">
+<div class="status"><h2>基准读数与目标之差</h2><span id="mode">未加载</span></div>
+<div class="delta" id="delta">— µA</div><p id="summary">三项读数填齐后显示误差范围。</p>
+<div id="facts" class="facts" hidden></div>
+</article>
+<article>
+<h2><span>04</span>核对后导出</h2>
+<p>压缩包只含精简网表和工况 JSON。原文件名、工程 ID、描述和单独的备注字段会被去掉。</p>
+<p>网络名、位号、型号、数值和连接仍会保留。请检查它们是否含有答案或不适合分享的信息。</p>
+<div id="flags" class="note" hidden></div>
+<button class="main alt" id="review">预览将要导出的内容</button>
+<div class="note bad" id="alert" role="alert" hidden></div>
+<div id="preview" hidden>
+<div class="small" id="fileList"></div>
+<details open><summary>工况与标准单位</summary><pre id="envText" tabindex="0"></pre></details>
+<details id="netPreview"><summary>查看完整精简网表</summary><pre id="netText" tabindex="0"></pre></details>
+<label class="check"><input id="confirm" type="checkbox"><span>我已核对输出内容，有权分享这两份文件，且没有透露真实根因和修复结果。</span></label>
+<button class="main" id="export" disabled>下载 ZIP</button>
+</div>
+<div id="result" class="note good" role="status" hidden></div>
+<details><summary>接下来怎样做</summary>
+<ol><li>把核对过的 ZIP 交给分析者。原始波形、测量条件和已知答案由提供方另行保管。</li><li>分析者需要首次电流 CSV 或固件时，单独复核文件名、内容与授权。不要附修复版。</li><li>请分析者先交回 first.json。你独立保存后，再揭晓答案并核对测点、复测、用时和误报。</li></ol>
+</details>
+</article>
+</aside>
+</div>
+</main>
+<script>
+const EXAMPLE=/* EXAMPLE */;
+/* SCRIPTS */
+</script>
+</body>
+</html>

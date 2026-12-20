@@ -180,7 +180,7 @@ function PlannerUI(api){
     '<div><b>电流 CSV</b><small>'+h(log?(log.synthetic?'合成演练':'已读入')+' · '+log.title:'比较前后波形')+'</small>'+btn(log?'tab':'waveLoad',log?'检查波形':'导入波形','linkbtn','wave')+'</div>'+
     '<div><b>固件片段</b><small>'+h(fw?(fw.synthetic?'演练 · ':'')+fw.name+' · '+fw.hits.length+' 条线索':'C、C++、Arduino')+'</small>'+btn('fwLoad',fw?'更换源码':'选择源码','linkbtn')+'</div></div>'+
     more('排序依据与适用范围',p.notes.map(v=>text(h(v))).join('')+actions(btn('tab','查看未建模器件','linkbtn','coverage'),btn('plPins','查找网表引脚','linkbtn'))));
-   const label=p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
+   const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
    return '<div class="pl-work">'+label+strip(p)+msg+(p.queue.length?head(p.queue[0],p):'')+
     '<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+

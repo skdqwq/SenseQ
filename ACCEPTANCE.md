@@ -15,6 +15,7 @@
 | 公开仪表记录 | 大文件流式导入，单位确认，电量积分与等长时窗定位 | [七份真实采样与独立复算](METER_DATA.md)，`node verify-meters.cjs --saved` | 已复核 23,275,976 个点，七份都保留短脉冲告警，14585A 的秒、安培单位由使用者确认 |
 | 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |
 | 选配模型 | 同一版本同一输入，记录真实厂商、版本、命令、预期、原始输出和重新评分 | `node note-model.cjs --verify`，[样例、命令与证据](MODEL_TEST.md) | 四个本地模型中两家通过三题，另外两个版本有失败记录。十家云端接口模拟不参与计数 |
+| 交样与接收 | 从 `.enet` 精简字段，填写分开计量的读数，预览后导出，拖入 ZIP 或命令行直接锁定 | `node intake-test.cjs`、`node intake-ui-test.cjs`、[交样方法](BLIND_TEST.md) | 8 份网表的电气结果和排查顺序一致，6 种视窗测试通过。网络名和器件属性仍需人工核对 |
 | 实板盲测 | 至少 3 个已知故障，在揭晓根因前固定输入和前三项 | [本地记录器](BLIND_TEST.md)、`node field-test.cjs` | 首轮冻结、测量记录、结果复核和排除重复案例已验证。实际样机 0 / 3 |
 | 演示与提交 | 输入、操作、结果、异常处理、复现和限制均可见，README 和视频简介均含统一话题 | [逐步复现](docs/DEMO.md)、[视频检查记录](validation/video-2.1.json)、[中文字幕](docs/demo-2.1.srt) | 本地视频 163.52 秒、1080p，完整解码 4088 帧，核验 23 段配音和字幕。尚未发布视频或提交最终作品 |
 
@@ -26,6 +27,9 @@
 node senseq.cjs --demo out/test-desk.html
 node desk-test.cjs out/test-desk.html
 node planner-test.cjs out/test-desk.html
+node intake-ui-test.cjs
+node field-ui-test.cjs
+node meter-ui-test.cjs out/test-desk.html
 ```
 
-第一个脚本复核 12 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。
+第一个脚本复核 12 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。其余三个脚本分别验证交样 ZIP 在浏览器与命令行的往返、盲测记录页和公开仪表波形页。要测试七个完整原始文件，请按 [METER_DATA.md](METER_DATA.md) 增加仪表目录参数。

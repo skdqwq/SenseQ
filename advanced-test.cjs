@@ -72,6 +72,11 @@ run('只按同一个测量电源合计，分路径复测后更新顺序',()=>{
  assert.equal(s({measuredUA:320,repeatUA:95.5}).decision,'consistent');
  assert.equal(s({measuredUA:320,repeatUA:160}).decision,'different');
  assert.equal(s({measuredUA:320,repeatUA:319,errorUA:250}).decision,'uncertain');
+ assert.equal(s({measuredUA:320,repeatUA:316,errorUA:2}).decision,'unchanged');
+ assert.equal(s({measuredUA:320,repeatUA:315.99,errorUA:2}).decision,'different');
+ assert.equal(s({measuredUA:.4,repeatUA:.1,errorUA:.15}).decision,'unchanged');
+ assert.equal(s({experiments:[{branch:z.branches[0].key,before:320,after:317,error:2}]}).history[0].decision,'different');
+ assert.equal(s({experiments:[{branch:z.branches[0].key,before:320,after:317}]}).history[0].decision,'unchanged');
  assert.equal(s({experiments:[{branch:z.branches[0].key,before:320,after:319}]}).next,z.branches[1].key);
  assert.throws(()=>s({measuredUA:-1}));assert.throws(()=>s({bias:[{net:'no',ohms:10}]}));
 });

@@ -15,12 +15,8 @@ const Triage=(()=>{
   for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n}
   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
  }
- function budgetCheck(observed,budget,error){
-   if(![observed,budget,error].every(finite)||error<0)return 'missing';
-   if(observed+error<=budget)return 'within';
-   if(observed-error>budget)return 'over';
-   return 'boundary';
- }
+ const bounds=node?require('./reading-bounds.js'):ReadingBounds;
+ const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
    for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA'])delete e[k];
@@ -192,7 +188,7 @@ const Triage=(()=>{
       if(!finite(u0))return out('uncertain','先量实际 I/O 供电脚，不能把关断或高阻直接按 0 V 处理。');
       const pins=t.channels.map(q=>{
         const value=readings[q.key],diff=finite(value)?value-u0:null,limit=q.extra;
-        const state=!finite(diff)?'missing':!finite(limit)?'spec':diff-2*ve>limit?'over':diff+2*ve<=limit?'within':'boundary';
+        const state=!finite(diff)?'missing':!finite(limit)?'spec':bounds.budget(value,limit,2*ve,u0);
         return {pin:q.key,signal:q.net,diff,limit,state};
       });
       const urgent=pins.filter(q=>q.state==='over');
@@ -218,20 +214,22 @@ const Triage=(()=>{
       if(u0<=ve)return out('lower','该工况下未分辨出 '+t.rail+' 残压，先查其他持续供电来源。');
       if(!finite(u1))return out('voltage','已记录残压。确认允许后，只释放 '+t.sourcePin+' 并记录复测电压和电流。');
       if(!sameBoundary||!oneChange)return out('mixed','未确认同一测量条件且仅改变一个因素。保留读数，不调整顺序。');
-      if(du< -2*ve)return out('opposite','残压反而升高，先核实引脚状态和外部供电。');
-      if(du<=2*ve)return out('lower','残压变化未超过两次电压误差之和，暂不支持该发送端维持对端供电。');
+      const trend=bounds.direction(u0,u1,ve);
+      if(trend<0)return out('opposite','残压反而升高，先核实引脚状态和外部供电。');
+      if(trend===0)return out('lower','残压变化未超过两次电压误差之和，暂不支持该发送端维持对端供电。');
     }
     if(!finite(delta))return out('uncertain',prefix+'还需操作前后两次整板电流读数。');
     if(!sameBoundary||!oneChange)return out('mixed',prefix+'未确认同一测量条件且仅改变一个因素。保留记录，不能单独归因。',{detail});
-    if(delta< -guard)return out('opposite',prefix+'整板电流增加 '+UA(-delta)+'，先复核操作是否激活了其他负载。',{detail});
-    if(delta<=guard){
+    const direction=bounds.direction(i0,i1,de);
+    if(direction<0)return out('opposite',prefix+'整板电流增加 '+UA(-delta)+'，先复核操作是否激活了其他负载。',{detail});
+    if(direction===0){
       if(t.action==='branch'&&(!t.qualified||t.estimateUA<=guard))return out('uncertain',prefix+'当前测量边界或精度不足以区分这一路的变化。',{detail});
       return out('lower',prefix+'电流差没有超过两次读数误差之和 '+UA(guard)+'，降低这条假设的优先级。',{detail});
     }
     if(t.action==='branch'){
       if(!t.qualified)return out('mixed',prefix+'实测下降 '+UA(delta)+'，尚未确认支路边界或独立性，不能与支路电流直接对比。',{detail});
       const m=t.probe.model;
-      if(delta+guard<m.minUA||delta-guard>m.maxUA||['low','high'].includes(detail?.outcome))
+      if(bounds.sign(i0,-i1,guard,-m.minUA)<0||bounds.sign(i0,-i1,-guard,-m.maxUA)>0||['low','high'].includes(detail?.outcome))
         return out('warning',prefix+'实测下降 '+UA(delta)+'，与电阻网络估算未完全吻合。请核对实际负载、仪表影响和偏置。',{detail});
     }
     return out('support',prefix+'实测下降 '+UA(delta)+'，本次对照支持该因素参与耗电。恢复原状态复测，确认结果能否重复。',{detail});
@@ -254,7 +252,7 @@ const Triage=(()=>{
       latest.set(rec.key,entry);entry.active=true;
     }
     const done=[],pending=[],stats={};
-    const simulation=lab||opt.sim===true;
+    const simulation=lab||opt.sim===true||env.intakePractice===true;
     const wave=opt.log?.report;
     const bound=!!wave&&opt.waveBound===true&&(lab===!!opt.log.synthetic)&&wave.kind!=='review'&&wave.points>=10&&!wave.edge;
     const meter=p.meter,measured=bound?wave.mean:lab?null:opt.sim?null:p.measured;
@@ -304,6 +302,7 @@ const Triage=(()=>{
         ['support','opposite','lower','warning'].includes(t.assessment.state)&&!t.assessment.pins).at(-1);
     const residual=last&&finite(budget)?Math.max(0,last.record.i1-budget):null;
     const notes=['按已知额定限制、采样质量、周期活动和可复核测点排序。顺序不代表概率。','各次对照独立记录，不累加节省量。支路估算不从实测中直接扣除。'];
+    if(env.intakePractice===true)notes.unshift('这是交样演练。基准电流和工况只用于演示，不计入实板统计。');
     if(!env.meterNet)notes.push('未明确测量电源。自动识别的供电端只能用于试算支路。');
     if(wave&&!bound)notes.push('波形仅作为线索，均值未代入整板读数。');
     if(!finite(measured)||!finite(budget))notes.push('补齐目标与实测电流才能计算超标量。');

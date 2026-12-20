@@ -3,6 +3,7 @@
 // Bounds below apply only to a series path with fixed end voltages. Other
 // inputs are open, and modelled GPIO resistances are stated assumptions.
 const Probe=(()=>{
+ const bounds=typeof require==='function'?require('./reading-bounds.js'):ReadingBounds;
  const positive=x=>Number.isFinite(x)&&x>0;
  const par=(a,b)=>a/(1+a/b);
  const cache=new WeakMap();
@@ -45,7 +46,7 @@ const Probe=(()=>{
    const ua=1e6*dropV/probe.value;
    const limit=probe.model;
    if(!limit)return {outcome:'unknown',ua};
-   const outcome=dropV+errorV<limit.minV?'low':dropV-errorV>limit.maxV?'high':
+   const outcome=bounds.sign(dropV,errorV,-limit.minV)<0?'low':bounds.sign(dropV,-errorV,-limit.maxV)>0?'high':
     limit.minV<=2*errorV?'insensitive':'match';
    return {outcome,ua};
  }

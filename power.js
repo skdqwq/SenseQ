@@ -1,6 +1,7 @@
 'use strict';
 // Passive current paths and unpowered IO checks. No numerical voltage is deduced from a label.
 const PowerScope=(()=>{
+ const bounds=typeof require==='function'?require('./reading-bounds.js'):ReadingBounds;
  const N=typeof require==='function'?require('./network.js'):Network;
  const M=typeof require==='function'?require('./margin.js'):Margin;
  const engine=typeof require==='function'?require('./engine.js'):Review;
@@ -230,24 +231,30 @@ const PowerScope=(()=>{
    const predictedFor=sub.find(t=>t.key===env.branchTest)||(!env.branchTest?sub[0]:null);
    const delta=measured!=null&&test!=null?measured-test:null;
    const expected=predictedFor?.exclusive?predictedFor.ua:null;
-   const comparable=finite(delta)&&finite(expected)&&expected>error;
-   const decision=!finite(delta)?'pending':!comparable?'uncertain':Math.abs(delta-expected)<=error?'consistent':Math.abs(delta)<=error?'unchanged':'different';
+   const changeError=2*error;
+   function verdict(a,b,expected,tol){
+    if(!finite(expected)||expected<=tol)return 'uncertain';
+    if(bounds.direction(a,b,tol,0)===0)return 'unchanged';
+    return bounds.sign(a,-b,-expected,-tol)<=0&&bounds.sign(a,-b,-expected,tol)>=0?'consistent':'different';
+   }
+   const decision=!finite(delta)?'pending':verdict(measured,test,expected,changeError);
    if(env.branchTest&&!predictedFor)notes.push('此前选择的支路已改变，未将记录套到新的候选。');
    if(sub.some(t=>t.affected.length))notes.push('存在未建模的器件端口，按高阻近似的电流可能被外部负载改变。');
-   if(ua!=null&&measured!=null&&ua>measured+error)notes.push('被动支路估算大于实测，应先检查测量边界、阻值、贴装和电源状态。');
+   if(ua!=null&&measured!=null&&bounds.sign(ua,-measured,-error)>0)notes.push('被动支路估算大于实测，应先检查测量边界、阻值、贴装和电源状态。');
    const memory=env.experiments??[];
    if(!Array.isArray(memory)||memory.length>500)throw Error('experiments 应为不超过 500 组的复测记录');
    const history=memory.map(t=>{
      const b=sub.find(q=>q.key===t.branch);
-     const d=numeric(t.before,'复测前')-numeric(t.after,'复测后'),tol=t.error==null?error:numeric(t.error,'复测容差');
+     // Legacy experiments stored an explicit tolerance for the whole change.
+     const d=numeric(t.before,'复测前')-numeric(t.after,'复测后'),tol=t.error==null?changeError:numeric(t.error,'复测容差');
      if(t.before<0||t.after<0||tol<0)throw Error('测量值和容差不能为负');
-     const decision=!b||!b.exclusive||b.ua<=tol?'uncertain':Math.abs(d-b.ua)<=tol?'consistent':Math.abs(d)<=tol?'unchanged':'different';
+     const decision=verdict(t.before,t.after,b?.exclusive?b.ua:null,tol);
      return {...t,delta:d,decision};
    });
    const done=new Set(history.filter(x=>['consistent','unchanged'].includes(x.decision)).map(x=>x.branch));
    if(predictedFor&&['consistent','unchanged'].includes(decision))done.add(predictedFor.key);
-   const next=sub.find(t=>t.exclusive&&!done.has(t.key)&&t.ua>error);
-   return {branches,byRail:Object.fromEntries(loads),meter:selected,mode:explicitMode(),ua,measured,budget,error,test,delta,expected,decision,history,
+   const next=sub.find(t=>t.exclusive&&!done.has(t.key)&&t.ua>changeError);
+   return {branches,byRail:Object.fromEntries(loads),meter:selected,mode:explicitMode(),ua,measured,budget,error,changeError,test,delta,expected,decision,history,
     predictedFor:predictedFor?.key??null,next:next?.key??null,
     balance:ua!=null&&measured!=null?measured-ua:null,overshoot:budget!=null&&measured!=null?measured-budget:null,
     unknownNodes:result.unknown.slice(0,80),ignored:c.unknown.map(t=>t.id),includedBias:(env.bias||[]).length};

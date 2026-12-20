@@ -38,7 +38,7 @@ const Labbook=(()=>{
    // Markdown is intended for human review, includes no raw schematic or C code.
    const esc=v=>String(v??'').replace(/[\r\n\t]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/([\\\x60*_[\]#|!~])/g,'\\$1');
    const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
-   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.lab?'合成演练，不能计作样机数据':'本地记录，读数来源未独立核验'),''];
+   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':'本地记录，读数来源未独立核验'),''];
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
    lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
      '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | ±'+val(plan.errorUA)+' |','');

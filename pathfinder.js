@@ -3,6 +3,7 @@
 // All search keys describe terminal *roles*. Board names, net names, reference
 // designators and a specific IC's pin numbers are deliberately absent here.
 const Pathfinder=(()=>{
+ const bounds=typeof require==='function'?require('./reading-bounds.js'):ReadingBounds;
  const words=p=>String(p.name||'').toUpperCase().split(/[\/|,:; ()]+/).map(s=>s.replace(/[_\-!#~\\]/g,'')).filter(Boolean);
  const match=(p,rx)=>words(p).some(k=>rx.test(k));
  const pwr=/^(?:VCC[A-Z]?|VDD[A-Z]?|VDDA?3P3(?:RTC|CPU)?|VCC3V3|VDD33|VCC33|3\.?3V|3V3|VIO|VDDIO|VCCIO|IOVDD|IOVCC|VREGIN|REGIN|VIN|IN|AVDD|DVDD|VBUS|VBAT)$/;
@@ -137,9 +138,9 @@ const Pathfinder=(()=>{
    if(u0==null)return result('measure','在外部供电断开的目标工况下，记录 '+item.rail+' 对地电压与同一测量边界的整板电流。');
    if(u0<=dv)return result('low','当前 '+item.rail+' 没有明显残压，不支持该电源维持在高位的猜测。复核其他供电路径和休眠状态。');
    if(u1==null)return result('release','存在可分辨的残压。确认设备允许后，仅改变 '+pin+' 的输出使能，复测 '+item.rail+' 和整板电流。');
-   if(du<=dv)return result('unchanged','残压没有明显降低。暂不支持该发送端是维持 '+item.rail+' 的主因，核对其他输入及外接设备。');
+   if(bounds.sign(u0,-u1,-dv)<=0)return result('unchanged','残压没有明显降低。暂不支持该发送端是维持 '+item.rail+' 的主因，核对其他输入及外接设备。');
    if(delta==null)return result('partial','残压下降。还需同一供电、同一休眠阶段的前后电流，才能判断对整板的影响。');
-   if(delta<=di)return result('unexplained','残压下降，整板电流没有明显降低。这条路径未解释主要耗电。'+(next?'下一步核实 '+next+' 及其他使能源。':'核对外围器件工作模式。'));
+   if(bounds.sign(i0,-i1,-di)<=0)return result('unexplained','残压下降，整板电流没有明显降低。这条路径未解释主要耗电。'+(next?'下一步核实 '+next+' 及其他使能源。':'核对外围器件工作模式。'));
    if(values.oneChange!==true)return result('combined','电压、电流均降低，但未确认只改变一个条件。只能说明这组操作有效，无法归因到单个引脚。');
    return result('supports','两项变化均超过给定分辨阈值，支持该输出参与耗电。恢复原状态复测以确认可重复性。芯片内部路径仍需手册或实物证据。');
  }

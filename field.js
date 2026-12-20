@@ -2,6 +2,7 @@
 // Shared between the offline worksheet and the CLI. Case providers decide
 // whether an action and its causal explanation match the physical fault.
 const Field=(()=>{
+ const bounds=typeof require==='function'?require('./reading-bounds.js'):ReadingBounds;
  const format='senseq-field/1';
  const categories={
   hit:'同一测点或支路，致因也一致',
@@ -59,12 +60,13 @@ const Field=(()=>{
   if(entry.functional==='pending')missing.push('pending');
   const hit=judgments.find(v=>v.rating==='hit');
   const delta=x.beforeUA-after,uncertainty=x.errorUA+afterError;
-  const conclusion=entry.comparable!==true?'边界不同，不比较':delta>uncertainty?'下降超过两次误差之和':delta< -uncertainty?'升高超过两次误差之和':'变化未超过两次误差之和';
+  const change=bounds.direction(x.beforeUA,after,x.errorUA,afterError);
+  const conclusion=entry.comparable!==true?'边界不同，不比较':change>0?'下降超过两次误差之和':change<0?'升高超过两次误差之和':'变化未超过两次误差之和';
   const eligible=missing.length===0;
   return {id:x.id,practice:x.practice,eligible,missing,rank:hit?.rank??null,
     measurements:checks.length,multiChange:checks.filter(x=>!x.single).length,minutes,falseAlarms:judgments.filter(x=>x.rating==='falseAlarm').length,
     beforeUA:x.beforeUA,afterUA:after,afterErrorUA:afterError,deltaUA:delta,uncertaintyUA:uncertainty,
-    conclusion,belowBudget:entry.comparable===true&&after+afterError<=x.targetUA,functional:entry.functional,
+    conclusion,belowBudget:entry.comparable===true&&bounds.budget(after,x.targetUA,afterError)==='within',functional:entry.functional,
     judgments,checks,values};
  }
  function summarize(records){

@@ -121,6 +121,22 @@ const Labbook=(()=>{
      }
     }
     if(pf.dividers?.length)lines.push('  - 仅考虑电阻及所填静态漏电误差。采样配置、实际参考地、器件输入限制和动态影响需另行核对。');
+    const planBattery=node?require('./standby.js'):Standby;
+    for(const t of pf.standbyPlans||[]){
+     lines.push('- 待机预算　'+esc(planBattery.summary(t)),
+      '  - 标称 '+val(t.capacityMAh,'mAh')+' × '+val(t.usablePct,'%')+'，截至目标日，参考电压下电阻消耗 '+val(t.branchMAh,'mAh')+'。其余常态电流 '+val(t.otherUA)+'。',
+      '  - 周期活动按各自最大电量合计 '+val(t.activityUA)+'，其余已列负载扣除后可分给电阻 '+val(t.roomUA)+'。'+(t.minOhm==null?'只改电阻无法达标。':'高压工况所需电池端等效标称电阻至少 '+val(t.minOhm,'Ω')+'。'),
+      '  - 仅已列负载在参考和高压工况可覆盖的完整天数分别为 '+planBattery.daysLabel(t.daysCovered)+' 和 '+planBattery.daysLabel(t.stressDaysCovered)+'。');
+     for(const e of t.events)lines.push('  - '+esc(e.name)+'　增量 '+val(e.deltaMA,'mA')+' × '+val(e.durationMS,'ms')+'，每 '+val(e.periodS,'s')+' 一次。目标期最大 '+val(e.maxMAh,'mAh')+'。'+
+      (e.minPeriodS==null?'在高压工况下单独延长该周期无法达标。':'在高压工况下仅调此项所需周期至少 '+e.minPeriodS+' s。'));
+     if(t.joint.pin){
+      const j=t.joint;
+      if(j.sampling?.length)lines.push('  - 14 MHz 下的周期假设与满足限制的组数　'+j.sampling.map(x=>x.cycles+' 周期 '+x.count+' 组').join('，')+'。当前取 '+j.cycles+' 周期。');
+      if(j.choices?.length)lines.push(...j.choices.map((choice,i)=>'  - 联合筛选第 '+(i+1)+' 组　'+esc(planBattery.proposal(choice))));
+      else lines.push('  - 联合筛选　'+esc(planBattery.proposal(j)));
+     }
+     lines.push(...t.notes.map(n=>'  - '+esc(n)));
+    }
     const off=node?require('./power-off.js'):PowerOff;
     for(const q of pf.powerOffPaths||[]){
      lines.push('- 关机复核　'+esc(off.describe(q)));

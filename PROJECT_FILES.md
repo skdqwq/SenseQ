@@ -58,4 +58,4 @@ node project-ui-test.cjs offline/SenseQ.html
 node verify-native.cjs
 ```
 
-第一条只需 Node.js 24。第二条需要本地 Playwright 和 Chromium。第三条需要嘉立创 EDA CLI，[五份原生记录](validation/native-2.6.0.json)还包含源目录哈希、排查顺序和原生检查结果。可另行取得上述官方版本的示例目录后对 `eprj3-example.eprj3` 执行 `project-check.cjs` 逐页比对。外部示例源码没有打包进本仓库。
+第一条只需 Node.js 24。第二条需要本地 Playwright 和 Chromium。第三条需要嘉立创 EDA CLI，[五份原生记录](validation/native-2.7.0.json)还包含源目录哈希、排查顺序和原生检查结果。可另行取得上述官方版本的示例目录后对 `eprj3-example.eprj3` 执行 `project-check.cjs` 逐页比对。外部示例源码没有打包进本仓库。

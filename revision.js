@@ -61,7 +61,7 @@ const Revision=(()=>{
   return {changes,renames,totals,same};
  }
  function conditions(config){
-  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
+  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','standbyPlans','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
   return Object.fromEntries(Object.entries(config).filter(([k])=>!remove.has(k)));
  }
  const active=u=>!!u&&!u.dnp;
@@ -118,7 +118,7 @@ const Revision=(()=>{
     if(scoped&&env.ground===x.b&&validV(env.rails?.[x.a]))return env.rails[x.a];
     const volts=new Set((config.powerChains||[]).filter(c=>Array.isArray(c.source)?c.source[0]===x.pa&&c.source[1]===x.pb:
       left.preflight.supplyPaths.some(q=>q.parts[3]===c.load&&q.source[0]===x.pa&&q.source[1]===x.pb)).map(c=>c.sourceV).filter(validV));
-    for(const d of config.dividerTrials||[])if(d.source===x.id&&validV(d.sourceV))volts.add(d.sourceV);
+    for(const d of [...(config.dividerTrials||[]),...(config.standbyPlans||[])])if(d.source===x.id&&validV(d.sourceV))volts.add(d.sourceV);
     return volts.size===1?[...volts][0]:null;
   }
   each(left.preflight.batteries,right.preflight.batteries,x=>x.id,(id,x,y)=>{
@@ -137,8 +137,23 @@ const Revision=(()=>{
    const taps=t=>new Map(t.taps.flatMap(z=>z.pins.map(p=>[p,z.fraction])));
    const a1=taps(x),b1=taps(y),moved=[];
    for(const k of union(a1,b1))if(!a1.has(k)||!b1.has(k)||Math.abs(a1.get(k)-b1.get(k))>1e-7)moved.push(k);
-   add('battery',id,change?delta>0?'raised':moved.length?'unverified':'reduced':'remains',from,to,label+shift+(moved.length?'采样节点或比例变动，核对 '+moved.slice(0,6).join('、')+'。':''),
-    {sourceV:v,deltaPerV:y.uaPerV-x.uaPerV,deltaUA:v?delta:null,deltaMAh30:v?delta*.72:null,changedTaps:moved});
+   let standby,detail='';
+   const spec=config.standbyPlans?.find(t=>t.source===id);
+   if(spec){
+    const plan=node?require('./standby.js'):Standby;
+    const network=x.active.length===y.active.length&&x.active.every(r=>y.active.some(e=>e.id===r.id&&sameNet(r.from,e.from)&&sameNet(r.to,e.to)));
+    if(!scoped||weak||!partSame(id)||moved.length||!network){
+     detail='待机预算未迁移。先核对电池、分压端点、支路和工作条件。';
+    }else{
+     const r=plan.compute(x,spec),s=plan.compute(y,spec);
+     standby={days:r.days,highV:r.highV,budgetUA:r.budgetUA,beforeMarginUA:r.stressMarginUA,afterMarginUA:s.stressMarginUA,
+       beforeDays:r.stressDaysCovered,afterDays:s.stressDaysCovered,otherKnown:r.otherUA!=null};
+     detail='按 '+r.days+' 天、'+fmt(r.highV)+' V 的预算工况，已列负载从'+plan.verdict(r)+'变为'+plan.verdict(s)+'。'+
+      (r.otherUA==null?'其余常态电流未知。':'按两版其余负载不变估算。');
+    }
+   }
+   add('battery',id,change?delta>0?'raised':moved.length?'unverified':'reduced':'remains',from,to,label+shift+detail+(moved.length?'采样节点或比例变动，核对 '+moved.slice(0,6).join('、')+'。':''),
+    {sourceV:v,deltaPerV:y.uaPerV-x.uaPerV,deltaUA:v?delta:null,deltaMAh30:v?delta*.72:null,changedTaps:moved,...(standby?{standby}:{})});
   });
 
   // Equal ratios do not imply equal settling or sensitivity to input leakage.

@@ -1,4 +1,17 @@
 {
+  "standbyPlans": [
+    {
+      "source":"BT22",
+      "sourceV":4,
+      "highV":4.8,
+      "capacityMAh":1000,
+      "usablePct":80,
+      "days":240,
+      "tolerancePct":1,
+      "otherUA":25,
+      "events":[{"name":"周期唤醒","deltaMA":35,"durationMS":6,"periodS":7}]
+    }
+  ],
   "dividerTrials": [
     {
       "source":"BT22",

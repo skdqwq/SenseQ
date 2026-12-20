@@ -41,8 +41,8 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','revision-ui.js','planner-ui.js','desk.js'];
- return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')).replace('/* DATA */',()=>safe(pack))
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
 function out(filename,body){
@@ -50,14 +50,14 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--try-divider','--observations'].includes(q)){
+   const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--try-divider','--try-budget','--budget-choice','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
   }else if(['--lcsc','--manuals','--keysight-s-a','--use-current','--same-boundary','--single-change','--markdown','--locate','--freeze','--project-files'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
@@ -68,6 +68,10 @@ async function main(args){
  if(!opt['compare-design']&&(opt['compare-page']||opt['battery-voltage']))throw Error('请配合 --compare-design 使用对比选项');
  if(opt['compare-design']&&(!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)||opt.freeze))throw Error('仅支持两份嘉立创网表或原理图工程的设计对比，不能与交样封存合用');
  if(opt['compare-page']&&!/\.eprj[23]$/i.test(opt['compare-design']))throw Error('--compare-page 仅用于新版原生工程');
+ if(opt['try-budget']&&(!opt.config||opt['try-divider']||opt['compare-design']||opt.freeze||!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)))
+  throw Error('--try-budget 需要工程与 --config 中的待机和分压条件，不能与其他对比或交样封存合用');
+ if(opt['budget-choice']&&(!opt['try-budget']||!/^[123]$/.test(opt['budget-choice'])))
+  throw Error('--budget-choice 需要配合 --try-budget 选择第 1、2 或 3 组');
  if(opt['try-divider']&&(opt['compare-design']||opt.freeze||!opt.config||!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)))
   throw Error('--try-divider 需要原理图与 --config 中的分压条件，不能与另一版网表或交样封存合用');
  const pack=data();
@@ -162,6 +166,15 @@ async function main(args){
   const copy=require('./divider.js').draft(raw,q,x);
   sample.revision={name:'试算副本 · '+q.pin+' · E24',raw:copy,batteryV:pf.batteries.length===1?t.limits.sourceV:null,simulated:true};
  }
+ if(opt['try-budget']){
+  const pf=result.preflight,t=pf.standbyPlans.find(q=>q.source===opt['try-budget']);
+  if(!t||Object.keys(conf.overrides||{}).length)throw Error('需匹配已配置的待机预算，并移除临时改值');
+  const j=t.joint,q=pf.dividers.find(q=>q.pin===j.pin&&q.id===t.source);
+  const selected=Number(opt['budget-choice']||1),choice=j.choices?.[selected-1];
+  if(!q||!choice||choice.unchanged)throw Error(j.reason||'所选候选不存在或与原值相同');
+  sample.revision={name:'待机预算试算 · '+t.days+' 天 · '+q.pin+' · 第 '+selected+' 组',raw:require('./divider.js').draft(raw,q,choice),
+    batteryV:pf.batteries.length===1?t.sourceV:null,simulated:true};
+ }
  if(sample.revision){
   const compare=require('./revision.js'),pair=sample.revision;
   revision=compare.compare(raw,pair.raw,conf,pack,{batteryV:pair.batteryV,simulated:pair.simulated});
@@ -190,6 +203,8 @@ async function main(args){
  for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
  for(const q of result.preflight.dividers)console.log('分压节点',require('./divider.js').describe(q));
  for(const t of result.preflight.dividerTrials)console.log('分压试算',require('./divider.js').constraints(t),require('./divider.js').summary(t),...t.caution);
+ const standby=require('./standby.js');
+ for(const t of result.preflight.standbyPlans)console.log('待机预算',standby.summary(t),standby.proposal(t.joint));
  const off=require('./power-off.js');
  for(const q of result.preflight.powerOffPaths){
   const t=result.preflight.powerOffChecks[q.index];

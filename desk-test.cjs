@@ -65,6 +65,21 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   const trial=await download('supply');
   const data=JSON.parse(fs.readFileSync(trial));assert.equal(data.triage.measured,null);assert.deepEqual(data.settings.powerChains[0].contact,['S12.1','S12.2']);
   await page.reload();await load(trial);await check();assert.match(await s(),/323\.53/);
+  await caseId('timed');await tab('revision');await act('rvExample');
+  await check();assert.match(await s(),/2 项风险或损耗降低/);
+  await act('rvSpot');assert.equal(await page.locator('.rv-native [data-pin="R3.1"]').count(),2);
+  await page.locator('#rvLocate [data-key="1"]').click();assert.equal(await page.locator('.rv-native [data-pin="R4.1"]').count(),2);
+  await shot('revisions');await act('close');
+  const both=await download('revisions'),saved=JSON.parse(fs.readFileSync(both,'utf8'));
+  assert.equal(saved.revision.counts.reduced,2);
+  saved.revision.counts.reduced=65;
+  await page.reload();await load({name:'edited.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
+  await check();assert.match(await s(),/2 项风险或损耗降低/);
+  await act('rvClear');await at('revFile').setInputFiles('examples/domain-local/SenseQ.enet');
+  await page.locator('#rvRows').waitFor();assert.match(await s(),/2 处接线/);
+  await at('revFile').setInputFiles({name:'wrong.enet',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await at('error').waitFor();assert.match(await s(),/2 处接线/);
+  await act('rvClear');await check();assert.doesNotMatch(await s(),/2 处接线/);
   await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
   for(const width of [390,320,768,1280]){
     await page.setViewportSize({width,height:825});
@@ -74,6 +89,9 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
      if(width===390&&['core','risk','standby'].includes(id))await shot('narrow-'+id);
     }
     for(const k of ['coverage','review','models','wave']){await tab(k);await check();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1))}
+    await tab('revision');await act('rvExample');await check();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+    await act('rvSpot');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   console.log('PASS. Offline UI, thirteen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);

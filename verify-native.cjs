@@ -42,6 +42,17 @@ for(const name of ['domain-host','domain-local','risk','nominal']){
 }
 const diff=Object.keys(pairs[0]).filter(k=>pairs[0][k]!==pairs[1][k]).sort();
 assert.deepEqual(diff,['R3.1','R4.1']);
-const out={tool:'SenseQ 2.2',generated:new Date().toISOString(),test:'native schematic reading & endpoint comparison, no physical measurements',reports,diff};
-fs.writeFileSync(path.join(tmp,'native-2.2.json'),JSON.stringify(out,null,2)+'\n',{flag:'wx'});
+const tests=[];
+for(const [a,b,n] of [['domain-host','domain-local',2],['risk','nominal',4]]){
+ const load=name=>JSON.parse(fs.readFileSync(path.join(tmp,name+'.json'),'utf8'));
+ const x=load(a),y=load(b);
+ const result=require('./revision.js').compare(x.session.raw,y.session.raw,x.settings,require('./senseq.cjs').data());
+ assert.equal(result.counts.reduced,n);assert.equal(result.counts.raised,0);
+ for(const t of result.changes){
+  for(const r of [x,y])assert(r.session.map.pins.some(p=>p.id===t.part||p.id+'.'+p.no===t.part));
+ }
+ tests.push({a,b,changes:result.changes,findings:result.findings,counts:result.counts});
+}
+const out={tool:'SenseQ '+require('./package.json').version,generated:new Date().toISOString(),test:'native schematic reading & endpoint comparison, no physical measurements',reports,diff,tests};
+fs.writeFileSync(path.join(tmp,'native-'+require('./package.json').version+'.json'),JSON.stringify(out,null,2)+'\n',{flag:'wx'});
 console.log('PASS',diff,'full original directories unchanged. Evidence in',tmp);

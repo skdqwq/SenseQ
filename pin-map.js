@@ -21,7 +21,7 @@ const PinMap=(()=>{
    const pins=map.pins.map(t=>({name:t.id+'.'+t.no,x:t.x-minX,y:maxY-t.y}));
    return {width,height,pins};
  }
- function display(map,selected,escape,focus=null){
+ function display(map,selected,escape,focus=null,compact=false){
    if(!map||!selected?.length)return '';
    const {width,height,pins}=project(map);
    const wanted=[...new Set(selected)],found=wanted.flatMap(k=>pins.filter(v=>v.name===k)).slice(0,24);
@@ -39,6 +39,8 @@ const PinMap=(()=>{
       '<circle r="'+2.7*scale+'" fill="#9d3002"/><title>'+escape(v.name)+'</title></g>';
    }).join('');
    const keys=found.map(t=>t.name);
+   if(compact)return '<svg class="rv-native" viewBox="'+[left,top,right-left,bottom-top].join(' ')+'" role="img" aria-label="嘉立创原理图局部，橙圈为所选连接点">'+
+    '<image width="'+width+'" height="'+height+'" href="data:image/png;base64,'+map.png+'" preserveAspectRatio="none"/>'+labels+'</svg>';
    const show=(v,label)=>'<button data-act="plSpot" data-key="'+escape(v)+'" class="'+(focus===v?'primary':'')+'">'+escape(label)+'</button>';
    return '<div class="pl-location"><div class="between"><b>原理图位置</b><small>'+escape(map.schematicName)+' / '+escape(map.pageName)+'　·　当前图页</small></div>'+
     '<svg id="plNative" viewBox="'+[left,top,right-left,bottom-top].join(' ')+'" role="img" aria-label="嘉立创工程渲染的原理图，橙圈为所选引脚">'+

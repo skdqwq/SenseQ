@@ -36,7 +36,7 @@ node senseq.cjs examples/risk/SenseQ.enet out/regulator.html --config examples/c
 
 | 用例 | 可核查的预期结果 | 证据 |
 |---|---|---|
-| 两份原生跨电源域工程 | 两份原生检查均通过。常供电上拉产生两处复核提示，切换到随电源关断的上拉后为零 | `validation/native-2.2.json` |
+| 两份原生跨电源域工程 | 两份原生检查均通过。常供电上拉产生两处复核提示，切换到随电源关断的上拉后为零 | `validation/native-2.3.0.json` |
 | 两份原生稳压工程 | 标称 4.389 V 和 3.2945 V，原生检查均通过 | 同上。只代表给定模型与工况 |
 | 嘉立创《波形变换电路》 | 芯片端 5 V 时偏置 2.5 V。8 V 时标称 4 V，独立 1% 电阻公差下最低 3.96 V，局部所需供电下限约 8.081 V。输入未知时保留待确认 | `validation/wave-margins.json`。原示例另有 ATTRMATCHCODE 提示 |
 | 线性网络 | 56 个固定随机种子的电阻网络，共 2664 个节点，与 NumPy 独立解对照 | `crosscheck.py`、`validation/crosscheck.json` |

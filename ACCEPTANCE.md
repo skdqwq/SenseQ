@@ -4,8 +4,9 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
-| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[四工程记录](validation/native-2.2.json) | 已核对 4 个原生工程，均为 0 条，目录内容未变 |
-| 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 9 组 CLI 输入 |
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[四工程记录](validation/native-2.3.0.json) | 已核对 4 个原生工程，均为 0 条，目录内容未变 |
+| 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 10 组 CLI 输入 |
+| 改版对比 | 同一个工况分别求解两版，验证缺件、断线或丢失模型时不会误报解决 | [说明](REVISION.md)、`node revision-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 两组原生改版和 42 组参数、网名变体回归通过。普通网表无原图坐标 |
 | 跨域上拉 | A 指出 U2.3、U2.4 相对 U2.6 的供电关系，B 消除对应提示 | [A](examples/domain-host/)、[B](examples/domain-local/)，`examples/domain.json` | 27 脚中仅 R3.1、R4.1 的网络变化；浮空工况仍待核实 |
 | 回到原图 | 识别脚号并定位当前页，能分别查看 5 个测点 | `--locate`、`planner-test.cjs`、[定位图](docs/pin-group.png) | 两张 27 脚、两张 34 脚原生图页均能匹配 |
 | 串口和使能 | 寻找跨域收发及其与供电控制的关联，路径断开后撤回相关候选 | `node advanced-test.cjs`，`examples/coreink.enet` | 公开案例事后复盘，未量得内部电流 |

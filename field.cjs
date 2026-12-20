@@ -16,7 +16,7 @@ function planFrom(input,id,stamp){
  if(!idOK(id))throw Error('匿名编号请用字母开头的 2 至 24 位字母、数字、横线或下划线');
  const d=parse(input),s=d.session||{},e=d.settings,pack=D.data();
  if(d.intakeId!=null&&d.intakeId!==id)throw Error('匿名编号与原交样包不符');
- if(!['SenseQ 2.1','SenseQ 2.2'].includes(d.version)||s.schema!==2||!s.raw||s.id!=='input'||!e||e.mux||!d.triage)throw Error('请提供用 CLI 读取网表后生成的 SenseQ 2.1 或 2.2 首轮 JSON');
+ if(!['SenseQ 2.1','SenseQ 2.2','SenseQ 2.3'].includes(d.version)||s.schema!==2||!s.raw||s.id!=='input'||!e||e.mux||!d.triage)throw Error('请提供用 CLI 读取网表后生成的 SenseQ 2.1 至 2.3 首轮 JSON');
  if(d.records&&Object.keys(d.records).length||s.book?.records?.length||s.book?.after||e.experiments?.length||e.repeatUA!=null||d.triage?.history?.length||d.triage?.comparison)throw Error('首轮不能包含干预、复测或之前的试验，请使用揭晓前的原始输入');
  const book=B.read(s.book||{}),log=B.log(s.log),fw=B.firmware(d.firmware);
  const r=S.run(s.raw,e,pack),q=T.run(r,e,{...book,sim:s.sim===true,log,fw});

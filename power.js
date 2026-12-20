@@ -12,7 +12,7 @@ const PowerScope=(()=>{
  function graph(c,env,refs){
   const ds=N.union(),r=ds.find;
   for(const e of c.elements)if(e.type==='R'&&e.value===0||e.type==='L'&&!e.dcr)ds.link(e.a,e.b);
-  const pinsAt=new Map(),evidence=new Map(),unknown=new Map(),supply=new Map(),pad=[],paths=[],nodes=new Set(c.nodes),gnd=r(c.ground);
+  const pinsAt=new Map(),evidence=new Map(),unknown=new Map(),supply=new Map(),pad=[],paths=[],localPulls=[],nodes=new Set(c.nodes),gnd=r(c.ground);
   const note=(m,n,v)=>{if(!n)return;const k=r(n);if(!m.has(k))m.set(k,new Set());m.get(k).add(v)};
   const rail=(n,reason)=>{if(!n)return;if(!supply.has(r(n)))supply.set(r(n),n);note(evidence,n,reason)};
   const pin=(q,k)=>q.pins.find(p=>p.no===String(k))?.net;
@@ -103,11 +103,17 @@ const PowerScope=(()=>{
    if(!cached.has(r(p.net)))cached.set(r(p.net),traverse(p.net));
    const t=cached.get(r(p.net));
    const ends=[...t.roots.keys()].filter(n=>n!==gnd&&n!==r(p.io));
-   if(!ends.length)continue;
+   if(!ends.length){
+    const via=t.roots.get(r(p.io));
+    if(via?.length&&via.length<64&&!t.roots.has(gnd)&&t.parts.every(e=>!e.added)){
+     localPulls.push({key:p.id+'.'+p.no,id:p.id,net:p.net,io:p.io,ioPin:p.ioPin,via,parts:t.parts.map(q=>q.id)});
+    }
+    continue;
+   }
    const drivers=[...new Set(t.queue.filter(n=>!supply.has(n)).flatMap(n=>[...(unknown.get(n)||[])])).values()].filter(z=>z!==p.id);
    paths.push({p,t,ends,drivers});
   }
-  return {paths,adj,unknown,supply,evidence,pinsAt,resistors,r,gnd};
+  return {paths,localPulls,adj,unknown,supply,evidence,pinsAt,resistors,r,gnd};
  }
  function inspect(raw,env={},refs,store=[],provided){
   if(env.sleep!=null&&(typeof env.sleep!=='object'||Array.isArray(env.sleep)))throw Error('sleep 需要以网络名为键');
@@ -162,7 +168,7 @@ const PowerScope=(()=>{
   const pads=z.paths.map(testPin);
   const passive=pathsAndMeasurements(c,z,run,sleep,env,notes);
   const specialized=c.format==='JLCEDA'?engine.audit(raw,{rails:c.rails,overrides:env.overrides||{}},refs,store).reports.filter(v=>/(?:-cap-(?:输入|输出)|-addr|-i2c|-strap)$/.test(v.id)&&c.parts.some(t=>t.profile&&v.id.startsWith(t.id+'-'))):[];
-  const matrix={rails,pads,passive,notes,specialized,activePins:pads.length,knownIC:c.parts.filter(q=>q.profile).length};
+  const matrix={rails,pads,localPulls:z.localPulls,passive,notes,specialized,activePins:pads.length,knownIC:c.parts.filter(q=>q.profile).length};
   return {analysis,power:matrix};
  }
 

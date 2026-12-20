@@ -16,19 +16,27 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.2'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.3'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','supply-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','supply-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }
 const a=example('constant','examples/domain-host/SenseQ.enet','domain'),b=example('switched','examples/domain-local/SenseQ.enet','domain');
 assert.deepEqual(a.power.pads.map(q=>q.key),['U2.3','U2.4']);assert(!b.power.pads.length);
+const change=example('compare','examples/domain-host/SenseQ.enet','domain',['--compare-design','examples/domain-local/SenseQ.enet']);
+assert.deepEqual(change.revision.changes.map(t=>t.part),['R3.1','R4.1']);
+assert.equal(change.revision.counts.reduced,2);assert(change.session.revision.raw);
+assert(fs.readFileSync(path.join(dir,'compare.md'),'utf8').includes('改版对比'));
+for(const invalid of [['--battery-voltage','3.3'],['--compare-design','examples/standby.cir'],['--compare-page','P1']]){
+ call('senseq.cjs',['examples/supply.enet',path.join(dir,'invalid-revision.html'),...invalid],true);
+ assert(!fs.existsSync(path.join(dir,'invalid-revision.html')));
+}
 const c=example('cycle','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--firmware','examples/timer-simulated.cpp','--use-current']);
 assert.equal(c.triage.items[0].matches[0].line,4);assert(Math.abs(c.triage.gap-280)<1e-6);
 const v=example('paired','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--compare-current','examples/post-simulated.csv','--use-current','--single-change','--same-boundary']);
@@ -59,4 +67,4 @@ for(const k of ['domain-host','domain-local','risk','nominal']){
 const demo=path.join(dir,'demo.html');
 call('senseq.cjs',['--demo',demo]);
 assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
-console.log('PASS · 9 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);
+console.log('PASS · 10 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

@@ -1,0 +1,22 @@
+.rv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+.rv-lead{font-weight:700;font-size:20px;color:var(--good);margin:5px 0}.rv-lead.alert{color:var(--bad)}.rv-lead.caution{color:var(--warn)}
+#panel:has(#rvLocate){max-width:min(1040px,94vw);width:94vw}.rv-native{width:100%;display:block;background:white;border-radius:7px;border:1px solid var(--hair);margin-top:12px;max-height:340px}
+.rv-pair>div{padding:14px 18px;background:var(--thin);border-radius:12px;overflow-wrap:anywhere;border:1px solid var(--hair)}
+.rv-pair>div+div{background:#ecf8f2;border-color:#c9e7d9}
+.rv-pair b,.rv-pair small{display:block}
+.rv-pair b{font-size:16px}.rv-pair small,.rv-item small{color:var(--weak);font-size:12px}
+.rv-pair .help,.rv-item .help{margin:4px 0 0}
+.rv-count,.rv-tabs,.rv-volts{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}
+.rv-count span{display:inline-block;border-radius:6px;padding:6px 10px;background:var(--thin);font-size:13px}
+.rv-tabs button{padding:7px 11px;font-weight:500}.rv-tabs button[aria-pressed=true]{background:#134c47;color:white;border-color:#134c47}
+.rv-tabs button b{margin-left:5px}.rv-tabs button:disabled{color:var(--dim)}
+.rv-volts{padding:8px 0 0;border-top:1px solid var(--hair)}.rv-volts label{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.rv-volts input{margin:0;width:140px}.rv-volts button{padding:8px 13px}
+.rv-item{padding:16px 2px 12px;border-top:1px solid var(--hair);break-inside:avoid}.rv-item small{margin-right:12px}.rv-item b{font-size:15px}
+.rv-from{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);gap:10px;align-items:center;background:var(--thin);border-radius:9px;padding:12px 16px;margin:10px 0;font-variant-numeric:tabular-nums}
+.rv-from span:nth-child(2){font-size:18px;color:var(--dim)}.rv-from strong{color:var(--ink)}
+.rv-bars{display:grid;gap:6px;margin:12px 2px}.rv-bars i{display:block;height:7px;background:#71879d;border-radius:6px}.rv-bars i+i{background:#13866d}
+.rv-warning{padding:12px 15px;border-left:3px solid var(--warn);background:#fff5e9;border-radius:6px;margin:9px 0;color:#693b18}
+#revFile[hidden]{display:none}.rv-empty #rvDrop{border-style:dashed}
+@media(max-width:650px){.rv-pair{grid-template-columns:1fr;gap:8px}.rv-pair>div{padding:12px}.rv-tabs{gap:6px}.rv-tabs button{font-size:13px;padding:6px 9px}.rv-from{gap:7px;padding:10px 12px;grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr);font-size:13px}.rv-volts label{width:100%;justify-content:space-between}.rv-tabs button b{margin-left:2px}.rv-count{gap:4px}.rv-count span{font-size:12px}.rv-pair b{font-size:14px}}
+@media print{.rv-tabs,.rv-volts{display:none}.rv-item,.rv-pair{break-inside:avoid}.rv-bars i{print-color-adjust:exact}}

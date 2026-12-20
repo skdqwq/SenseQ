@@ -39,8 +39,8 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','preflight.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','planner-ui.js','desk.js'];
- return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
+ const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
 function out(filename,body){
@@ -48,14 +48,14 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--observations'].includes(q)){
+  const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
   }else if(['--lcsc','--manuals','--keysight-s-a','--use-current','--same-boundary','--single-change','--markdown','--locate','--freeze'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
@@ -63,6 +63,9 @@ async function main(args){
  if(opt.markdown&&fs.existsSync(md))throw Error('不会覆盖已有的排查单，请指定新的输出路径');
  if(!opt.current&&(opt['compare-current']||opt['use-current']||opt['keysight-s-a']))throw Error('请提供 --current 原始记录.csv');
  if(!opt['compare-current']&&(opt['single-change']||opt['same-boundary']))throw Error('比较开关需要 --compare-current 复测.csv');
+ if(!opt['compare-design']&&(opt['compare-page']||opt['battery-voltage']))throw Error('请配合 --compare-design 使用对比选项');
+ if(opt['compare-design']&&(!/\.(?:enet|json|eprj2|eprj3)$/i.test(input)||opt.freeze))throw Error('仅支持两份嘉立创网表或原理图工程的设计对比，不能与交样封存合用');
+ if(opt['compare-page']&&!/\.eprj[23]$/i.test(opt['compare-design']))throw Error('--compare-page 仅用于新版原生工程');
  const pack=data();
  if(input==='--demo'){
   if(rest.length)throw Error('--demo 不读取额外参数');
@@ -135,17 +138,26 @@ async function main(args){
   const code=fs.readFileSync(opt.firmware,'utf8');
   sample.fw={name:path.basename(opt.firmware),synthetic:code.trim().replace(/\r/g,'')===Timing.sample().trim(),...M.firmware(code)};
  }
+ let revision,appendix='';
+ if(opt['compare-design']){
+  const file=opt['compare-design'],other=source(path.resolve(file),opt['compare-page'],!!opt.locate&&/\.eprj[23]$/i.test(file));
+  if(other.mapNotice)notes.push('新版原理图预览不可用。'+other.mapNotice);
+  const compare=require('./revision.js'),pair=sample.revision={name:path.basename(file),raw:other.raw,map:other.map,drc:other.drc,batteryV:opt['battery-voltage']!=null?Number(opt['battery-voltage']):null};
+  revision=compare.compare(raw,pair.raw,conf,pack,{batteryV:pair.batteryV});
+  appendix='\n'+compare.markdown(sample.name,pair.name,revision);
+  console.log('改版对比',sample.name,'→',pair.name,revision.totals.wires,'处接线变化',revision.counts);
+ }
  pack.imported=sample;
  const result=Sense.run(raw,conf,pack);
  const {analysis:a,power:p,trace:d}=result;
  const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
- const payload={file:sample.name,intakeId:intake?.id,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
-  session:{schema:2,id:'input',name:sample.name,view:'plan',book,raw,map,initial:conf,log:sample.log}};
+ const payload={revision,file:sample.name,intakeId:intake?.id,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
+  session:{schema:2,revision:sample.revision,id:'input',name:sample.name,view:revision?'revision':'plan',book,raw,map,initial:conf,log:sample.log}};
  const serialized=JSON.stringify(payload,null,2)+'\n';
  const rendered=render(pack);
  if(opt.freeze)require('./field.cjs').writeKit(Buffer.from(serialized),intake.id,dest.replace(/\.html$/i,'-first'));
  out(dest,rendered);out(report,serialized);
- if(opt.markdown)out(md,Labbook.checklist(sample.name,result,plan,conf,sample));
+ if(opt.markdown)out(md,Labbook.checklist(sample.name,result,plan,conf,sample)+appendix);
  console.log(plan.simulation?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
  for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
  if(plan.comparison)console.log('均值前减后',+plan.comparison.delta.toFixed(4),'µA',plan.comparison.verdict,plan.comparison.problems.join('。'));

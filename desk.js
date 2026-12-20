@@ -29,7 +29,7 @@
  let item,env,result,baseline,mode='diagnose',experiment={},draftTrace=0,sim=false,fieldMode=false,compareNote='',timer,ready=false;
  let imported=pack.imported||null,cache=new Map();
  const logs=new Map(),files=new Map();
- const tabs={plan:'排查清单',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
+ const tabs={plan:'排查清单',revision:'改版对比',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
  const workspace=PlannerUI({$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
     setLog:x=>logs.set(item.id,x||null),
@@ -37,6 +37,7 @@
     redirect:(next,top=true)=>{if($('panel').open)$('panel').close();mode=next||mode;render();if(top)window.scrollTo(0,0)},
     refresh:()=>render(),config:()=>config(),jump:id=>go(id),change:(next,reset=false,manual=false)=>{if(reset)next=edits(next);update(next,'已按当前工况复算',!reset&&!manual)}
  });
+ const revisions=RevisionUI({$,h,short,btn,card,tag,text,actions,more,rows,pack,go,download,showError,showDialog,toast,read:()=>({item,result,env,mode}),refresh:next=>{mode=next;render()}});
  function clicked(k){return pack.examples.find(q=>q.id===k)||imported}
  function showError(e){
    const el=$('panel').open?$('derror'):$('error');el.textContent=e.message||String(e);el.hidden=false;el.scrollIntoView({block:'nearest'});
@@ -51,9 +52,9 @@
    const base=Sense.run(next.raw,copy,pack),proposal=stored?.env||copy;
    const report=stored?Sense.run(next.raw,proposal,pack):base;
    item=next;env=proposal;baseline=base;result=report;
-   mode=['risk','nominal','bias','filter'].includes(item.id)?'review':item.id==='mux'?'diagnose':'plan';
+   mode=item.revision?'revision':['risk','nominal','bias','filter'].includes(item.id)?'review':item.id==='mux'?'diagnose':'plan';
    experiment=stored?.experiment||{};draftTrace=0;sim=!!stored?.sim;fieldMode=!!stored?.fieldMode;compareNote='';
-   if(same){cache.delete(k);logs.delete(k);files.delete(k)}
+   if(same){revisions.reset(item);cache.delete(k);logs.delete(k);files.delete(k)}
    if(item.fw&&!files.has(k))files.set(k,item.fw);
    if(item.log&&!logs.has(k))logs.set(k,k==='timed'?CurrentLog.fromText(item.log.title,CurrentLog.sample()):item.log);
    workspace.enter(same);
@@ -80,7 +81,7 @@
    const a=result.analysis,c=a.circuit,k=item.drc;
    const ids=c.format==='SPICE'?'SPICE':item.raw?.format==='EAGLE-projection'?'EAGLE 连接摘录':item.id==='input'?'本地输入':'';
    $('title').innerHTML='<div class="between"><div><div class="eyebrow">'+h(item.caption)+'</div><h1>'+short(item.name,82)+'</h1><div class="row"><span class="help">'+c.totals.components+' 个元件 · '+c.nodes.length+' 个网络'+(ids?' · '+h(ids):'')+'</span>'+(k?tag(k.passed?'ok':'ask','原生原理图检查 '+k.issues.length+' 条'):'')+(tsv(env)!==tsv(item.env)?tag('ask','已调整条件'):'')+'</div></div>'+actions(btn('reset','重置'),btn('config',result.mux?'组合条件':'设置工况','primary'))+'</div>';
-   const content=mode==='plan'?workspace.draw():mode==='models'?models():mode==='wave'?waveView():mode==='coverage'?coverage():mode==='review'?review():desk();
+   const content=mode==='revision'?revisions.draw():mode==='plan'?workspace.draw():mode==='models'?models():mode==='wave'?waveView():mode==='coverage'?coverage():mode==='review'?review():desk();
    $('main').innerHTML=content;
    if(mode==='diagnose'&&$('measureResult'))feedback();
    ready=true;
@@ -500,7 +501,7 @@
    }
    if(file.size>16777216)throw Error('请选择不超过 16 MiB 的文件');
    const raw=CircuitIO.parse(await file.text(),file.name);
-   if(['SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};
@@ -520,6 +521,11 @@
     if(!ref&&v.map)source.map=PinMap.validated(v.map);
     const restoreBook=Labbook.read(v.book||{}),restoreLog=Labbook.log(v.log),restoreFW=Labbook.firmware(raw.firmware);
     Triage.run(checked,raw.settings,{...restoreBook,log:restoreLog,fw:restoreFW});
+    if(v.revision){
+     if(source.intakeId||raw.settings.mux)throw Error('交样或组合模式不支持改版记录');
+     Revision.compare(source.raw,v.revision.raw,raw.settings,pack,{batteryV:v.revision.batteryV});
+    }
+    revisions.set(source,v.revision);
     if(!ref)imported=source;
     cache.set(source.id,{env:raw.settings,experiment:readings,sim:v.sim===true,fieldMode:false});
     logs.set(source.id,restoreLog);files.set(source.id,restoreFW);
@@ -558,6 +564,7 @@
    clear();
    const d=()=>{$('panel').close()},form=$('panel').open;
    if(act==='close'){d();return}
+   if(act.startsWith('rv'))return revisions.act(act,x);
    if(act.startsWith('pl')){await workspace.act(act,x);return}
    if(act.startsWith('wave')){handleWave(act);return}
    if(act==='fwLoad'){$('fwFile').click();return}
@@ -593,8 +600,9 @@
     capture();
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
-    const session={schema:2,log:CurrentLog.portable(log),book:workspace.snapshot(),map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
-    const data={...Sense.summary(result),intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
+    const pair=revisions.reportPair();
+    const session={schema:2,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
+    const data={...Sense.summary(result),revision:pair?.report,intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
     download('SenseQ-'+item.id+'-record.json',tsv(data));return
    }
@@ -645,6 +653,7 @@
     if(t.id==='logFile'){loadWave(t.files[0]).catch(showError);t.value='';return}
     if(t.id==='plEvidence'){clear();workspace.loadNote(t.files[0],t).catch(showError);t.value='';return}
     if(t.id==='afterFile'){workspace.importAfter(t.files[0]).catch(showError);t.value='';return}
+    if(t.id==='revFile'){clear();revisions.open(t.files[0]);t.value='';return}
     if(t.id==='load'){openFile(t.files[0]).catch(showError);t.value=''}
     if(t.id==='powerMode'){
      const sleep=t.value==='unknown'?{}:{VHOST:3.3,VSENS:t.value==='float'?null:t.value==='track'?3.3:0};
@@ -655,6 +664,6 @@
    }catch(e){showError(e)}
  });
  document.addEventListener('dragover',e=>e.preventDefault());
- document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer?.files?.[0]){const f=e.dataTransfer.files[0];(/\.(?:csv|tsv)$/i.test(f.name)?loadWave(f):openFile(f)).catch(showError)}});
+ document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer?.files?.[0]){const f=e.dataTransfer.files[0];if(mode==='revision'&&e.target.closest('#rvDrop')&&!result.mux&&result.analysis.circuit.format==='JLCEDA'&&!item.intakeId){revisions.open(f);return}(/\.(?:csv|tsv)$/i.test(f.name)?loadWave(f):openFile(f)).catch(showError)}});
  try{go(imported?'input':'timed')}catch(e){showError(e)}
 })();

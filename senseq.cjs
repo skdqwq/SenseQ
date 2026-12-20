@@ -38,7 +38,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','preflight.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -152,6 +152,8 @@ async function main(args){
  for(const u of d.modes.pins.filter(q=>q.profile))console.log('外设模式待核实',u.id,u.chip,u.label,u.net);
  if(sample.fw)console.log('固件文本线索',sample.fw.hits.length,'条，尚未验证实际运行状态。');
  if(sample.log)console.log(sample.log.synthetic?'合成演练':'本地采样','平均电流',+sample.log.report.mean.toFixed(4),'µA',sample.log.report.kind);
+ for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
+ for(const q of result.preflight.checks.slice(0,12))console.log('投板前复核',q.text);
  if(drc)console.log('原生检查',drc.passed,drc.issues.length);
  if(map)console.log('原理图定位',map.pageName,map.pins.length,'个引脚',map.found,'/',map.total,'个器件');
  if(mapNotice)console.warn('原图预览',mapNotice);

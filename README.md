@@ -4,12 +4,15 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.1 开发版  
+嘉立创 EDA 工具生态赛道 · CLI · 2.1.1 开发版
+
 [报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
 ## 先试用，再接入工程
+
+[2.1.1 投板前复核](PREFLIGHT.md) 会从电池两端查找始终相连的电阻通路，即使电池负端和逻辑地不同。输入电池电压可试算分压损耗。按手册指定供电端口和负载要求后，还可以复核串联开关的电流能力。
 
 [下载完整 ZIP](https://github.com/skdqwq/SenseQ/archive/refs/heads/main.zip) 并解压，打开 `offline` 文件夹。两份页面可以双击离线使用，无需安装或登录。代码根目录的 HTML 为开发模板。
 

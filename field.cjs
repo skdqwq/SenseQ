@@ -28,8 +28,8 @@ function planFrom(input,id,stamp){
  const practice=!!(id.toUpperCase()==='PRACTICE'||bundled||q.simulation||log?.synthetic||fw?.synthetic||d.publicSource||d.recordType==='simulation');
  const meter=e.meterNet||'整板，位置须另记';
  const top=q.queue.map((t,i)=>({rank:i+1,title:t.title,kind:t.kind,points:t.points,why:t.why,test:t.test,expected:t.expected,
-   actionable:['branch','pad','trace','mode','control','limit'].includes(t.kind)||t.kind==='wave'&&!!t.matches?.length}));
- const build=hash(['analysis.js','engine.js','reading-bounds.js','current.js','meter.js','probe.js','pathfinder.js','power.js','power-modes.js','timing.js','triage.js','field.cjs','field.js'].map(f=>local(f).replace(/\r\n/g,'\n')).join('\n'));
+   actionable:['branch','pad','trace','mode','control','limit','battery'].includes(t.kind)||t.kind==='wave'&&!!t.matches?.length}));
+ const build=hash(['analysis.js','preflight.js','engine.js','reading-bounds.js','current.js','meter.js','probe.js','pathfinder.js','power.js','power-modes.js','timing.js','triage.js','field.cjs','field.js'].map(f=>local(f).replace(/\r\n/g,'\n')).join('\n'));
  const frozen={format:F.format,version:d.version,id,at:stamp,build,board,practice,
   inputSHA256:hash(input),inputKey:hash(canonical([board,q.scope,meter,q.measured,q.budget])),scope:q.scope,meter,
   beforeUA:q.measured,targetUA:q.budget,errorUA:e.errorUA,top};

@@ -81,7 +81,23 @@ function PlannerUI(api){
    const dot=(x,y,color='#8ce7c9')=>'<circle cx="'+x+'" cy="'+y+'" r="4.1" fill="'+color+'"/>';
    const block=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" stroke="#5d8e87" fill="#214f4b"/>';
    let d='',legend='按网表整理的连接线索';
-   if(t.action==='branch'){
+   if(t.supply){
+     const q=t.supply,[src,sw,mod,load]=q.parts;
+     const caption=q.routes[3].join(' · ');
+     d=line('M96 84H116M202 84H222M308 84H328')+
+       [src,sw,mod,load].map((k,i)=>block(10+i*106,58,86,52)+v(53+i*106,90,k,i===1?'#ffdaab':'#fff',16)).join('')+
+       v(53,42,V(q.sourceV),'#cef5ec',14)+v(159,42,num(q.contactMA,2)+' mA','#ffcf8e',14)+
+       v(265,42,V(q.outputV),'#cef5ec',14)+v(371,42,num(q.minSupplyMA,2)+' mA','#cef5ec',14)+
+       v(212,142,'输入至少 '+num(q.needMA,2)+' mA · 理想无损','#ffdaab',16);
+     legend='条件供电方向　'+src+' → '+sw+' → '+mod+' → '+(caption?caption+' → ':'')+load;
+   }else if(t.action==='battery'){
+     const z=result.preflight.batteries.find(x=>x.id===t.battery);
+     const chain=z.via.length<=5?z.via:[z.via[0],'…',z.via.at(-1)],dx=340/chain.length;
+     d=line('M40 85H380')+dot(40,85)+dot(380,85)+v(39,57,z.pa,'#fddbae',14,'start')+v(382,57,z.pb,'#fddbae',14,'end')+
+       chain.map((k,i)=>block(40+dx*i+6,68,dx-12,34)+v(40+dx*(i+.5),90,k,'#fff',13)).join('')+
+       v(210,32,ohm(z.ohm)+'  ·  '+num(z.uaPerV,4)+' µA/V','#fff',19)+v(210,139,(z.taps[0]?.net||z.a)+'   /   '+z.b,'#bceadf',15);
+     legend=z.parallel?'路径示例 · 总电流包含并联电阻':'两端口电阻通路 · 非电阻负载按高阻处理';
+   }else if(t.action==='branch'){
      const k=t.probe;
      d=line('M58 114H155L163 102 177 126 191 102 205 126 219 102 233 126 247 102 261 126 269 114H366')+
      line('M97 114V44H177M247 44H327V114','#fbcc8c')+dot(97,114,'#ffd198')+dot(327,114,'#ffd198')+
@@ -116,6 +132,8 @@ function PlannerUI(api){
 
  function entry(t,alt=false){
    const {item,log}=read(),b=book(),k=openKey(t),css=alt?'alt':'primary';
+   if(t.action==='battery')return btn('plBattery','试算电池电压',css,t.battery);
+   if(t.action==='design')return btn('plDesign','查看核对依据',css);
    if(t.action==='review')return btn('tab','核对供电限制',css,'review');
    if(t.action==='config')return btn('config','补充工况',css);
    if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
@@ -174,6 +192,52 @@ function PlannerUI(api){
    if(p.latest)content+=text('最近可比操作后'+(p.latest.budgetState==='boundary'?'的误差范围覆盖目标，需复测':isnum(p.latest.residual)?p.latest.residual>0?'仍超目标 '+UA(p.latest.residual):'读数在目标内':'还需要目标电流')+'。各组操作独立，不累加差值。');
    return card('复测记录',content,btn('plMarkdown','导出排查单','linkbtn'));
  }
+ function beforePanel(full=false){
+   const {result,env}=read(),data=result.preflight;
+   if(!data||!data.batteries.length&&!data.checks.length&&!data.notes.length)return '';
+   const rows=[];
+   for(const b of data.batteries){
+     const safe=!b.short&&!b.uncertain,taps=safe?b.taps.flatMap(t=>t.pins).join('、'):'';
+     const v=explicitVoltage(b),q=safe&&isnum(v)?Preflight.atVoltage(b,v):null;
+     rows.push('<div class="sq-note">'+tag(b.short?'danger':'risk','电池端')+' <b>'+h(b.id)+'</b>'+text(h(Preflight.describe(b)))+
+       '<div class="sq-route">'+h([b.a,...b.via,b.b].join(' → '))+'</div>'+
+       (taps?text('需核对掉电状态的引脚　'+h(taps)):'')+
+       (q?text('按 '+h(V(v))+'、其余引脚高阻试算　<b>'+h(UA(q.ua))+'</b>，恒压 30 天约 '+h(num(q.mah,2))+' mAh。'):'')+
+       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id)):'')+'</div>');
+   }
+   const names={return:'地脚',cap:'容值',led:'指示灯',supply:'供电'};
+   for(const t of data.checks){
+     const route=t.kind==='supply'?text('条件输入　'+h(t.source||'按所填端口角色和负载要求核算。')+(t.fromProperties?' 触点额定值取自器件描述。':''))+
+       (full?text('端点　'+h(t.points.join(' · ')))+text('中间元件　'+h(t.routes.flat().filter(Boolean).join('、')||'无')):''):'';
+     rows.push('<div class="sq-note">'+tag(t.status==='insufficient'?'danger':'risk',names[t.kind])+' <b>'+h(t.id)+'</b>'+text(h(t.text))+route+'</div>');
+   }
+   return card('投板前复核 · '+rows.length+' 项',text('仅列出网表、器件属性和已填条件支持的线索。电池试算独立于整板读数，表中未合并不同地网。')+
+     '<div class="sq-notes">'+rows.join('')+'</div>'+data.notes.map(z=>text(h(z))).join(''));
+ }
+ function explicitVoltage(b){
+   const {env,result}=read();
+   if(result.analysis.circuit.ground!==b.b)return null;
+   const v=Object.hasOwn(env.sleep||{},b.a)?env.sleep[b.a]:env.rails?.[b.a];
+   return isnum(v)&&v>0&&v<=100?v:null;
+ }
+ function batteryDialog(b){
+   if(!b||b.short||b.uncertain)throw Error('此电池端口无法试算');
+   const reference='以下假定 '+b.pa+' 相对 '+b.pb+' 为正，仅作数学试算。请核实极性、器件实装和其他引脚状态。';
+   showDialog('电池两端的电阻通路',text(h(reference))+box('<b>'+h(Preflight.describe(b))+'</b>'+text(h(b.path.join(' → '))))+
+     fields(field('sqBatV','端间电压 (V)',explicitVoltage(b)??'','请填电池电压'),field('sqBatMAh','标称容量 (mAh，可选)','','只用于比例试算'))+
+     actions(btn('plBatCalc','更新试算','primary',b.id))+'<div id="sqBatOut" role="status"></div>'+
+     text('本窗口不会写入测量记录。仅用电阻网络，在独立的两个端点之间求解。内部钳位、指示灯、外接设备和电池自放电均未建模。'));
+   if(isnum(explicitVoltage(b)))batteryCalc(b);
+ }
+ function batteryCalc(b){
+   const root=$('sqBatOut');root.replaceChildren();
+   const v=number('sqBatV'),capacity=number('sqBatMAh');
+   if(capacity!==null&&(!(capacity>0)||capacity>1e9))throw Error('请提供有效的电池容量或留空');
+   const q=Preflight.atVoltage(b,v);
+   root.innerHTML=metrics([['纯电阻电流',UA(q.ua),'恒压 '+V(v)],['30 天电量',num(q.mah,3)+' mAh',capacity?'占标称容量 '+num(100*q.mah/capacity,2)+'%':'按 720 小时计算'],['等效电阻',ohm(b.ohm),'不含外部负载']])+
+    (q.taps.length?rows(['中间网络','对应引脚','相对 '+h(b.b)],q.taps.map(t=>[h(t.net),h(t.pins.join('、')),h(V(t.volts))])):'')+
+    (q.probe?text('入口电阻 '+h(q.probe.red)+' 至 '+h(q.probe.black)+' 的理想压降为 '+h(V(q.probe.volts))+'。该电阻电流 '+h(UA(q.probe.ua))+'。'):'');
+ }
  function draw(){
    const p=plan(),{log,fw,item}=read();
    const quick=card('补充证据','<div class="pl-files">'+
@@ -183,7 +247,7 @@ function PlannerUI(api){
    const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
    return '<div class="pl-work">'+label+strip(p)+msg+(p.queue.length?head(p.queue[0],p):'')+
-    '<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
+     beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
 
@@ -368,6 +432,9 @@ function PlannerUI(api){
  }
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
+   if(a==='plDesign')return showDialog('投板前复核',beforePanel(true));
+   if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
+   if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));
   if(a==='plMeter')return meterDialog();
   if(a==='plUseEvidence')return applyNote();
   if(a==='plSaveMeter')return saveMeter();

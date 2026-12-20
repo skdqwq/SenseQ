@@ -89,6 +89,26 @@ const Labbook=(()=>{
     if(v.note)lines.push('- 备注　'+esc(v.note));
     lines.push('');
    }
+   const pf=r.preflight;
+   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length)){
+    const pre=node?require('./preflight.js'):Preflight;
+    lines.push('## 投板前复核','','以下为设计推算与核对提示。端间试算中，非电阻负载视作高阻，不计入整机实测。','');
+    for(const b of pf.batteries){
+     lines.push('- '+esc(pre.describe(b)),'  - '+esc(b.path.join(' → ')));
+     const voltage=Object.hasOwn(env.sleep||{},b.a)?env.sleep[b.a]:env.rails?.[b.a];
+     if(r.analysis.circuit.ground===b.b&&finite(voltage)&&voltage>0&&voltage<=100&&b.uaPerV>0){
+      const q=pre.atVoltage(b,voltage);
+      lines.push('  - '+val(voltage,'V')+' 下为 '+val(q.ua)+'，按恒压 30 天折合 '+val(q.mah,'mAh')+'。');
+      for(const t of q.taps)lines.push('  - '+esc(t.net+'（'+t.pins.join('、')+'）相对 '+b.b)+' 为 '+val(t.volts,'V')+'。');
+     }
+    }
+    for(const t of pf.checks){
+     lines.push('- '+esc(t.text));
+     if(t.source)lines.push('  - 条件依据　'+esc(t.source));
+     if(t.points)lines.push('  - 端点　'+esc(t.points.join(' · ')));
+    }
+    lines.push(...pf.notes.map(t=>'- '+esc(t)),'');
+   }
    lines.push('## 适用范围','',...plan.notes.map(t=>'- '+esc(t)),'- '+r.analysis.circuit.unknown.length+' 个器件缺少工作点模型。未命中不能证明整板合格。','');
    return lines.join('\n');
  }

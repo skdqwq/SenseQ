@@ -63,6 +63,7 @@
 #plNative{display:block;width:100%;max-height:44vh;background:white;border-radius:8px;border:1px solid #dae4e3;margin-top:8px}
 
 #csvStatus:not([hidden]){position:fixed;inset:auto 12px 24px;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:15px;width:min(640px,92vw);margin:0 auto;background:#113e3b;color:#e2fff3;box-shadow:0 8px 30px #112e2850;border:1px solid #85c8b5;padding:16px 20px;border-radius:16px}#csvNotice{flex:1 1 210px;overflow-wrap:anywhere}#csvStatus progress{flex:1 1 120px;width:120px;max-width:100%;accent-color:#60ddbb}#csvStatus button{color:#134338}
+.sq-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:12px;margin:14px 0 2px}.sq-note{padding:15px;border:1px solid var(--hair);border-radius:12px;overflow-wrap:anywhere;background:var(--thin)}.sq-note p{line-height:1.65;margin:8px 0 2px}.sq-note .actions{margin-top:5px}.sq-route{color:var(--good);font-weight:600;font-size:13px;padding:7px 0}#sqBatOut{margin:14px 0;overflow-wrap:anywhere}@media print{.sq-note{break-inside:avoid}.sq-notes{display:block}.sq-note+.sq-note{margin-top:10px}}
 #panel:has(#meterGallery){max-width:min(960px,94vw)}#meterGallery{min-width:0}#meterGallery .bode{min-width:545px;max-height:256px}#meterGallery pre{white-space:pre-wrap;overflow-wrap:anywhere}#meterGallery h3{margin-top:15px}
 </style>
 </head>
@@ -84,7 +85,7 @@
   <div id="tabs" aria-label="视图"></div>
   <div id="error" role="alert" hidden></div>
   <div id="main"></div>
-  <footer>SenseQ 2.1 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
+  <footer>SenseQ 2.1.1 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
 <input id="fwFile" type="file" accept=".ino,.h,.cpp,.c,.cc,.hpp,.txt" hidden>
@@ -2112,6 +2113,200 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MuxCase;
 
 ;
 'use strict';
+// Topology-only tests. No pin is shorted by an alias of its name. Never infer cell voltage.
+const Preflight=(()=>{
+ const node=typeof require==='function',N=node?require('./network.js'):Network,R=node?require('./engine.js'):Review;
+ const f=x=>String(x??'').trim(),pin=(u,p)=>u.id+'.'+p.no;
+ const gnd=/^(?:[A-Z]*GND[0-9]*|VSS[0-9]*|0V|0|BAT[-_]?N|B-|BAT-|VBAT-|BATT-)$/i;
+ const pos=/^(?:VBAT(?:TERY)?[0-9]*|VBATT|BATT?(?:ERY)?(?:[+_]?P|\+)?|BVCC|B\+|BAT_VCC|V_BAT|V_BATT|VBAT\+)$/i;
+ const contact=/^(SW|S|K)\d/i,capUnit=/^(\d+(?:\.\d+)?)\s*([pnuµμm])F$/i;
+ const edge=(map,a,b,o)=>{if(!map.has(a))map.set(a,[]);map.get(a).push({to:b,e:o})};
+ function capacityMismatch(u){
+   const p=u.properties||{},val=f(u.original),rated=R.capUF(val);
+   if(!(rated>0)||!capUnit.test(val))return;
+   const srcs=[['Description',f(p.Description).match(/(?:^|[;；,\n])\s*(?:容值|标称电容|电容量|电容值|标称容量|capacitance)\s*[:：=]\s*(\d+(?:\.\d+)?\s*[pnuµμm]F)(?=$|[\s;；,，±])/i)],
+    ['LCSC Part Name',f(p['LCSC Part Name']).match(/^\s*(\d+(?:\.\d+)?\s*[pnuµμm]F)(?=$|[\s,±])/i)]];
+   for(const [key,m] of srcs)if(m){
+    const other=R.capUF(m[1]);if(!(other>0)||Math.abs(other-rated)<Math.max(other,rated)*1e-8)continue;
+    return {kind:'cap',id:u.id,field:key,declaredUF:rated,listedUF:other,text:u.id+' 的设计值为 '+val+'，'+key+' 标注 '+m[1]+(u.part?'（'+u.part+'）':'')+'。按电路要求统一容值、料号和封装。'};
+   }
+ }
+ function port(u){
+   if(u.pins.length!==2||!u.pins.every(t=>t.net))return;
+   const names=u.pins.map(t=>[f(t.net),f(t.name)]);
+   const negative=names.map(a=>a.some(v=>gnd.test(v)||v==='-'||v==='−'));
+   const positive=names.map(a=>a.some(v=>pos.test(v)||v==='+'));
+   const named=/^(?:BT|BAT|BATT|BATTERY|CELL|GB)[_-]?\d/i.test(u.id);
+   const strong=names.map(a=>a.some(v=>pos.test(v)));
+   if(!named&&(!/^(?:J|P|CN|CON|X|H)\d/i.test(u.id)||!(strong[0]&&negative[1]||strong[1]&&negative[0])))return;
+   const direction=negative[0]&&!negative[1]&&!positive[0]?1:negative[1]&&!negative[0]&&!positive[1]?0:positive[0]&&!positive[1]&&!negative[0]?0:positive[1]&&!positive[0]&&!negative[1]?1:null;
+   const a=u.pins[direction??0],b=u.pins[1-(direction??0)];
+   return {id:u.id,a:a.net,b:b.net,pa:pin(u,a),pb:pin(u,b),inferred:direction!==null,basis:named?'电池位号':'双针接口与电池网名'};
+ }
+ function solvePort(src,adj,at){
+   const {a,b}=src;
+   // Reconstruct an actual series path for navigation. Compute total input current
+   // with the *entire* connected resistor graph including parallel and bridge edges.
+   const q=[a],prev=new Map([[a,null]]),edges=new Map(),short=[a],zeros=new Set(short);
+   if(a===b)return {...src,short:true,via:[],path:[a]};
+   for(let i=0;i<q.length;i++){
+     for(const l of adj.get(q[i])||[]){
+       edges.set(l.e.id,l.e);
+       if(prev.has(l.to))continue;
+       prev.set(l.to,{from:q[i],id:l.e.id});q.push(l.to);
+     }
+   }
+   if(!prev.has(b))return null;
+   for(let i=0;i<short.length;i++)for(const l of adj.get(short[i])||[])if(l.e.value===0&&!zeros.has(l.to)){zeros.add(l.to);short.push(l.to)}
+   if(zeros.has(b)){
+     const steps=new Map([[a,null]]),list=[a];
+     for(let i=0;i<list.length;i++)for(const l of adj.get(list[i])||[])if(l.e.value===0&&!steps.has(l.to)){list.push(l.to);steps.set(l.to,{from:list[i],id:l.e.id})}
+     for(const [k,v] of steps)prev.set(k,v);
+   }
+   const path=[b],via=[];
+   for(let t=b;t!==a;){const v=prev.get(t);path.push(v.id,v.from);via.push(v.id);t=v.from}
+   path.reverse();via.reverse();
+   if(zeros.has(b))return {...src,short:true,path,via};
+   if(edges.size>2500||q.length>1500)return {...src,uncertain:true,path,via};
+   const z=N.solve({nodes:q,ground:b,rails:{[a]:1},elements:[...edges.values()]});
+   const g=z.railCurrent[a],back=z.railCurrent[b];
+   if(z.errors.length||!Number.isFinite(g)||!(g>0)||!Number.isFinite(back)||!Number.isFinite(1/g)||!Number.isFinite(g*1e6)||Math.abs(g+back)>Math.max(g*1e-6,1e-14))return {...src,uncertain:true,path,via};
+   const taps=[],switches=[],active=[];
+   for(const n of q){
+    const volts=z.volts[n];
+    if(!Number.isFinite(volts)||volts < -1e-6||volts>1+1e-6)return {...src,uncertain:true,path,via};
+    const links=[];
+    for(const {u,p} of at.get(n)||[]){
+     if(u.kind==='R'||u.kind==='C'||u.id===src.id)continue;
+     if(contact.test(u.id)&&!switches.some(x=>x.id===u.id)){
+       const m=f(u.properties?.Description).match(/(?:触点电流|接点电流|Contact Current)\s*[:：]\s*(\d+(?:\.\d+)?\s*m?A)\b/i);
+       switches.push({id:u.id,at:pin(u,p),net:n,rating:m?.[1]||''});
+     }
+     if(links.length<15)links.push(pin(u,p));
+    }
+    if(n!==a&&n!==b&&links.length)taps.push({net:n,pins:links,fraction:volts});
+   }
+   for(const e of edges.values()){
+    const du=z.volts[e.a]-z.volts[e.b],ua=e.value>0?Math.abs(du)/e.value*1e6:0;
+    if(e.value>0&&ua>g*1e-3)active.push({id:e.id,value:e.value,from:du>=0?e.a:e.b,to:du>=0?e.b:e.a,drop:Math.abs(du),uaPerV:ua});
+   }
+   active.sort((x,y)=>Number(zeros.has(y.from))-Number(zeros.has(x.from))||y.uaPerV-x.uaPerV||x.id.localeCompare(y.id,'en'));
+   const lead=active[0],terms=(at.get(lead?.from)||[]).filter(t=>t.u.id===lead?.id);
+   const red=terms[0]?.p,black=terms[0]?.u.pins.find(t=>t.net===lead.to);
+   const probe=lead&&red&&black?{...lead,red:lead.id+'.'+red.no,black:lead.id+'.'+black.no}:null;
+   return {...src,path,via,ohm:1/g,uaPerV:g*1e6,taps,switches,probe,active,parallel:active.some(e=>!via.includes(e.id)),kcl:z.maxKCL};
+ }
+ // A designer supplies port roles and the load's required supply capability.
+ // Verify the proposed topology, including both returns, before comparing power.
+ function checkCapacity(config,parts,c){
+   if(config==null)return [];
+   if(!Array.isArray(config)||config.length>20)throw Error('powerChains 需要数组，最多 20 条');
+   const pins=new Map(),pathNet=new Map();
+   for(const u of parts.values())for(const p of u.pins)if(p.net){
+    const k=pin(u,p);pins.set(k,pins.has(k)?null:{u,p});
+   }
+   for(const e of c.elements)if((e.type==='R'&&e.value===0||e.type==='L')&&parts.has(e.id)){
+     edge(pathNet,e.a,e.b,e);edge(pathNet,e.b,e.a,e);
+   }
+   function between(a,b){
+     if(a===b)return [];
+     const list=[a],prev=new Map([[a,null]]);
+     for(let i=0;i<list.length;i++)for(const l of pathNet.get(list[i])||[]){
+       if(prev.has(l.to))continue;
+       prev.set(l.to,{from:list[i],id:l.e.id});list.push(l.to);
+       if(l.to===b){const ids=[];for(let x=b;x!==a;){const y=prev.get(x);ids.push(y.id);x=y.from}return ids.reverse()}
+     }
+     return null;
+   }
+   return config.map((v,i)=>{
+     const at='powerChains['+i+'] ';
+     if(!v||typeof v!=='object'||Array.isArray(v))throw Error(at+'需要指定供电关系');
+     const groups={source:2,contact:2,converter:4,load:2},nodes={},refs=new Set(),points=[];
+     for(const [k,len] of Object.entries(groups)){
+       const a=v[k];
+       if(!Array.isArray(a)||a.length!==len||a.some(t=>typeof t!=='string'||!pins.get(t))||new Set(a).size!==len)throw Error(at+k+' 脚号缺失、重复、未接网或器件未装');
+       const group=new Set(a.map(t=>pins.get(t).u.id)),id=[...group][0];
+       if(group.size!==1||refs.has(id))throw Error(at+'请为各角色分别指定同一器件的引脚');
+       refs.add(id);nodes[k]=a.map(t=>pins.get(t).p.net);points.push(...a);
+     }
+     const [pos,neg]=nodes.source,[from,to]=nodes.contact,[vin,ret,vout,ref]=nodes.converter,[pwr,g]=nodes.load;
+     const partsList=[...refs],sw=parts.get(partsList[1]);
+     const got=f(sw.properties?.Description).match(/(?:触点电流|接点电流|Contact Current)\s*[:：]\s*(\d+(?:\.\d+)?)\s*(m?A)\b/i);
+     const spec=got?Number(got[1])*(got[2].toLowerCase()==='a'?1000:1):null;
+     const limit=v.contactMA??spec;
+     if(!(limit>0&&limit<=1e8&&Number.isFinite(limit)))throw Error(at+'没有有效的触点额定电流，请填写 contactMA');
+     if(spec!==null&&Math.abs(limit-spec)>1e-8)throw Error(at+'触点电流与网表描述冲突，需先核实');
+     const {outputV,minSupplyMA}=v;
+     const railV=c.ground===neg&&Object.hasOwn(c.rails,pos)?c.rails[pos]:null;
+     if(railV!=null&&v.sourceV!=null&&railV!==v.sourceV)throw Error(at+'端间电压与常态工况冲突。请同步更新或省略 sourceV');
+     const sourceV=v.sourceV??railV;
+     if(![sourceV,outputV,minSupplyMA].every(x=>Number.isFinite(x)&&x>0&&x<=1e8))throw Error(at+'请填写正数 sourceV、outputV 和 minSupplyMA');
+     const routes=[[pos,from],[to,vin],[neg,ret],[vout,pwr],[ref,g]].map(([a,b])=>between(a,b));
+     const base={kind:'supply',id:sw.id,points,parts:partsList,routes,sourceV,outputV,minSupplyMA,contactMA:limit,fromProperties:spec!==null,source:f(v.basis).slice(0,360)};
+     const wrong=[[pos,neg],[vin,ret],[vout,ref],[pwr,g],[pos,vin],[from,to]].some(([a,b])=>between(a,b)!==null);
+     if(routes.some(x=>!x)||wrong)return {...base,status:'unknown',text:sw.id+' 的串联关系、返回路径或选定引脚与配置不符。检查端点及旁路，未应用功率折算。'};
+     const needMA=outputV*minSupplyMA/sourceV,availableMA=sourceV*limit/outputV;
+     if(![needMA,availableMA].every(x=>Number.isFinite(x)&&x>0))throw Error(at+'电流折算超出范围');
+     const over=needMA>limit;
+     return {...base,status:over?'insufficient':'review',needMA,availableMA,
+       text:sw.id+' 触点 '+fmt(limit)+' mA，若由 '+partsList[0]+' 单独经 '+partsList[2]+' 为 '+partsList[3]+' 提供 '+fmt(outputV)+' V / '+fmt(minSupplyMA)+' mA 的供电能力，'+fmt(sourceV)+' V 输入即使无损也需 '+fmt(needMA,2)+' mA。'+(over?'按该条件触点能力不足。':'未计损耗、浪涌和其他负载，仍需复核。')+'这是供电能力核算，不代表负载持续吸取该电流。'};
+   });
+ }
+ function scan(c,raw,env={}){
+   const data=raw?.netlist||raw?.sch||raw;
+   const attrs=new Map(Object.values(data?.components||{}).map(v=>[f(v.props?.Designator||v.props?.['位号']),v.props]));
+   const result={batteries:[],checks:[],notes:[]},ports=[],at=new Map(),adj=new Map(),parts=new Map();
+   for(const part of c.parts){
+    if(part.dnp||c.format!=='JLCEDA')continue;
+    const properties=attrs.get(part.id)||{};
+    const u={...part,properties,original:properties.Value||properties.Capacitance||properties['容值']||properties['值'],part:properties['Manufacturer Part']};
+    parts.set(u.id,u);
+    const src=port(u);if(src)ports.push(src);
+    if(u.kind==='C'){const conflict=capacityMismatch(u);if(conflict)result.checks.push(conflict)}
+    const groundOpen=u.pins.filter(p=>!p.net&&/^(?:[ADP]?GND|VSS)\d*$/i.test(p.name));
+    if(/^(U|IC)\d/i.test(u.id)&&groundOpen.length&&u.pins.some(p=>p.net&&/^(?:[ADP]?GND|VSS)\d*$/i.test(p.name))){
+      result.checks.push({kind:'return',id:u.id,text:groundOpen.slice(0,5).map(p=>pin(u,p)+' '+p.name).join('、')+' 在网表中无网络，另有地脚已接。核对当前版本的手册、回流要求和符号引脚，不能直接认定漏连。'});
+    }
+    for(const p of u.pins)if(p.net){if(!at.has(p.net))at.set(p.net,[]);at.get(p.net).push({u,p})}
+   }
+   for(const e of c.elements)if(e.type==='R'&&parts.get(e.id)?.kind==='R'&&Number.isFinite(e.value)&&e.value>=0&&e.a!==e.b){
+    edge(adj,e.a,e.b,e);edge(adj,e.b,e.a,e);
+   }
+   if(ports.length>24)result.notes.push('电池候选超过 24 个，只对前 24 个进行独立回路检查。');
+   for(const src of ports.slice(0,24)){
+    const p=solvePort(src,adj,at);if(p)result.batteries.push(p);
+   }
+   for(const u of parts.values())if(/^LED\d/i.test(u.id)&&u.pins.length===2){
+    const a=u.pins.find(p=>/^A(?:NODE)?$/i.test(p.name)),k=u.pins.find(p=>/^(C|K|CATHODE)$/i.test(p.name));
+    if(!a?.net||!k?.net||!gnd.test(k.net))continue;
+    for(const t of adj.get(a.net)||[])if(t.e.value>0&&(/^(?:VCC|VDD|VBUS|V[A-Z]*IN|[+]?\d+(?:[.V]\d+)?V?)$/i.test(t.to)&&/[V]/i.test(t.to)||pos.test(t.to))){
+     result.checks.push({kind:'led',id:u.id,net:t.to,resistor:t.e.id,text:t.to+' 经 '+t.e.id+'、'+u.id+' 到 '+k.net+'。核对该电源保持供电时的指示灯电流，需实际正向压降。'});break;
+    }
+   }
+   result.checks.unshift(...checkCapacity(env.powerChains,parts,c));
+   if(result.checks.length>60){result.notes.push('装配与引脚提示仅显示前 60 项。');result.checks.length=60}
+   return result;
+ }
+ const fmt=(n,d=4)=>String(+n.toFixed(d));
+ function describe(b){
+   const title=b.pa+' '+b.a+' ↔ '+b.pb+' '+b.b;
+   if(b.short)return title+' 存在同网或零欧直通，先断电核对。';
+   if(b.uncertain)return title+' 存在电阻通路，规模或数值一致性检查未通过，未给出电流。';
+   const sw=b.switches.map(t=>t.id+(t.rating?'（标注 '+t.rating+'）':'')).join('、');
+   return title+' 的纯电阻网络等效 '+R.ohms(b.ohm)+'，每伏约 '+fmt(b.uaPerV)+' µA。'+(sw?'这条路径不经过 '+sw+'的触点。':'')+(b.parallel?'总电流已包含并联路径，单条路径仅用于定位。':'');
+ }
+ function atVoltage(b,v){
+   if(!Number.isFinite(v)||v<=0||v>100||!(b.uaPerV>0))throw Error('请填写大于 0 且不超过 100 的端间电压用于数学试算。');
+   const ua=v*b.uaPerV,mah=ua*24*30/1000;
+   if(!Number.isFinite(mah))throw Error('试算超出范围');
+   return {ua,mah,taps:b.taps.map(t=>({...t,volts:v*t.fraction})),probe:b.probe?{...b.probe,volts:b.probe.drop*v,ua:b.probe.uaPerV*v}:null};
+ }
+ return {scan,describe,atVoltage};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Preflight;
+
+;
+'use strict';
 const Sense=(()=>{
  const node=typeof require==='function',N=node?require('./network.js'):Network,P=node?require('./power.js'):PowerScope,F=node?require('./pathfinder.js'):Pathfinder,X=node?require('./muxcase.js'):MuxCase;
  const finite=Number.isFinite;
@@ -2133,6 +2328,7 @@ const Sense=(()=>{
    return {from,to,points,output:o.output,input:o.input,data,errors:[...errors]};
  }
  const Modes=node?require('./power-modes.js'):PowerModes;
+ const Before=node?require('./preflight.js'):Preflight;
  function run(original,config,data){
     let raw=original,env=config,pre,mux=null;
     if(env.mux){
@@ -2142,6 +2338,7 @@ const Sense=(()=>{
     }
     const {analysis,power}=P.inspect(raw,env,data.facts,data.catalog,pre),c=analysis.circuit;
     const trace=F.discover(c,env);
+    const preflight=Before.scan(c,raw,env);
     trace.modes=Modes.scan(c);
     const ac=sweep(c,env.ac);
     const totals={danger:0,risk:0,ask:0,ok:0};
@@ -2150,14 +2347,14 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.1',analysis,power,trace,ac,mux,totals};
+    return {version:'SenseQ 2.1',buildVersion:'2.1.1',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
-   return {version:r.version,coverage:a.circuit.totals,counts:r.totals,plan:a.plan,gates:a.gates,lines:a.lines,issues:a.issues,unknown:a.circuit.unknown,models:a.circuit.models,notes:a.circuit.notes,
+   return {version:r.version,buildVersion:r.buildVersion,coverage:a.circuit.totals,counts:r.totals,plan:a.plan,gates:a.gates,lines:a.lines,issues:a.issues,unknown:a.circuit.unknown,models:a.circuit.models,notes:a.circuit.notes,
      witnesses:a.witnesses,boundary:a.boundary,volts:a.nominal.volts,voltageRanges:a.voltageRanges,components:a.componentRanges,
      errors:a.nominal.errors,residualA:a.nominal.maxKCL,unresolved:a.nominal.unknown,omitted:a.invalidReg,
-     power:r.power,trace:r.trace,ac:r.ac,mux:r.mux};
+     power:r.power,trace:r.trace,preflight:r.preflight,ac:r.ac,mux:r.mux};
  }
  return {run,summary,sweep};
 })();
@@ -2610,6 +2807,7 @@ const Triage=(()=>{
   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
  }
  const bounds=node?require('./reading-bounds.js'):ReadingBounds;
+ const pre=node?require('./preflight.js'):Preflight;
  const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
@@ -2741,6 +2939,23 @@ const Triage=(()=>{
        points:[pick.red,pick.black,...b.taps.flatMap(t=>t.pins)],nets:[b.rail,pick.from,pick.to,...b.sinks],path:[b.rail,...b.via,...b.sinks],
        estimateUA:b.ua,qualified:physical,rail:b.rail,probe:pick,feedback:reg,branch:b.key,action:'branch'
       });
+   }
+   for(const q of r.preflight?.checks||[])if(q.kind==='supply'&&q.status==='insufficient'){
+     add('limit',['supply',q.points,q.sourceV],0,{action:'design',label:'条件供电能力',title:'先复核 '+q.id+' 的触点额定电流',
+       why:q.text,points:q.points,path:q.parts,supply:q,test:'核对触点手册、实际电池范围和充放电两向峰值。调整设计前不要带载试验。',
+       expected:'检查转换效率、瞬态、并联供电和其他负载。配置中的角色与供电条件需人工确认。'});
+   }
+   for(const b of r.preflight?.batteries||[]){
+     if(!b.short&&p.branches.some(q=>q.allDeclared&&[b.a,b.b].includes(q.rail)&&q.via.includes(b.via[0])&&q.via.includes(b.via.at(-1))))continue;
+     const loc=b.taps?.flatMap(t=>t.pins)||[],lead=b.probe;
+     const unknown=b.uncertain||b.short;
+     add(b.short?'limit':'battery',[b.id,b.a,b.b],b.short?0:env.meterNet?38:11,{
+       title:b.short?'先排查 '+b.id+' 两端直通':'核对 '+b.id+' 两端的常接电阻通路',label:b.short?'断电检查':'电池端复核',
+       points:[b.pa,b.pb,lead?.red,lead?.black,...loc],nets:b.path.filter((n,i)=>i%2===0),path:[b.a,...b.via,b.b],
+       why:pre.describe(b),action:unknown?'design':'battery',battery:b.id,
+       test:b.short?'断开电源，核对网表、实物装配和连接器方向，确认前禁止接电。':'在图上核对 '+b.via.join('、')+' 是否都装配。'+(loc.length?'查 '+loc.join('、')+' 在掉电时的输入状态。':''),
+       expected:unknown?'确认网络与额定值后再计算。':'计算仅包含电阻，其他引脚按高阻。核实电池端极性与实际电压，不能直接当作整机电流。'
+     });
    }
    if(!plans.length){
     const candidate=Object.keys(r.power.rails).find(n=>n!==g);
@@ -3022,6 +3237,26 @@ const Labbook=(()=>{
     if(v.note)lines.push('- 备注　'+esc(v.note));
     lines.push('');
    }
+   const pf=r.preflight;
+   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length)){
+    const pre=node?require('./preflight.js'):Preflight;
+    lines.push('## 投板前复核','','以下为设计推算与核对提示。端间试算中，非电阻负载视作高阻，不计入整机实测。','');
+    for(const b of pf.batteries){
+     lines.push('- '+esc(pre.describe(b)),'  - '+esc(b.path.join(' → ')));
+     const voltage=Object.hasOwn(env.sleep||{},b.a)?env.sleep[b.a]:env.rails?.[b.a];
+     if(r.analysis.circuit.ground===b.b&&finite(voltage)&&voltage>0&&voltage<=100&&b.uaPerV>0){
+      const q=pre.atVoltage(b,voltage);
+      lines.push('  - '+val(voltage,'V')+' 下为 '+val(q.ua)+'，按恒压 30 天折合 '+val(q.mah,'mAh')+'。');
+      for(const t of q.taps)lines.push('  - '+esc(t.net+'（'+t.pins.join('、')+'）相对 '+b.b)+' 为 '+val(t.volts,'V')+'。');
+     }
+    }
+    for(const t of pf.checks){
+     lines.push('- '+esc(t.text));
+     if(t.source)lines.push('  - 条件依据　'+esc(t.source));
+     if(t.points)lines.push('  - 端点　'+esc(t.points.join(' · ')));
+    }
+    lines.push(...pf.notes.map(t=>'- '+esc(t)),'');
+   }
    lines.push('## 适用范围','',...plan.notes.map(t=>'- '+esc(t)),'- '+r.analysis.circuit.unknown.length+' 个器件缺少工作点模型。未命中不能证明整板合格。','');
    return lines.join('\n');
  }
@@ -3274,7 +3509,23 @@ function PlannerUI(api){
    const dot=(x,y,color='#8ce7c9')=>'<circle cx="'+x+'" cy="'+y+'" r="4.1" fill="'+color+'"/>';
    const block=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" stroke="#5d8e87" fill="#214f4b"/>';
    let d='',legend='按网表整理的连接线索';
-   if(t.action==='branch'){
+   if(t.supply){
+     const q=t.supply,[src,sw,mod,load]=q.parts;
+     const caption=q.routes[3].join(' · ');
+     d=line('M96 84H116M202 84H222M308 84H328')+
+       [src,sw,mod,load].map((k,i)=>block(10+i*106,58,86,52)+v(53+i*106,90,k,i===1?'#ffdaab':'#fff',16)).join('')+
+       v(53,42,V(q.sourceV),'#cef5ec',14)+v(159,42,num(q.contactMA,2)+' mA','#ffcf8e',14)+
+       v(265,42,V(q.outputV),'#cef5ec',14)+v(371,42,num(q.minSupplyMA,2)+' mA','#cef5ec',14)+
+       v(212,142,'输入至少 '+num(q.needMA,2)+' mA · 理想无损','#ffdaab',16);
+     legend='条件供电方向　'+src+' → '+sw+' → '+mod+' → '+(caption?caption+' → ':'')+load;
+   }else if(t.action==='battery'){
+     const z=result.preflight.batteries.find(x=>x.id===t.battery);
+     const chain=z.via.length<=5?z.via:[z.via[0],'…',z.via.at(-1)],dx=340/chain.length;
+     d=line('M40 85H380')+dot(40,85)+dot(380,85)+v(39,57,z.pa,'#fddbae',14,'start')+v(382,57,z.pb,'#fddbae',14,'end')+
+       chain.map((k,i)=>block(40+dx*i+6,68,dx-12,34)+v(40+dx*(i+.5),90,k,'#fff',13)).join('')+
+       v(210,32,ohm(z.ohm)+'  ·  '+num(z.uaPerV,4)+' µA/V','#fff',19)+v(210,139,(z.taps[0]?.net||z.a)+'   /   '+z.b,'#bceadf',15);
+     legend=z.parallel?'路径示例 · 总电流包含并联电阻':'两端口电阻通路 · 非电阻负载按高阻处理';
+   }else if(t.action==='branch'){
      const k=t.probe;
      d=line('M58 114H155L163 102 177 126 191 102 205 126 219 102 233 126 247 102 261 126 269 114H366')+
      line('M97 114V44H177M247 44H327V114','#fbcc8c')+dot(97,114,'#ffd198')+dot(327,114,'#ffd198')+
@@ -3309,6 +3560,8 @@ function PlannerUI(api){
 
  function entry(t,alt=false){
    const {item,log}=read(),b=book(),k=openKey(t),css=alt?'alt':'primary';
+   if(t.action==='battery')return btn('plBattery','试算电池电压',css,t.battery);
+   if(t.action==='design')return btn('plDesign','查看核对依据',css);
    if(t.action==='review')return btn('tab','核对供电限制',css,'review');
    if(t.action==='config')return btn('config','补充工况',css);
    if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
@@ -3367,6 +3620,52 @@ function PlannerUI(api){
    if(p.latest)content+=text('最近可比操作后'+(p.latest.budgetState==='boundary'?'的误差范围覆盖目标，需复测':isnum(p.latest.residual)?p.latest.residual>0?'仍超目标 '+UA(p.latest.residual):'读数在目标内':'还需要目标电流')+'。各组操作独立，不累加差值。');
    return card('复测记录',content,btn('plMarkdown','导出排查单','linkbtn'));
  }
+ function beforePanel(full=false){
+   const {result,env}=read(),data=result.preflight;
+   if(!data||!data.batteries.length&&!data.checks.length&&!data.notes.length)return '';
+   const rows=[];
+   for(const b of data.batteries){
+     const safe=!b.short&&!b.uncertain,taps=safe?b.taps.flatMap(t=>t.pins).join('、'):'';
+     const v=explicitVoltage(b),q=safe&&isnum(v)?Preflight.atVoltage(b,v):null;
+     rows.push('<div class="sq-note">'+tag(b.short?'danger':'risk','电池端')+' <b>'+h(b.id)+'</b>'+text(h(Preflight.describe(b)))+
+       '<div class="sq-route">'+h([b.a,...b.via,b.b].join(' → '))+'</div>'+
+       (taps?text('需核对掉电状态的引脚　'+h(taps)):'')+
+       (q?text('按 '+h(V(v))+'、其余引脚高阻试算　<b>'+h(UA(q.ua))+'</b>，恒压 30 天约 '+h(num(q.mah,2))+' mAh。'):'')+
+       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id)):'')+'</div>');
+   }
+   const names={return:'地脚',cap:'容值',led:'指示灯',supply:'供电'};
+   for(const t of data.checks){
+     const route=t.kind==='supply'?text('条件输入　'+h(t.source||'按所填端口角色和负载要求核算。')+(t.fromProperties?' 触点额定值取自器件描述。':''))+
+       (full?text('端点　'+h(t.points.join(' · ')))+text('中间元件　'+h(t.routes.flat().filter(Boolean).join('、')||'无')):''):'';
+     rows.push('<div class="sq-note">'+tag(t.status==='insufficient'?'danger':'risk',names[t.kind])+' <b>'+h(t.id)+'</b>'+text(h(t.text))+route+'</div>');
+   }
+   return card('投板前复核 · '+rows.length+' 项',text('仅列出网表、器件属性和已填条件支持的线索。电池试算独立于整板读数，表中未合并不同地网。')+
+     '<div class="sq-notes">'+rows.join('')+'</div>'+data.notes.map(z=>text(h(z))).join(''));
+ }
+ function explicitVoltage(b){
+   const {env,result}=read();
+   if(result.analysis.circuit.ground!==b.b)return null;
+   const v=Object.hasOwn(env.sleep||{},b.a)?env.sleep[b.a]:env.rails?.[b.a];
+   return isnum(v)&&v>0&&v<=100?v:null;
+ }
+ function batteryDialog(b){
+   if(!b||b.short||b.uncertain)throw Error('此电池端口无法试算');
+   const reference='以下假定 '+b.pa+' 相对 '+b.pb+' 为正，仅作数学试算。请核实极性、器件实装和其他引脚状态。';
+   showDialog('电池两端的电阻通路',text(h(reference))+box('<b>'+h(Preflight.describe(b))+'</b>'+text(h(b.path.join(' → '))))+
+     fields(field('sqBatV','端间电压 (V)',explicitVoltage(b)??'','请填电池电压'),field('sqBatMAh','标称容量 (mAh，可选)','','只用于比例试算'))+
+     actions(btn('plBatCalc','更新试算','primary',b.id))+'<div id="sqBatOut" role="status"></div>'+
+     text('本窗口不会写入测量记录。仅用电阻网络，在独立的两个端点之间求解。内部钳位、指示灯、外接设备和电池自放电均未建模。'));
+   if(isnum(explicitVoltage(b)))batteryCalc(b);
+ }
+ function batteryCalc(b){
+   const root=$('sqBatOut');root.replaceChildren();
+   const v=number('sqBatV'),capacity=number('sqBatMAh');
+   if(capacity!==null&&(!(capacity>0)||capacity>1e9))throw Error('请提供有效的电池容量或留空');
+   const q=Preflight.atVoltage(b,v);
+   root.innerHTML=metrics([['纯电阻电流',UA(q.ua),'恒压 '+V(v)],['30 天电量',num(q.mah,3)+' mAh',capacity?'占标称容量 '+num(100*q.mah/capacity,2)+'%':'按 720 小时计算'],['等效电阻',ohm(b.ohm),'不含外部负载']])+
+    (q.taps.length?rows(['中间网络','对应引脚','相对 '+h(b.b)],q.taps.map(t=>[h(t.net),h(t.pins.join('、')),h(V(t.volts))])):'')+
+    (q.probe?text('入口电阻 '+h(q.probe.red)+' 至 '+h(q.probe.black)+' 的理想压降为 '+h(V(q.probe.volts))+'。该电阻电流 '+h(UA(q.probe.ua))+'。'):'');
+ }
  function draw(){
    const p=plan(),{log,fw,item}=read();
    const quick=card('补充证据','<div class="pl-files">'+
@@ -3376,7 +3675,7 @@ function PlannerUI(api){
    const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
    return '<div class="pl-work">'+label+strip(p)+msg+(p.queue.length?head(p.queue[0],p):'')+
-    '<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
+     beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
 
@@ -3561,6 +3860,9 @@ function PlannerUI(api){
  }
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
+   if(a==='plDesign')return showDialog('投板前复核',beforePanel(true));
+   if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
+   if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));
   if(a==='plMeter')return meterDialog();
   if(a==='plUseEvidence')return applyNote();
   if(a==='plSaveMeter')return saveMeter();

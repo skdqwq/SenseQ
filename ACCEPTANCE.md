@@ -11,6 +11,7 @@
 | 串口和使能 | 寻找跨域收发及其与供电控制的关联，路径断开后撤回相关候选 | `node advanced-test.cjs`，`examples/coreink.enet` | 公开案例事后复盘，未量得内部电流 |
 | 外设关断 | 定位 PAC1934 关断脚，关联低速控制与刷新线索 | [首次筛查](validation/screen-frozen.json)、[修正后结果](validation/okapi-regression.json) | 首筛遗漏，事后补规则，不能计入盲测 |
 | 持续耗电 | 计算串联电阻、GPIO 偏置、仪表并联影响，分清不同测量电源 | `node triage-test.cjs`，`examples/standby.cir`、`examples/feather.enet` | 通过构造输入和公开支路复算，实板误差待测 |
+| 电池两端与供电能力 | 自动识别独立电阻网络，发现端口连接变化或触点容量不足时给出对应结果 | [复核方法](PREFLIGHT.md)、`node preflight-test.cjs` | 96 组参数变体和开路、并联、桥式、触点路径对照通过。仅为电路计算和软件测试 |
 | 周期耗电 | 带单位 CSV 按时间积分，识别 5 s 周期，与固件行号对应 | `node timing-test.cjs`，`examples/timer-simulated.cpp` | 演练基线 10 µA，活动增加 290 µA，均值 300 µA |
 | 公开仪表记录 | 大文件流式导入，单位确认，电量积分与等长时窗定位 | [七份真实采样与独立复算](METER_DATA.md)，`node verify-meters.cjs --saved` | 已复核 23,275,976 个点，七份都保留短脉冲告警，14585A 的秒、安培单位由使用者确认 |
 | 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |

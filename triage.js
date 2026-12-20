@@ -16,6 +16,7 @@ const Triage=(()=>{
   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
  }
  const bounds=node?require('./reading-bounds.js'):ReadingBounds;
+ const pre=node?require('./preflight.js'):Preflight;
  const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
@@ -147,6 +148,23 @@ const Triage=(()=>{
        points:[pick.red,pick.black,...b.taps.flatMap(t=>t.pins)],nets:[b.rail,pick.from,pick.to,...b.sinks],path:[b.rail,...b.via,...b.sinks],
        estimateUA:b.ua,qualified:physical,rail:b.rail,probe:pick,feedback:reg,branch:b.key,action:'branch'
       });
+   }
+   for(const q of r.preflight?.checks||[])if(q.kind==='supply'&&q.status==='insufficient'){
+     add('limit',['supply',q.points,q.sourceV],0,{action:'design',label:'条件供电能力',title:'先复核 '+q.id+' 的触点额定电流',
+       why:q.text,points:q.points,path:q.parts,supply:q,test:'核对触点手册、实际电池范围和充放电两向峰值。调整设计前不要带载试验。',
+       expected:'检查转换效率、瞬态、并联供电和其他负载。配置中的角色与供电条件需人工确认。'});
+   }
+   for(const b of r.preflight?.batteries||[]){
+     if(!b.short&&p.branches.some(q=>q.allDeclared&&[b.a,b.b].includes(q.rail)&&q.via.includes(b.via[0])&&q.via.includes(b.via.at(-1))))continue;
+     const loc=b.taps?.flatMap(t=>t.pins)||[],lead=b.probe;
+     const unknown=b.uncertain||b.short;
+     add(b.short?'limit':'battery',[b.id,b.a,b.b],b.short?0:env.meterNet?38:11,{
+       title:b.short?'先排查 '+b.id+' 两端直通':'核对 '+b.id+' 两端的常接电阻通路',label:b.short?'断电检查':'电池端复核',
+       points:[b.pa,b.pb,lead?.red,lead?.black,...loc],nets:b.path.filter((n,i)=>i%2===0),path:[b.a,...b.via,b.b],
+       why:pre.describe(b),action:unknown?'design':'battery',battery:b.id,
+       test:b.short?'断开电源，核对网表、实物装配和连接器方向，确认前禁止接电。':'在图上核对 '+b.via.join('、')+' 是否都装配。'+(loc.length?'查 '+loc.join('、')+' 在掉电时的输入状态。':''),
+       expected:unknown?'确认网络与额定值后再计算。':'计算仅包含电阻，其他引脚按高阻。核实电池端极性与实际电压，不能直接当作整机电流。'
+     });
    }
    if(!plans.length){
     const candidate=Object.keys(r.power.rails).find(n=>n!==g);

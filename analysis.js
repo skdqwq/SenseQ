@@ -20,6 +20,7 @@ const Sense=(()=>{
    return {from,to,points,output:o.output,input:o.input,data,errors:[...errors]};
  }
  const Modes=node?require('./power-modes.js'):PowerModes;
+ const Before=node?require('./preflight.js'):Preflight;
  function run(original,config,data){
     let raw=original,env=config,pre,mux=null;
     if(env.mux){
@@ -29,6 +30,7 @@ const Sense=(()=>{
     }
     const {analysis,power}=P.inspect(raw,env,data.facts,data.catalog,pre),c=analysis.circuit;
     const trace=F.discover(c,env);
+    const preflight=Before.scan(c,raw,env);
     trace.modes=Modes.scan(c);
     const ac=sweep(c,env.ac);
     const totals={danger:0,risk:0,ask:0,ok:0};
@@ -37,14 +39,14 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.1',analysis,power,trace,ac,mux,totals};
+    return {version:'SenseQ 2.1',buildVersion:'2.1.1',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
-   return {version:r.version,coverage:a.circuit.totals,counts:r.totals,plan:a.plan,gates:a.gates,lines:a.lines,issues:a.issues,unknown:a.circuit.unknown,models:a.circuit.models,notes:a.circuit.notes,
+   return {version:r.version,buildVersion:r.buildVersion,coverage:a.circuit.totals,counts:r.totals,plan:a.plan,gates:a.gates,lines:a.lines,issues:a.issues,unknown:a.circuit.unknown,models:a.circuit.models,notes:a.circuit.notes,
      witnesses:a.witnesses,boundary:a.boundary,volts:a.nominal.volts,voltageRanges:a.voltageRanges,components:a.componentRanges,
      errors:a.nominal.errors,residualA:a.nominal.maxKCL,unresolved:a.nominal.unknown,omitted:a.invalidReg,
-     power:r.power,trace:r.trace,ac:r.ac,mux:r.mux};
+     power:r.power,trace:r.trace,preflight:r.preflight,ac:r.ac,mux:r.mux};
  }
  return {run,summary,sweep};
 })();

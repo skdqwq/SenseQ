@@ -6,7 +6,9 @@ function render(){
  const example=I.prepare(JSON.parse(read('examples/domain-host/SenseQ.enet'))).clean;
  const scripts=read('reading-bounds.js')+'\n;\n'+read('engine.js')+'\n;\n'+read('intake.js')+'\n;\n'+read('intake-ui.js');
  const safe=JSON.stringify(example).replace(/[<>&\u2028\u2029]/g,v=>'\\u'+v.charCodeAt(0).toString(16).padStart(4,'0'));
- return read('intake.html').replace('/* EXAMPLE */',()=>safe).replace('/* SCRIPTS */',()=>scripts.replace(/<\/script/gi,'<\\/script'));
+ const notices=['LICENSE','licenses/easyeda-eprj3-skill.txt'].map(read).join('\n').replaceAll('--','- -');
+ return read('intake.template.html').replace('<!-- LICENSE -->',()=>'<!--\n'+notices+'\n-->')
+   .replace('/* EXAMPLE */',()=>safe).replace('/* SCRIPTS */',()=>scripts.replace(/<\/script/gi,'<\\/script'));
 }
 function main(args){
  if(args.length!==1||!args[0].toLowerCase().endsWith('.html')){

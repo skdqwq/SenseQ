@@ -1,6 +1,7 @@
 # Preserve native project and evidence bytes on Windows checkouts.
 * text=auto eol=lf
 examples/** -text
+offline/** -text -diff linguist-generated=true
 validation/** -text
 vendor/** -text
 licenses/** -text

@@ -9,6 +9,17 @@
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
+## 先试用，再接入工程
+
+[下载完整 ZIP](https://github.com/skdqwq/SenseQ/archive/refs/heads/main.zip) 并解压，打开 `offline` 文件夹。两份页面可以双击离线使用，无需安装或登录。代码根目录的 HTML 为开发模板。
+
+| 文件 | 用途 |
+|---|---|
+| `offline/SenseQ.html` | 排查板子。试用 12 个案例，拖入本机网表、交样 ZIP 或电流 CSV。退出前请导出需要留存的记录 |
+| `offline/Intake.html` | 准备盲测输入。提供方选 `.enet` 和对应工况，核对后导出只含精简网表及读数配置的 ZIP。先用“试填演练样例”走一遍 |
+
+`node verify-offline.cjs` 从本次源码重新生成两份页面，在内存中逐字节比对下载版本。打开源工程 `.eprj3` 和封存盲测结果使用下面的 CLI。
+
 ## 安装与首次运行
 
 安装 [Node.js 24](https://nodejs.org/)，下载并解压本仓库，在含 `senseq.cjs` 的目录打开终端。离线核心只用 Node 内置模块，不需要 npm 安装、API 密钥或 EDA 账号。

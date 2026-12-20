@@ -36,7 +36,7 @@ node senseq.cjs examples/risk/SenseQ.enet out/regulator.html --config examples/c
 
 | 用例 | 可核查的预期结果 | 证据 |
 |---|---|---|
-| 两份原生跨电源域工程 | 两份原生检查均通过。常供电上拉产生两处复核提示，切换到随电源关断的上拉后为零 | `validation/native-2.1.json` |
+| 两份原生跨电源域工程 | 两份原生检查均通过。常供电上拉产生两处复核提示，切换到随电源关断的上拉后为零 | `validation/native-2.2.json` |
 | 两份原生稳压工程 | 标称 4.389 V 和 3.2945 V，原生检查均通过 | 同上。只代表给定模型与工况 |
 | 嘉立创《波形变换电路》 | 芯片端 5 V 时偏置 2.5 V。8 V 时标称 4 V，独立 1% 电阻公差下最低 3.96 V，局部所需供电下限约 8.081 V。输入未知时保留待确认 | `validation/wave-margins.json`。原示例另有 ATTRMATCHCODE 提示 |
 | 线性网络 | 56 个固定随机种子的电阻网络，共 2664 个节点，与 NumPy 独立解对照 | `crosscheck.py`、`validation/crosscheck.json` |
@@ -50,7 +50,7 @@ node models-test.cjs
 node desk-test.cjs SenseQ-Pro.html
 ```
 
-前三项使用本地数据。网页测试需要 Playwright 和 Chromium，可通过 PWBIN 指定浏览器路径，覆盖 12 个示例、4 种宽度、电流文件、固件线索、保存重载及异常输入。额外复算可用 Python 3 与 NumPy 运行 `crosscheck.py`。将 `validation/public-inputs.json` 中的文件按原文件名下载到 `refs` 后可运行 `node verify-external.cjs refs`，脚本先校验摘要，再调用 Python 3 转换平面 EAGLE 网表。PYTHON 环境变量可指定解释器。图纸转换未覆盖任意层次设计及所有装配变体。
+前三项使用本地数据。网页测试需要 Playwright 和 Chromium，可通过 PWBIN 指定浏览器路径，覆盖 13 个示例、4 种宽度、电流文件、固件线索、保存重载及异常输入。额外复算可用 Python 3 与 NumPy 运行 `crosscheck.py`。将 `validation/public-inputs.json` 中的文件按原文件名下载到 `refs` 后可运行 `node verify-external.cjs refs`，脚本先校验摘要，再调用 Python 3 转换平面 EAGLE 网表。PYTHON 环境变量可指定解释器。图纸转换未覆盖任意层次设计及所有装配变体。
 
 ## 模型与实板验证的边界
 

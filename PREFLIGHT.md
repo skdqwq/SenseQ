@@ -1,6 +1,46 @@
 # 电池端与投板前复核
 
-2.1.1 在普通的网表导入流程中增加了三项检查。所有输入默认留在本机。JSON 仍属于 2.1 格式，新增 `buildVersion` 与 `preflight` 字段。
+2.2.0 的命令行和离线报告共用一套计算。网表和试算默认留在本机。可以导入旧的 2.0、2.1 可恢复记录。网页导出的 2.2 JSON 会保留假设和引脚，建议使用同版或新版打开。
+
+## 自动追踪供电通路
+
+在 `offline/SenseQ.html` 拖入嘉立创专业版 `.enet`，打开“排查清单”。出现“供电通路”时，选“核对供电”，展开 5 段连线，逐一核对两条回流、开关内部挡位和器件版本。只填端间电压、负载规格与缺少的触点参数即可试算。选择“按这些假设复核”会更新当前排查单。导出记录可保留参数。若有电流波形，切换工况后重新核对其适用范围。
+
+没有自己的板子时，选“开关供电余量”，点“查看试算”。这是[简化教学网表](examples/supply.enet)和[教学工况](examples/supply.json)，仅抽取与问题有关的供电端点。结果由导入时的接线和输入计算产生。去掉 R15 或改成 10 Ω 再导入，可观察到候选消失。
+
+| 供电条件 | 6 V | 4.5 V |
+|---|---:|---:|
+| 3.3 V、500 mA 所需的输入电流下限 | 275 mA | 366.67 mA |
+| 假设效率 85% 后的输入电流 | 323.53 mA | 431.37 mA |
+| 300 mA 触点与上述要求的关系 | 按效率假设超额定 | 无损也超额定 |
+
+电源正端、触点、转换器输入和输出、负载供电以及两侧回流必须能用实际引脚对应。仅沿同网、已装配的物理零欧电阻和直流电感查找。不会跨普通电阻、MOS 管或连名称相似的网络。支持有 B+/B− 和 +/− 的四端模块，也识别 VIN、VOUT 和共用 GND 的三端转换器。地脚在不同网、极性缺失、直接旁路或两侧正端相连时，自动扫描会放弃这条推断。开关在板内的通断关系仍需人工核对，候选不等于已确认的电流路径。查不到候选不能证明供电合格。
+
+命令行示例，第二条命令在第一条输出之外另建报告。
+
+```sh
+node senseq.cjs examples/supply.enet out/routes.html --markdown
+node senseq.cjs examples/supply.enet out/limits.html --config examples/supply.json --markdown
+```
+
+第一份 JSON 的 `preflight.supplyPaths` 有候选端点、网络、脚名和中间元件。第二份的 `preflight.checks` 有供电折算。`load` 可以只写负载位号，例如 `"U27"`。只有一条匹配且扫描完整时才能简写。多条候选、换版或需要锁定原有接线时，请用下文的完整端点。扫描展示上限为 48 条，组合搜索上限为 50000 次，触发限制时会显示提示。
+
+| 选填条件 | 含义 |
+|---|---|
+| `profile` | 从与器件名及供电脚相符的参考资料取值。未选时请填 `outputV` 与 `minSupplyMA` |
+| `compareV` | 第二个电池电压，仅独立试算，原工况不变 |
+| `efficiencyPct` | 大于 0 且不超过 100，留空只看无损下限。实际效率随输入和负载变化 |
+| `capacityMAh` | 按恒压 30 天计算常接电阻支路占标称电量的比例 |
+| `extraMA` | 在同一输出电压下，需同时供电的其他负载电流。默认 0，仅算所选负载。识别到共用同一供电通路的其他器件时会提示，是否同时工作由人核实 |
+
+`insufficient` 表示至少一种所填电压下无损下限已经超额定，`conditional` 表示只有引入效率假设才超额定，`review` 仍需核实瞬态和其他负载，`unknown` 表示所填端点未形成可用通路。输入电流下限为输出功率除以输入电压。仅按触点推算的输出上限还未考虑转换器自身的电流限制、储能、温升和浪涌。各负载按单独供电计算，不自动相加。
+
+### 内置可选资料
+
+只有器件名称和供电脚匹配才显示候选，用户选择后才参与试算。资料仅供对应版本核对，无自动下载。模块或开发板另带稳压器时，请查该板对应输入端的要求。
+
+- `esp32`、`esp32s3`、`esp32c3` 分别依据乐鑫 [ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html)、[ESP32-S3](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html)、[ESP32-C3](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html) 的单电源设计建议。示例端点见 [ESP32-C3-WROOM-02 规格书第 3.2 节](https://www.espressif.com/sites/default/files/documentation/esp32-c3-wroom-02_datasheet_en.pdf)。
+- `su03t-16` 依据 [SU-03T V1.6 模组规格书 V1.7 第 7 页](https://docs.aimachip.com/zh-cn/latest/_static/document/SU-03T/SU-03T-V1.6%E6%A8%A1%E7%BB%84%E8%A7%84%E6%A0%BC%E4%B9%A6V1.7.pdf)。[其他版本](https://pese.oss-cn-shenzhen.aliyuncs.com/pdfs/2010291008_MACHINE-INTELLIGENCE-SU-03T_C879203.pdf)有不同的条件。请核对实装模块再使用。
 
 ## 找到未被开关切断的纯电阻通路
 
@@ -54,10 +94,11 @@
 
 ```sh
 node preflight-test.cjs
+node supply-test.cjs
 node verify.cjs
 node verify-offline.cjs
 ```
 
-首条命令用构造网表覆盖单路、多路、桥式、断开、未装、参考地拆分、短接、标称值冲突和供电路径破坏，并将 96 组不同阻值及网络名的等效电流与独立公式比对。这些都是软件回归，不计入实板盲测。用自己的网表运行 `node senseq.cjs input.enet out/report.html --markdown`，可另加 `--config settings.json`。浏览器中可直接拖入文件，再使用“设置工况”下的 JSON 高级设置。
+首条命令用构造网表覆盖单路、多路、桥式、断开、未装、参考地拆分、短接、标称值冲突和供电路径破坏，并将 96 组不同阻值及网络名的等效电流与独立公式比对。第二条检查供电候选、开关旁路、额定冲突、含糊端点和 64 组换网名、换位号及换脚序的电路。这些都是软件回归，不计入实板盲测。用自己的网表运行 `node senseq.cjs input.enet out/report.html --markdown`，可另加 `--config settings.json`。浏览器中可直接拖入文件，再使用“设置工况”下的 JSON 高级设置。
 
 原 2.1 演示封存未被改写。`verify-practice.cjs` 验证原存档与输入摘要、严格拒绝不同版本冒充原版复验，再用当前代码创建并检查一份新的演练，逐字段比较除运行时间和构建标识以外的结果。使用原封存执行完整核验请检出录制时的 [5a68f4f](https://github.com/skdqwq/SenseQ/tree/5a68f4f)。实板记录始终用封存当时的版本和输入核验。

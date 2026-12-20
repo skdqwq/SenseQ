@@ -42,6 +42,6 @@ for(const name of ['domain-host','domain-local','risk','nominal']){
 }
 const diff=Object.keys(pairs[0]).filter(k=>pairs[0][k]!==pairs[1][k]).sort();
 assert.deepEqual(diff,['R3.1','R4.1']);
-const out={tool:'SenseQ 2.1',generated:new Date().toISOString(),test:'native schematic reading & endpoint comparison, no physical measurements',reports,diff};
-fs.writeFileSync(path.join(tmp,'native-2.1.json'),JSON.stringify(out,null,2)+'\n',{flag:'wx'});
+const out={tool:'SenseQ 2.2',generated:new Date().toISOString(),test:'native schematic reading & endpoint comparison, no physical measurements',reports,diff};
+fs.writeFileSync(path.join(tmp,'native-2.2.json'),JSON.stringify(out,null,2)+'\n',{flag:'wx'});
 console.log('PASS',diff,'full original directories unchanged. Evidence in',tmp);

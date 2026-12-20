@@ -22,6 +22,21 @@ const Review=(()=>{
   const m=t.match(/^(\d+(?:\.\d+)?|\.\d+)([mMuUnNpP])$/);
   return m?bounded(Number(m[1])*({m:1e3,u:1,n:1e-3,p:1e-6}[m[2].toLowerCase()])):null;
  }
+ function contactRating(props={}){
+  const f=x=>String(x??"").trim();
+  const arr=[],key=/^(?:触点电流|接点电流|Contact Current)$/i;
+  for(const [k,v] of Object.entries(props))if(key.test(k.trim()))arr.push(f(v));
+  for(const v of f(props.Description).split(/[;；,\n，]/)){
+    const m=v.match(/^\s*(触点电流|接点电流|Contact Current)\s*[:：=]\s*(.*)$/i);
+    if(m)arr.push(m[2].trim());
+  }
+  const values=new Set();
+  for(const v of arr){
+    const m=v.match(/^((?:\d+(?:\.\d+)?|\.\d+))\s*(m?A)$/i);
+    if(m&&+m[1]>0&&+m[1]<=1e8)values.add(+m[1]*(m[2].toLowerCase()==='a'?1000:1));
+  }
+  return {contactMA:values.size===1?[...values][0]:null,conflict:values.size>1};
+ }
  function itemList(obj,catalog=[],overrides={}){
   const src=obj?.netlist||obj?.sch||obj;
   if(!plain(src?.components))throw Error('没有找到嘉立创专业版原理图网表。请导入 .enet 或由客户端导出的同格式 JSON。');
@@ -267,6 +282,6 @@ const Review=(()=>{
    return evaluateLine({line,branches,voltage:num(env.vbus),params:env,handbook:refs.slva689});
   });
  }
- return {audit,modules,ohms,resistance,capUF,itemList,network,fmt,evaluateLine,code};
+ return {audit,modules,contactRating,ohms,resistance,capUF,itemList,network,fmt,evaluateLine,code};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Review;

@@ -228,6 +228,21 @@ const Review=(()=>{
   const m=t.match(/^(\d+(?:\.\d+)?|\.\d+)([mMuUnNpP])$/);
   return m?bounded(Number(m[1])*({m:1e3,u:1,n:1e-3,p:1e-6}[m[2].toLowerCase()])):null;
  }
+ function contactRating(props={}){
+  const f=x=>String(x??"").trim();
+  const arr=[],key=/^(?:触点电流|接点电流|Contact Current)$/i;
+  for(const [k,v] of Object.entries(props))if(key.test(k.trim()))arr.push(f(v));
+  for(const v of f(props.Description).split(/[;；,\n，]/)){
+    const m=v.match(/^\s*(触点电流|接点电流|Contact Current)\s*[:：=]\s*(.*)$/i);
+    if(m)arr.push(m[2].trim());
+  }
+  const values=new Set();
+  for(const v of arr){
+    const m=v.match(/^((?:\d+(?:\.\d+)?|\.\d+))\s*(m?A)$/i);
+    if(m&&+m[1]>0&&+m[1]<=1e8)values.add(+m[1]*(m[2].toLowerCase()==='a'?1000:1));
+  }
+  return {contactMA:values.size===1?[...values][0]:null,conflict:values.size>1};
+ }
  function itemList(obj,catalog=[],overrides={}){
   const src=obj?.netlist||obj?.sch||obj;
   if(!plain(src?.components))throw Error('没有找到嘉立创专业版原理图网表。请导入 .enet 或由客户端导出的同格式 JSON。');
@@ -473,7 +488,7 @@ const Review=(()=>{
    return evaluateLine({line,branches,voltage:num(env.vbus),params:env,handbook:refs.slva689});
   });
  }
- return {audit,modules,ohms,resistance,capUF,itemList,network,fmt,evaluateLine,code};
+ return {audit,modules,contactRating,ohms,resistance,capUF,itemList,network,fmt,evaluateLine,code};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Review;
 
@@ -513,6 +528,12 @@ const Intake=(()=>{
   for(const [i,part] of Object.values(src.components).entries()){
     const q=original[i],label='第 '+(i+1)+' 个器件';
     const props=Object.fromEntries(Object.entries(part.props).filter(([k])=>allowed.has(k)).map(([k,v])=>[k,check(v,label+' · '+k)]));
+    // Keep only the normalized electrical value. Never copy Description or free-form notes.
+    if(/^(?:SW|S|K)\d/i.test(q.id)){
+     const {contactMA,conflict}=R.contactRating(part.props);
+     if(contactMA&&!conflict&&contactMA<=1e8&&contactMA>=1e-6)props['Contact Current']=String(contactMA)+'mA';
+     if(conflict)issues.push(label+' · 触点电流标注冲突，未保留');
+    }
     const pinInfoMap={};
     for(const [j,[key,p]] of Object.entries(part.pinInfoMap).entries()){
       const tip=label+' / 引脚 '+(j+1);

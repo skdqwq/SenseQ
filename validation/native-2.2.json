@@ -1,0 +1,117 @@
+{
+  "tool": "SenseQ 2.2",
+  "generated": "2026-12-20T06:20:52.053Z",
+  "test": "native schematic reading & endpoint comparison, no physical measurements",
+  "reports": [
+    {
+      "case": "domain-host",
+      "command": "node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/domain-host.html --config examples/domain.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "cddda3db9d3274cc1baa54dce1d432df6f7df6ab6f7fde7fc3546bdbd181fdc9",
+        "sch/Schematic1/P1.esch2": "330f66976a8c6d6188c532e8f24573dc83c4534e52f3ed993fc7b4d4015ea658",
+        "sch/Schematic1/Schematic1.ecfg": "ceefec7f0f0eb39da7379c7466bd55d7c9427c2ad8e2785b8bd3059322ff7321",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 27,
+      "page": "P1",
+      "width": 2800,
+      "height": 1558,
+      "alignedByPin": true,
+      "first": "核对 SDA、SCL 与 VSENS 的电压差",
+      "focus": [
+        "U2.3",
+        "U2.4",
+        "U2.6",
+        "R3.1",
+        "R4.1"
+      ],
+      "rawMapSHA256": "87a1e027c5a2f817f5ac7f0145a4381b57a71df34ecc1f03613b9d4a5ccfe9b4"
+    },
+    {
+      "case": "domain-local",
+      "command": "node senseq.cjs examples/domain-local/SenseQ/SenseQ.eprj3 out/domain-local.html --config examples/domain.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "f09ba31268027e6299ff84261d638f509be2b04302961926a2cafdae4f5c2352",
+        "sch/Schematic1/P1.esch2": "066b31a51efeb9e1d7a169f8be986c9de417953845b324f8da0a944d30cc6a9f",
+        "sch/Schematic1/Schematic1.ecfg": "98e7175e092ffa720d4170122ebc060204743cedb0a1e1e31180d5ecc7809316",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 27,
+      "page": "P1",
+      "width": 2800,
+      "height": 1558,
+      "alignedByPin": true,
+      "first": "先确认 VHOST 的实测电流",
+      "focus": [
+        "J1.1"
+      ],
+      "rawMapSHA256": "1287e93a681925ad0d75e8a33178c9914fcf15610cb6e7ca6d73e71a03308fe4"
+    },
+    {
+      "case": "risk",
+      "command": "node senseq.cjs examples/risk/SenseQ/SenseQ.eprj3 out/risk.html --config examples/conditions.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "b65df8b44f8c68942279feb64fecbf662b5ff7ca27e503a40681b6c94b586bdb",
+        "sch/Schematic1/P1.esch2": "73add8dee829966b8cc220d31e117b99275588bc36f05009e8708fc02a7db892",
+        "sch/Schematic1/Schematic1.ecfg": "fb848fc254188188c58ce9f96f746447b52b1c84d430d5c182e95f1a6dcce71d",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 34,
+      "page": "P1",
+      "width": 2800,
+      "height": 1633,
+      "alignedByPin": true,
+      "first": "先复核 U2 6、8 脚 的工作电压",
+      "focus": [
+        "R1.1"
+      ],
+      "rawMapSHA256": "7014123498c713df8737130223ebb494c3a8a3a075404905021aa5ae64ab9379"
+    },
+    {
+      "case": "nominal",
+      "command": "node senseq.cjs examples/nominal/SenseQ/SenseQ.eprj3 out/nominal.html --config examples/conditions.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "81f2279440f698daf7b044f0b3ffc970e7332754d1d62f0d9185cf9be5a2a8d1",
+        "sch/Schematic1/P1.esch2": "2977617ef016884fae33f3cd78a178b2643caf3a9b9106c750100a4c1545f5e6",
+        "sch/Schematic1/Schematic1.ecfg": "74ec0367d528587b96dd0a483976b8bd48c45da1f4952bc7aecb55f965f7b347",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 34,
+      "page": "P1",
+      "width": 2800,
+      "height": 1633,
+      "alignedByPin": true,
+      "first": "测 R1 两端的压降",
+      "focus": [
+        "R1.1",
+        "R1.2",
+        "U1.4"
+      ],
+      "rawMapSHA256": "a13c022d826ecc415ba8b02b5ff2312402b0e72b8f9c70247e99ebcb08b85314"
+    }
+  ],
+  "diff": [
+    "R3.1",
+    "R4.1"
+  ]
+}

@@ -38,10 +38,11 @@ const Labbook=(()=>{
    // Markdown is intended for human review, includes no raw schematic or C code.
    const esc=v=>String(v??'').replace(/[\r\n\t]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/([\\\x60*_[\]#|!~])/g,'\\$1');
    const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
-   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':'本地记录，读数来源未独立核验'),''];
+   const designOnly=!finite(plan.measured)&&!details.log&&!plan.history.length;
+   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':designOnly?'设计复核，尚无实测读数':'本地记录，读数来源未独立核验'),''];
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
    lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
-     '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | ±'+val(plan.errorUA)+' |','');
+     '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');
    if(Object.keys(env.sleep||{}).length)lines.push('休眠电位　'+Object.entries(env.sleep).map(([n,x])=>esc(n)+' '+(x==null?'高阻或未知':val(x,'V'))).join('，'),'');
    const compareTarget=q=>q.budgetState==='within'?'计入误差后仍在目标内':q.budgetState==='boundary'?'误差范围覆盖目标，需复测':finite(q.residual)?'仍超目标 '+val(q.residual):'目标未填写';
    if(plan.latest)lines.push('最近可比试验　'+esc(plan.latest.label)+'，'+val(plan.latest.before)+' → '+val(plan.latest.after)+'，本次操作后'+compareTarget(plan.latest)+'。','');
@@ -90,8 +91,9 @@ const Labbook=(()=>{
     lines.push('');
    }
    const pf=r.preflight;
-   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length)){
+   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length||pf.supplyPaths?.length)){
     const pre=node?require('./preflight.js'):Preflight;
+    const supply=node?require('./supply.js'):Supply;
     lines.push('## 投板前复核','','以下为设计推算与核对提示。端间试算中，非电阻负载视作高阻，不计入整机实测。','');
     for(const b of pf.batteries){
      lines.push('- '+esc(pre.describe(b)),'  - '+esc(b.path.join(' → ')));
@@ -102,10 +104,17 @@ const Labbook=(()=>{
       for(const t of q.taps)lines.push('  - '+esc(t.net+'（'+t.pins.join('、')+'）相对 '+b.b)+' 为 '+val(t.volts,'V')+'。');
      }
     }
+    for(const t of pf.supplyPaths||[])if(t.index==null){
+     lines.push('- 供电候选（未代入条件）　'+esc(supply.describe(t)),'  - 端点　'+esc(t.points.join(' · ')));
+    }
     for(const t of pf.checks){
      lines.push('- '+esc(t.text));
      if(t.source)lines.push('  - 条件依据　'+esc(t.source));
      if(t.points)lines.push('  - 端点　'+esc(t.points.join(' · ')));
+     if(t.kind==='supply'&&t.status!=='unknown'){
+      lines.push('  - 条件通路　'+esc(supply.path(t)),'  - 仅按触点额定值推算，恒压无损时输出最多 '+val(t.availableMA,'mA')+'。');
+      if(t.batteryTrial)lines.push('  - '+esc(supply.resistorText(t)));
+     }
     }
     lines.push(...pf.notes.map(t=>'- '+esc(t)),'');
    }

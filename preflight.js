@@ -65,8 +65,8 @@ const Preflight=(()=>{
     for(const {u,p} of at.get(n)||[]){
      if(u.kind==='R'||u.kind==='C'||u.id===src.id)continue;
      if(contact.test(u.id)&&!switches.some(x=>x.id===u.id)){
-       const m=f(u.properties?.Description).match(/(?:触点电流|接点电流|Contact Current)\s*[:：]\s*(\d+(?:\.\d+)?\s*m?A)\b/i);
-       switches.push({id:u.id,at:pin(u,p),net:n,rating:m?.[1]||''});
+       const {contactMA}=R.contactRating(u.properties);
+       switches.push({id:u.id,at:pin(u,p),net:n,rating:contactMA?contactMA+'mA':''});
      }
      if(links.length<15)links.push(pin(u,p));
     }
@@ -82,62 +82,7 @@ const Preflight=(()=>{
    const probe=lead&&red&&black?{...lead,red:lead.id+'.'+red.no,black:lead.id+'.'+black.no}:null;
    return {...src,path,via,ohm:1/g,uaPerV:g*1e6,taps,switches,probe,active,parallel:active.some(e=>!via.includes(e.id)),kcl:z.maxKCL};
  }
- // A designer supplies port roles and the load's required supply capability.
- // Verify the proposed topology, including both returns, before comparing power.
- function checkCapacity(config,parts,c){
-   if(config==null)return [];
-   if(!Array.isArray(config)||config.length>20)throw Error('powerChains 需要数组，最多 20 条');
-   const pins=new Map(),pathNet=new Map();
-   for(const u of parts.values())for(const p of u.pins)if(p.net){
-    const k=pin(u,p);pins.set(k,pins.has(k)?null:{u,p});
-   }
-   for(const e of c.elements)if((e.type==='R'&&e.value===0||e.type==='L')&&parts.has(e.id)){
-     edge(pathNet,e.a,e.b,e);edge(pathNet,e.b,e.a,e);
-   }
-   function between(a,b){
-     if(a===b)return [];
-     const list=[a],prev=new Map([[a,null]]);
-     for(let i=0;i<list.length;i++)for(const l of pathNet.get(list[i])||[]){
-       if(prev.has(l.to))continue;
-       prev.set(l.to,{from:list[i],id:l.e.id});list.push(l.to);
-       if(l.to===b){const ids=[];for(let x=b;x!==a;){const y=prev.get(x);ids.push(y.id);x=y.from}return ids.reverse()}
-     }
-     return null;
-   }
-   return config.map((v,i)=>{
-     const at='powerChains['+i+'] ';
-     if(!v||typeof v!=='object'||Array.isArray(v))throw Error(at+'需要指定供电关系');
-     const groups={source:2,contact:2,converter:4,load:2},nodes={},refs=new Set(),points=[];
-     for(const [k,len] of Object.entries(groups)){
-       const a=v[k];
-       if(!Array.isArray(a)||a.length!==len||a.some(t=>typeof t!=='string'||!pins.get(t))||new Set(a).size!==len)throw Error(at+k+' 脚号缺失、重复、未接网或器件未装');
-       const group=new Set(a.map(t=>pins.get(t).u.id)),id=[...group][0];
-       if(group.size!==1||refs.has(id))throw Error(at+'请为各角色分别指定同一器件的引脚');
-       refs.add(id);nodes[k]=a.map(t=>pins.get(t).p.net);points.push(...a);
-     }
-     const [pos,neg]=nodes.source,[from,to]=nodes.contact,[vin,ret,vout,ref]=nodes.converter,[pwr,g]=nodes.load;
-     const partsList=[...refs],sw=parts.get(partsList[1]);
-     const got=f(sw.properties?.Description).match(/(?:触点电流|接点电流|Contact Current)\s*[:：]\s*(\d+(?:\.\d+)?)\s*(m?A)\b/i);
-     const spec=got?Number(got[1])*(got[2].toLowerCase()==='a'?1000:1):null;
-     const limit=v.contactMA??spec;
-     if(!(limit>0&&limit<=1e8&&Number.isFinite(limit)))throw Error(at+'没有有效的触点额定电流，请填写 contactMA');
-     if(spec!==null&&Math.abs(limit-spec)>1e-8)throw Error(at+'触点电流与网表描述冲突，需先核实');
-     const {outputV,minSupplyMA}=v;
-     const railV=c.ground===neg&&Object.hasOwn(c.rails,pos)?c.rails[pos]:null;
-     if(railV!=null&&v.sourceV!=null&&railV!==v.sourceV)throw Error(at+'端间电压与常态工况冲突。请同步更新或省略 sourceV');
-     const sourceV=v.sourceV??railV;
-     if(![sourceV,outputV,minSupplyMA].every(x=>Number.isFinite(x)&&x>0&&x<=1e8))throw Error(at+'请填写正数 sourceV、outputV 和 minSupplyMA');
-     const routes=[[pos,from],[to,vin],[neg,ret],[vout,pwr],[ref,g]].map(([a,b])=>between(a,b));
-     const base={kind:'supply',id:sw.id,points,parts:partsList,routes,sourceV,outputV,minSupplyMA,contactMA:limit,fromProperties:spec!==null,source:f(v.basis).slice(0,360)};
-     const wrong=[[pos,neg],[vin,ret],[vout,ref],[pwr,g],[pos,vin],[from,to]].some(([a,b])=>between(a,b)!==null);
-     if(routes.some(x=>!x)||wrong)return {...base,status:'unknown',text:sw.id+' 的串联关系、返回路径或选定引脚与配置不符。检查端点及旁路，未应用功率折算。'};
-     const needMA=outputV*minSupplyMA/sourceV,availableMA=sourceV*limit/outputV;
-     if(![needMA,availableMA].every(x=>Number.isFinite(x)&&x>0))throw Error(at+'电流折算超出范围');
-     const over=needMA>limit;
-     return {...base,status:over?'insufficient':'review',needMA,availableMA,
-       text:sw.id+' 触点 '+fmt(limit)+' mA，若由 '+partsList[0]+' 单独经 '+partsList[2]+' 为 '+partsList[3]+' 提供 '+fmt(outputV)+' V / '+fmt(minSupplyMA)+' mA 的供电能力，'+fmt(sourceV)+' V 输入即使无损也需 '+fmt(needMA,2)+' mA。'+(over?'按该条件触点能力不足。':'未计损耗、浪涌和其他负载，仍需复核。')+'这是供电能力核算，不代表负载持续吸取该电流。'};
-   });
- }
+ const PowerPath=node?require('./supply.js'):Supply;
  function scan(c,raw,env={}){
    const data=raw?.netlist||raw?.sch||raw;
    const attrs=new Map(Object.values(data?.components||{}).map(v=>[f(v.props?.Designator||v.props?.['位号']),v.props]));
@@ -169,7 +114,9 @@ const Preflight=(()=>{
      result.checks.push({kind:'led',id:u.id,net:t.to,resistor:t.e.id,text:t.to+' 经 '+t.e.id+'、'+u.id+' 到 '+k.net+'。核对该电源保持供电时的指示灯电流，需实际正向压降。'});break;
     }
    }
-   result.checks.unshift(...checkCapacity(env.powerChains,parts,c));
+   const supply=PowerPath.scan(parts,ports,c,env,result.notes,result.batteries);
+   result.supplyPaths=supply.paths;
+   result.checks.unshift(...supply.checks);
    if(result.checks.length>60){result.notes.push('装配与引脚提示仅显示前 60 项。');result.checks.length=60}
    return result;
  }

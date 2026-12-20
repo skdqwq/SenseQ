@@ -33,6 +33,12 @@ const Intake=(()=>{
   for(const [i,part] of Object.values(src.components).entries()){
     const q=original[i],label='第 '+(i+1)+' 个器件';
     const props=Object.fromEntries(Object.entries(part.props).filter(([k])=>allowed.has(k)).map(([k,v])=>[k,check(v,label+' · '+k)]));
+    // Keep only the normalized electrical value. Never copy Description or free-form notes.
+    if(/^(?:SW|S|K)\d/i.test(q.id)){
+     const {contactMA,conflict}=R.contactRating(part.props);
+     if(contactMA&&!conflict&&contactMA<=1e8&&contactMA>=1e-6)props['Contact Current']=String(contactMA)+'mA';
+     if(conflict)issues.push(label+' · 触点电流标注冲突，未保留');
+    }
     const pinInfoMap={};
     for(const [j,[key,p]] of Object.entries(part.pinInfoMap).entries()){
       const tip=label+' / 引脚 '+(j+1);

@@ -16,14 +16,14 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.1'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.2'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','supply-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }

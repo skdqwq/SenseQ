@@ -149,9 +149,9 @@ const Triage=(()=>{
        estimateUA:b.ua,qualified:physical,rail:b.rail,probe:pick,feedback:reg,branch:b.key,action:'branch'
       });
    }
-   for(const q of r.preflight?.checks||[])if(q.kind==='supply'&&q.status==='insufficient'){
-     add('limit',['supply',q.points,q.sourceV],0,{action:'design',label:'条件供电能力',title:'先复核 '+q.id+' 的触点额定电流',
-       why:q.text,points:q.points,path:q.parts,supply:q,test:'核对触点手册、实际电池范围和充放电两向峰值。调整设计前不要带载试验。',
+   for(const q of r.preflight?.checks||[])if(q.kind==='supply'&&['insufficient','conditional'].includes(q.status)){
+     add('limit',['supply',q.points,q.sourceV,q.outputV,q.minSupplyMA,q.extraMA,q.efficiencyPct,q.comparison?.sourceV],0,{action:'design',label:q.status==='conditional'?'效率假设下超额定':'条件供电能力',title:'先复核 '+q.id+' 的触点额定电流',
+       why:q.text,points:q.points,path:[q.parts[0],...q.routes[0],q.parts[1],...q.routes[1],q.parts[2],...q.routes[3],q.parts[3]],supply:q,test:'核对触点手册、实际电池范围和充放电两向峰值。调整设计前不要带载试验。',
        expected:'检查转换效率、瞬态、并联供电和其他负载。配置中的角色与供电条件需人工确认。'});
    }
    for(const b of r.preflight?.batteries||[]){

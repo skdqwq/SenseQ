@@ -53,10 +53,22 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await load('examples/filter.cir');await tab('review');await check();
   await load({name:'x.enet',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({components:{x:{props:{Designator:'R1',Value:'1k'},pinInfoMap:{1:{net:'GND'},2:{net:'</td><svg onload="throw 1"></svg>'}}}}}))});
   await tab('review');await check();assert.equal(await page.locator('svg[onload]').count(),0);
+  await caseId('supply');await check();assert.match(await s(),/366\.67/);
+  await act('plSupply');assert.match(await at('sqPreview').innerText(),/323\.53/);
+  await act('plClearSupply');assert.doesNotMatch(await s(),/366\.67/);
+  await act('plSupply');assert(!await at('sqSpec').isChecked());assert.equal(await at('sqSourceV').inputValue(),'');
+  await at('sqSpec').check();await at('sqSourceV').fill('6');await at('sqCompareV').fill('4.5');
+  await at('sqEff').fill('120');assert(await at('sqApply').locator('button').isDisabled());
+  assert.doesNotMatch(await at('sqPreview').innerText(),/366\.67/);
+  await at('sqEff').fill('85');await at('sqCapacity').fill('1000');assert.match(await at('sqPreview').innerText(),/7.2%/);
+  await act('plApplySupply');await check();assert.match(await s(),/366\.67/);
+  const trial=await download('supply');
+  const data=JSON.parse(fs.readFileSync(trial));assert.equal(data.triage.measured,null);assert.deepEqual(data.settings.powerChains[0].contact,['S12.1','S12.2']);
+  await page.reload();await load(trial);await check();assert.match(await s(),/323\.53/);
   await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
   for(const width of [390,320,768,1280]){
     await page.setViewportSize({width,height:825});
-    for(const id of ['timed','core','okapi','host','local','feather','standby','risk','nominal','bias','mux','filter']){
+    for(const id of ['timed','core','okapi','host','local','feather','standby','supply','risk','nominal','bias','mux','filter']){
      await caseId(id);await check();
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'overflow '+id+' '+width);
      if(width===390&&['core','risk','standby'].includes(id))await shot('narrow-'+id);
@@ -64,6 +76,6 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
     for(const k of ['coverage','review','models','wave']){await tab(k);await check();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1))}
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('PASS. Offline UI, twelve demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
+  console.log('PASS. Offline UI, thirteen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

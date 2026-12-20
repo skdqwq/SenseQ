@@ -500,7 +500,7 @@
    }
    if(file.size>16777216)throw Error('请选择不超过 16 MiB 的文件');
    const raw=CircuitIO.parse(await file.text(),file.name);
-   if(['SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

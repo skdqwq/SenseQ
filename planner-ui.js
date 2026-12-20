@@ -1,6 +1,7 @@
 'use strict';
 function PlannerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,read,setLog,setFW,redirect,refresh,config,jump,change}=api;
+ const supply=SupplyUI(api);
  const books=new Map(),book=()=>books.get(read().item.id);
  function enter(reset=false){
   const {item}=read();
@@ -83,13 +84,13 @@ function PlannerUI(api){
    let d='',legend='按网表整理的连接线索';
    if(t.supply){
      const q=t.supply,[src,sw,mod,load]=q.parts;
-     const caption=q.routes[3].join(' · ');
+     const caption=q.routes[3].join(' · '),worst=q.comparison?.needMA>q.needMA?q.comparison:q;
      d=line('M96 84H116M202 84H222M308 84H328')+
        [src,sw,mod,load].map((k,i)=>block(10+i*106,58,86,52)+v(53+i*106,90,k,i===1?'#ffdaab':'#fff',16)).join('')+
-       v(53,42,V(q.sourceV),'#cef5ec',14)+v(159,42,num(q.contactMA,2)+' mA','#ffcf8e',14)+
+       v(53,42,V(worst.sourceV),'#cef5ec',14)+v(159,42,num(q.contactMA,2)+' mA','#ffcf8e',14)+
        v(265,42,V(q.outputV),'#cef5ec',14)+v(371,42,num(q.minSupplyMA,2)+' mA','#cef5ec',14)+
-       v(212,142,'输入至少 '+num(q.needMA,2)+' mA · 理想无损','#ffdaab',16);
-     legend='条件供电方向　'+src+' → '+sw+' → '+mod+' → '+(caption?caption+' → ':'')+load;
+       v(212,142,q.status==='conditional'?num(q.efficiencyPct,2)+'% 效率需 '+num(worst.estimatedMA,2)+' mA':'无损至少需 '+num(worst.needMA,2)+' mA','#ffdaab',16);
+     legend='条件供电方向　'+src+' → '+sw+' → '+mod+' → '+(caption?caption+' → ':'')+load+(q.extraMA?'，另计 '+num(q.extraMA,2)+' mA':'');
    }else if(t.action==='battery'){
      const z=result.preflight.batteries.find(x=>x.id===t.battery);
      const chain=z.via.length<=5?z.via:[z.via[0],'…',z.via.at(-1)],dx=340/chain.length;
@@ -208,7 +209,7 @@ function PlannerUI(api){
    const names={return:'地脚',cap:'容值',led:'指示灯',supply:'供电'};
    for(const t of data.checks){
      const route=t.kind==='supply'?text('条件输入　'+h(t.source||'按所填端口角色和负载要求核算。')+(t.fromProperties?' 触点额定值取自器件描述。':''))+
-       (full?text('端点　'+h(t.points.join(' · ')))+text('中间元件　'+h(t.routes.flat().filter(Boolean).join('、')||'无')):''):'';
+       (t.batteryTrial?text(h(Supply.resistorText(t))):'')+(full?text('端点　'+h(t.points.join(' · ')))+text('中间元件　'+h(t.routes.flat().filter(Boolean).join('、')||'无')):''):'';
      rows.push('<div class="sq-note">'+tag(t.status==='insufficient'?'danger':'risk',names[t.kind])+' <b>'+h(t.id)+'</b>'+text(h(t.text))+route+'</div>');
    }
    return card('投板前复核 · '+rows.length+' 项',text('仅列出网表、器件属性和已填条件支持的线索。电池试算独立于整板读数，表中未合并不同地网。')+
@@ -246,7 +247,7 @@ function PlannerUI(api){
     more('排序依据与适用范围',p.notes.map(v=>text(h(v))).join('')+actions(btn('tab','查看未建模器件','linkbtn','coverage'),btn('plPins','查找网表引脚','linkbtn'))));
    const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
-   return '<div class="pl-work">'+label+strip(p)+msg+(p.queue.length?head(p.queue[0],p):'')+
+   return '<div class="pl-work">'+label+strip(p)+msg+supply.panel()+(p.queue.length?head(p.queue[0],p):'')+
      beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
@@ -432,6 +433,7 @@ function PlannerUI(api){
  }
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
+   if(['plSupply','plApplySupply','plClearSupply'].includes(a))return supply.act(a,k);
    if(a==='plDesign')return showDialog('投板前复核',beforePanel(true));
    if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
    if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));

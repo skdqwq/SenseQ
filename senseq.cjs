@@ -22,6 +22,7 @@ function builtins(){
    f('local','上拉随电源关断','domain-local/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 B · 只改 R3、R4 电源端','domain-local'),
    f('standby','休眠电流分解','standby.cir',json('examples/standby.json'),'合成网表 · 测试 GPIO 偏置和复测排除'),
    f('feather','电池采样支路','feather.enet',json('examples/feather.json'),'Adafruit HUZZAH32 · 公开工程的采样支路摘录'),
+   f('supply','开关供电余量','supply.enet',json('examples/supply.json'),'简化教学网表 · 两种电池电压与假设效率 · 无实测'),
    f('risk','稳压与传感器','risk/SenseQ.enet',sensor(),'嘉立创原生待审版 · TLV758P 与 BME280','risk'),
    f('nominal','稳压对照版','nominal/SenseQ.enet',sensor(),'嘉立创原生对照版 · 连接相同，3 个阻值不同','nominal'),
    f('bias','运放偏置公差','bias.enet',{rails:{VCC:8},resTol:1,sweepRail:'VCC'},'嘉立创《波形变换电路》局部重建 · 8 V 为假设'),
@@ -38,7 +39,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','preflight.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','preflight.js','analysis.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -153,7 +154,11 @@ async function main(args){
  if(sample.fw)console.log('固件文本线索',sample.fw.hits.length,'条，尚未验证实际运行状态。');
  if(sample.log)console.log(sample.log.synthetic?'合成演练':'本地采样','平均电流',+sample.log.report.mean.toFixed(4),'µA',sample.log.report.kind);
  for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
- for(const q of result.preflight.checks.slice(0,12))console.log('投板前复核',q.text);
+ for(const q of result.preflight.supplyPaths)if(q.index==null)console.log('供电候选',require('./supply.js').describe(q));
+ for(const q of result.preflight.checks.slice(0,12)){
+  console.log('投板前复核',q.text);
+  if(q.batteryTrial)console.log('电阻估算',require('./supply.js').resistorText(q));
+ }
  if(drc)console.log('原生检查',drc.passed,drc.issues.length);
  if(map)console.log('原理图定位',map.pageName,map.pins.length,'个引脚',map.found,'/',map.total,'个器件');
  if(mapNotice)console.warn('原图预览',mapNotice);

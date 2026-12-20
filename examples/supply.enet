@@ -1,0 +1,142 @@
+{
+  "title": "开关供电余量 · 仅用于软件测试的简化连接",
+  "components": {
+    "BT8": {
+      "props": {
+        "Designator": "BT8",
+        "DeviceName": "Battery"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "+",
+          "net": "PACK"
+        },
+        "2": {
+          "number": "2",
+          "name": "-",
+          "net": "COM"
+        }
+      }
+    },
+    "S12": {
+      "props": {
+        "Designator": "S12",
+        "DeviceName": "Switch",
+        "Contact Current": "0.3A"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "A",
+          "net": "PACK"
+        },
+        "2": {
+          "number": "2",
+          "name": "B",
+          "net": "SWITCHED"
+        }
+      }
+    },
+    "U4": {
+      "props": {
+        "Designator": "U4",
+        "DeviceName": "DC-DC"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "VIN",
+          "net": "SWITCHED"
+        },
+        "2": {
+          "number": "2",
+          "name": "GND",
+          "net": "COM"
+        },
+        "3": {
+          "number": "3",
+          "name": "VOUT",
+          "net": "OUTPUT"
+        }
+      }
+    },
+    "R15": {
+      "props": {
+        "Designator": "R15",
+        "Value": "0R"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "OUTPUT"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "MODULE_IN"
+        }
+      }
+    },
+    "U27": {
+      "props": {
+        "Designator": "U27",
+        "Manufacturer Part": "ESP32-C3-WROOM-02"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "3V3",
+          "net": "MODULE_IN"
+        },
+        "9": {
+          "number": "9",
+          "name": "GND",
+          "net": "COM"
+        },
+        "19": {
+          "number": "19",
+          "name": "GND",
+          "net": "COM"
+        }
+      }
+    },
+    "R21": {
+      "props": {
+        "Designator": "R21",
+        "Value": "36k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "PACK"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "SENSE"
+        }
+      }
+    },
+    "R22": {
+      "props": {
+        "Designator": "R22",
+        "Value": "24k"
+      },
+      "pinInfoMap": {
+        "1": {
+          "number": "1",
+          "name": "1",
+          "net": "SENSE"
+        },
+        "2": {
+          "number": "2",
+          "name": "2",
+          "net": "COM"
+        }
+      }
+    }
+  }
+}

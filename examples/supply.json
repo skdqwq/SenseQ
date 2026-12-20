@@ -1,0 +1,12 @@
+{
+  "powerChains": [
+    {
+      "load": "U27",
+      "sourceV": 6,
+      "compareV": 4.5,
+      "profile": "esp32c3",
+      "efficiencyPct": 85,
+      "basis": "假设 S12 闭合，BT8 是唯一供电源。电压及效率为教学设定。"
+    }
+  ]
+}

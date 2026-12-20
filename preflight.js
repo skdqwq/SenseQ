@@ -128,6 +128,7 @@ const Preflight=(()=>{
     throw Error('手录关机读数只按原始阻值分析，请先撤销临时改值或清除关机读数。');
    const plan=node?require('./standby.js'):Standby;
    result.standbyPlans=plan.scan(env.standbyPlans,result,env.dividerTrials);
+   if(env.isolation!==undefined)result.isolation=(node?require('./isolation.js'):Isolation).run(c,env.isolation,env);
    result.checks.unshift(...supply.checks);
    if(result.checks.length>60){result.notes.push('装配与引脚提示仅显示前 60 项。');result.checks.length=60}
    return result;

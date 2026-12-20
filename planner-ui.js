@@ -1,7 +1,7 @@
 'use strict';
 function PlannerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,read,setLog,setFW,redirect,refresh,config,jump,change}=api;
- const supply=SupplyUI(api),divider=DividerUI(api),standby=StandbyUI(api),lights=IndicatorUI(api);
+ const supply=SupplyUI(api),divider=DividerUI(api),standby=StandbyUI(api),lights=IndicatorUI(api),isolate=IsolationUI(api);
  const books=new Map(),book=()=>books.get(read().item.id);
  function enter(reset=false){
   const {item}=read();
@@ -248,7 +248,9 @@ function PlannerUI(api){
     more('排序依据与适用范围',p.notes.map(v=>text(h(v))).join('')+actions(btn('tab','查看未建模器件','linkbtn','coverage'),btn('plPins','查找网表引脚','linkbtn'))));
    const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
-   return '<div class="pl-work">'+label+strip(p)+msg+lights.railPanel()+supply.panel()+standby.panel()+divider.panel()+(p.queue.length?head(p.queue[0],p):'')+
+   const selecting=!!read().result.preflight.isolation;
+   const front=selecting?isolate.panel()+'<div class="iq-separate"><b>整板排查</b>　以下单独使用整板工况和读数。</div>'+strip(p)+msg:strip(p)+msg+isolate.panel();
+   return '<div class="pl-work">'+label+front+lights.railPanel()+supply.panel()+standby.panel()+divider.panel()+(p.queue.length?head(p.queue[0],p):'')+
      lights.panel()+beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
@@ -436,6 +438,7 @@ function PlannerUI(api){
  async function act(a,k){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
    if(['plSupply','plApplySupply','plClearSupply'].includes(a))return supply.act(a,k);
+   if(a.startsWith('plIso'))return isolate.act(a,k);
    if(a.startsWith('plSb'))return standby.act(a,k);
    if(a.startsWith('plLed'))return lights.act(a,k);
    if(a.startsWith('plDiv'))return divider.act(a,k);

@@ -1,0 +1,330 @@
+{
+  "type": "model-only",
+  "physicalBoards": 0,
+  "operatorTimeMeasured": false,
+  "conditions": "Nominal, static. 0.1 mV rounding. All return combinations once, early stop with one compatible state. No state passed to the selector. Current on twin only, nearest uA including a 2 uA offset.",
+  "boards": [
+    {
+      "circuit": "keys",
+      "source": "examples/keys/SenseQ.enet",
+      "sourceSHA256": "4e9169cb56dc6f0594ac3de527a6fd7051da1070aaca90289b309e8938613f26",
+      "config": "examples/keys.json",
+      "configSHA256": "0eb033201b4716e73f779389a7eb18ec4a149e2940df42562112ef77937ec7f4",
+      "crosscheck": {
+        "states": 8,
+        "pins": 17,
+        "points": 8,
+        "referenceSolves": 4352,
+        "intervalsMatched": 72,
+        "engineSolves": 128
+      },
+      "automatic": {
+        "cases": 8,
+        "probes": 8,
+        "mean": 1,
+        "worst": 1
+      },
+      "knownTestPointFirst": {
+        "seq": [
+          "KEY_ADC",
+          "K_A",
+          "K_B",
+          "K_C"
+        ],
+        "cases": 8,
+        "probes": 8,
+        "mean": 1,
+        "worst": 1
+      },
+      "orders": [
+        {
+          "seq": [
+            "K_A",
+            "K_B",
+            "K_C"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        },
+        {
+          "seq": [
+            "K_A",
+            "K_C",
+            "K_B"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        },
+        {
+          "seq": [
+            "K_B",
+            "K_A",
+            "K_C"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        },
+        {
+          "seq": [
+            "K_B",
+            "K_C",
+            "K_A"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        },
+        {
+          "seq": [
+            "K_C",
+            "K_A",
+            "K_B"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        },
+        {
+          "seq": [
+            "K_C",
+            "K_B",
+            "K_A"
+          ],
+          "cases": 8,
+          "probes": 14,
+          "mean": 1.75,
+          "worst": 3
+        }
+      ],
+      "examples": [
+        {
+          "low": [],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 3296.7,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_A"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 1649.2,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_B"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 2198.5,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_A",
+            "K_B"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 1319.5,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_C"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 2640.5,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_A",
+            "K_C"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 1466.8,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_B",
+            "K_C"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 1886,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "K_A",
+            "K_B",
+            "K_C"
+          ],
+          "totalUA": null,
+          "before": 8,
+          "plan": [
+            {
+              "point": "node:KEY_ADC",
+              "mv": 1200.1,
+              "remaining": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "circuit": "twin",
+      "source": "examples/twin/SQ02.enet",
+      "sourceSHA256": "b39c1aaa04cbc4cf9e4ae020c75863dfd038159a81725ef9ce2924d3a7cbbddd",
+      "config": "examples/twin.json",
+      "configSHA256": "55854131b2a0c848fceaaeabcaeb6ed17e2c52fbefefd7792ac3753948644943",
+      "crosscheck": {
+        "states": 16,
+        "pins": 32,
+        "points": 8,
+        "referenceSolves": 17408,
+        "intervalsMatched": 144,
+        "engineSolves": 30
+      },
+      "automatic": {
+        "cases": 4,
+        "probes": 2,
+        "mean": 0.5,
+        "worst": 1
+      },
+      "knownTestPointFirst": {
+        "seq": [
+          "SCL",
+          "SDA"
+        ],
+        "cases": 4,
+        "probes": 2,
+        "mean": 0.5,
+        "worst": 1
+      },
+      "orders": [
+        {
+          "seq": [
+            "RET_SCL",
+            "RET_SDA"
+          ],
+          "cases": 4,
+          "probes": 2,
+          "mean": 0.5,
+          "worst": 1
+        },
+        {
+          "seq": [
+            "RET_SDA",
+            "RET_SCL"
+          ],
+          "cases": 4,
+          "probes": 2,
+          "mean": 0.5,
+          "worst": 1
+        }
+      ],
+      "examples": [
+        {
+          "low": [],
+          "totalUA": 12,
+          "before": 1,
+          "plan": []
+        },
+        {
+          "low": [
+            "RET_SCL"
+          ],
+          "totalUA": 304,
+          "before": 2,
+          "plan": [
+            {
+              "point": "node:SCL",
+              "mv": 642.4,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "RET_SDA"
+          ],
+          "totalUA": 304,
+          "before": 2,
+          "plan": [
+            {
+              "point": "node:SCL",
+              "mv": 3297,
+              "remaining": 1
+            }
+          ]
+        },
+        {
+          "low": [
+            "RET_SCL",
+            "RET_SDA"
+          ],
+          "totalUA": 596,
+          "before": 1,
+          "plan": []
+        }
+      ]
+    }
+  ],
+  "bridge": {
+    "bridgeNetworks": 72,
+    "states": 432,
+    "interiorSolves": 3456,
+    "negativeReadings": 161
+  }
+}

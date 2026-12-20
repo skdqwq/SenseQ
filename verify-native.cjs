@@ -10,18 +10,18 @@ function endpoints(raw){
 }
 const reports=[],pairs=[];
 console.log('run',path.basename(tmp));
-for(const name of ['domain-host','domain-local','risk','nominal','power-off','indicators','rails']){
- const folder=path.join(root,'examples',name,'SenseQ'),first=tree(folder);
+for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','power-off','indicators','rails']){
+ const id=name==='twin'?'SQ02':'SenseQ',folder=path.join(root,'examples',name,id),first=tree(folder);
  const prefix=path.join(tmp,name),domain=name.startsWith('domain');
- const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html',...(name==='rails'?[]:['--config','examples/'+(domain?'domain':['power-off','indicators'].includes(name)?name:'conditions')+'.json']),'--locate','--markdown'];
+ const command=['senseq.cjs','examples/'+name+'/'+id+'/'+id+'.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html',...(name==='rails'?[]:['--config','examples/'+(domain?'domain':['power-off','indicators','keys','twin'].includes(name)?name:'conditions')+'.json']),'--locate','--markdown'];
  const run=child.spawnSync(process.execPath,command,{cwd:root,encoding:'utf8',windowsHide:true,timeout:230000});
  assert.deepEqual(tree(folder),first,'原目录有变化');
  assert.equal(run.status,0,run.stderr||run.error?.message);
  const d=JSON.parse(fs.readFileSync(prefix+'.json','utf8')),map=d.session.map;
  assert(map?.pins?.length,d.importNotes?.join(',')||'缺少图页引脚');
- const actual=endpoints(d.session.raw),expected=endpoints(JSON.parse(fs.readFileSync(path.join(root,'examples',name,'SenseQ.enet'),'utf8')));
+ const actual=endpoints(d.session.raw),expected=endpoints(JSON.parse(fs.readFileSync(path.join(root,'examples',name,id+'.enet'),'utf8')));
  assert.deepEqual(actual,expected);
- const local=require('./project-reader.cjs').readProject(path.join(folder,'SenseQ.eprj3'));
+ const local=require('./project-reader.cjs').readProject(path.join(folder,id+'.eprj3'));
  const fields=raw=>require('./engine.js').itemList(raw).map(t=>({...t,pins:t.pins.sort((a,b)=>a.no.localeCompare(b.no))})).sort((a,b)=>a.id.localeCompare(b.id));
  assert.deepEqual(fields(local.raw),fields(d.session.raw));
  assert.deepEqual(endpoints(local.raw),actual);
@@ -44,6 +44,14 @@ for(const name of ['domain-host','domain-local','risk','nominal','power-off','in
   assert.equal(d.triage.items[0].kind,name==='domain-host'?'pad':'setup');
  }
  if(name==='risk')assert.equal(d.triage.items[0].kind,'limit');
+ if(name==='keys'||name==='twin'){
+  const t=d.preflight.isolation,p=t.choice.next;
+  assert.deepEqual(t,offline.preflight.isolation);
+  assert.equal(t.count,name==='keys'?8:16);assert.equal(t.remaining.length,name==='keys'?8:2);
+  assert.equal(p.red,name==='keys'?'TP80.1':'TP3.1');assert.equal(t.choice.depth,1);
+  assert(t.network.points.every(q=>marks.includes(q.red)&&marks.includes(q.black)));
+  assert.equal(d.triage.measured,null);
+ }
  assert(d.drc.passed&&!d.drc.issues.length);
  if(name==='rails'){
   assert.equal(marks.length,22);const [g]=d.preflight.railNames;
@@ -72,6 +80,11 @@ for(const name of ['domain-host','domain-local','risk','nominal','power-off','in
  const report={case:name,command:['node',...command.map(t=>t.endsWith('.html')?'out/'+name+'.html':t)].join(' '),sourceSHA256:first,unchanged:true,version:d.drc.cli.version,mode:d.drc.cli.mode,pass:d.drc.passed,drcItems:d.drc.issues.length,pins:marks.length,
   page:map.pageName,width,height,alignedByPin:true,first:d.triage.items.find(t=>t.key===d.triage.queue[0]).title,focus:d.triage.items.find(t=>t.key===d.triage.queue[0]).points,rawMapSHA256:fileHash(prefix+'.map.json')};
  report.folderRead={pages:local.project.pages.length,componentProfilesMatch:true,pinCoordinatesMatch:true,netsMatch:true,queueKeysMatch:true};
+ if(d.preflight.isolation){
+  const t=d.preflight.isolation,p=t.choice.next;
+  report.isolation={origin:t.origin,binding:t.binding,count:t.count,remaining:t.remaining.length,
+   pins:[p.red,p.black],worst:p.worst,folderAnalysisMatch:true,allMeasurementPinsLocated:true};
+ }
  reports.push(report);
  console.log(name,run.stdout.trim().split('\n').filter(t=>t.includes('原生检查')||t.includes('原理图定位')),report.first);
 }

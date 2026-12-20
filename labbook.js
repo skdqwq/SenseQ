@@ -39,14 +39,34 @@ const Labbook=(()=>{
    const esc=v=>String(v??'').replace(/[\r\n\t]/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/([\\\x60*_[\]#|!~])/g,'\\$1');
    const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
    const designOnly=!finite(plan.measured)&&!details.log&&!plan.history.length;
-   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':designOnly?'设计复核，尚无实测读数':'本地记录，读数来源未独立核验'),''];
+   const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':designOnly?(r.preflight?.isolation?'测点筛选与整板读数分开记录':'设计复核，尚无实测读数'):'本地记录，读数来源未独立核验'),''];
    if(details.project){
      const project=typeof require==='function'?require('./project-files.js'):ProjectFiles;
      lines.push(...project.notes(details.project).map(esc),'');
      if(details.revision?.project)lines.push(...project.notes(details.revision.project).map(t=>'新版 B · '+esc(t)),'');
    }
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
-   lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
+   const pf=r.preflight;
+   if(pf?.isolation){
+    const iso=node?require('./isolation.js'):Isolation,t=pf.isolation,p=t.choice.next,m=t.limits;
+    lines.push('## 下一处测哪里','',esc(iso.describe(t)),'',
+     '- 工况　'+m.sourceV+' V ±'+m.sourceErrorMV+' mV，电阻公差至少 ±'+m.resTolerancePct+'%，电压表 '+m.meterMOhm+' MΩ ±'+m.meterTolerancePct+'%，总误差 ±'+m.meterErrorMV+' mV。',
+     '- 待查端　'+t.sites.map(s=>esc(s.net+'（高阻 / '+s.loads.map(x=>iso.loadName(x)+(x.ohm?' ±'+x.tol+'%':'')).join(' / ')+'）')).join('、'),
+     '- 工况编号　'+t.binding+'。无源网络求解 '+t.solves+' 次。');
+    const cfg=env.isolation;
+    if(cfg?.totalUA!=null)lines.push('- 端口总电流　'+cfg.totalUA+' ±'+cfg.currentErrorUA+' µA，其余电流 '+esc(iso.interval(cfg.otherUA,'µA')));
+    for(const q of t.history)lines.push('- '+esc(q.caption)+'　'+q.value+(q.key==='total'?' µA':' mV')+'，组合数 '+q.before+' → '+q.after);
+    if(t.skip.length)lines.push('- 已跳过　'+esc(t.skip.join('、')));
+    if(t.conflict.length)lines.push('- 互相矛盾的一组条件　'+esc(t.conflict.map(q=>q.caption).join('、'))+'，先检查测量边界、参考端、量程和遗漏的负载。');
+    if(p){
+      lines.push('','| 组合 | 符合的假设 | 电阻网络输入电流（移开电压表） | 表显范围（含误差） |','|---|---|---:|---:|');
+      for(const q of [...t.remaining].sort((a,b)=>a.display[p.index].lo-b.display[p.index].lo))
+       lines.push('| '+q.id+' | '+esc(q.label)+' | '+iso.interval(q.load,'µA')+' | '+iso.interval(q.display[p.index])+' |');
+    }
+    if(t.choice.blockedPairs)lines.push('',esc(iso.precision(t)));
+    lines.push('',...t.notes.map(s=>'- '+esc(s)),'');
+   }
+   lines.push(pf?.isolation?'## 独立的整板工况':'## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
      '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');
    if(Object.keys(env.sleep||{}).length)lines.push('休眠电位　'+Object.entries(env.sleep).map(([n,x])=>esc(n)+' '+(x==null?'高阻或未知':val(x,'V'))).join('，'),'');
    const compareTarget=q=>q.budgetState==='within'?'计入误差后仍在目标内':q.budgetState==='boundary'?'误差范围覆盖目标，需复测':finite(q.residual)?'仍超目标 '+val(q.residual):'目标未填写';
@@ -95,7 +115,6 @@ const Labbook=(()=>{
     if(v.note)lines.push('- 备注　'+esc(v.note));
     lines.push('');
    }
-   const pf=r.preflight;
    if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length||pf.supplyPaths?.length||pf.indicators?.seen||pf.railNames?.length)){
     const pre=node?require('./preflight.js'):Preflight;
     const supply=node?require('./supply.js'):Supply;

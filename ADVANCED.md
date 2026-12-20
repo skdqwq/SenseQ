@@ -50,7 +50,7 @@ node models-test.cjs
 node desk-test.cjs SenseQ-Pro.html
 ```
 
-前三项使用本地数据。网页测试需要 Playwright 和 Chromium，可通过 PWBIN 指定浏览器路径，覆盖 17 个示例、4 种宽度、电流文件、固件线索、保存重载及异常输入。额外复算可用 Python 3 与 NumPy 运行 `crosscheck.py`。将 `validation/public-inputs.json` 中的文件按原文件名下载到 `refs` 后可运行 `node verify-external.cjs refs`，脚本先校验摘要，再调用 Python 3 转换平面 EAGLE 网表。PYTHON 环境变量可指定解释器。图纸转换未覆盖任意层次设计及所有装配变体。
+前三项使用本地数据。网页测试需要 Playwright 和 Chromium，可通过 PWBIN 指定浏览器路径，覆盖 19 个示例、4 种宽度、电流文件、固件线索、保存重载及异常输入。额外复算可用 Python 3 与 NumPy 运行 `crosscheck.py`。将 `validation/public-inputs.json` 中的文件按原文件名下载到 `refs` 后可运行 `node verify-external.cjs refs`，脚本先校验摘要，再调用 Python 3 转换平面 EAGLE 网表。PYTHON 环境变量可指定解释器。图纸转换未覆盖任意层次设计及所有装配变体。
 
 ## 模型与实板验证的边界
 

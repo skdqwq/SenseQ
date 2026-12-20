@@ -1,0 +1,13 @@
+{
+  "isolation": {
+    "origin": "plan",
+    "sourceV": 3.3,
+    "sourceErrorMV": 5,
+    "resTolerancePct": 1,
+    "meterMOhm": 10,
+    "meterTolerancePct": 1,
+    "meterErrorMV": 2,
+    "from": "VS",
+    "ref": "GND"
+  }
+}

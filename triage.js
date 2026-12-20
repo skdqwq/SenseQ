@@ -20,7 +20,7 @@ const Triage=(()=>{
  const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
-   for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans'])delete e[k];
+   for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation'])delete e[k];
    for(const k of Object.keys(e))if(e[k]&&typeof e[k]==='object'&&!Object.keys(e[k]).length)delete e[k];
    const {parts,elements,ground}=result.analysis.circuit;
    return fingerprint([parts,elements,ground,e]);
@@ -350,6 +350,6 @@ const Triage=(()=>{
    const {items,queue,done,...other}=plan;
    return {...other,queue:queue.map(t=>t.key),done:done.map(t=>t.key),items};
  }
- return {makeRecord,run,labels,summary,validRecord,scope,budgetCheck};
+ return {makeRecord,run,labels,summary,validRecord,scope,budgetCheck,fingerprint};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Triage;

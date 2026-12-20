@@ -16,6 +16,8 @@ function builtins(){
    f('timed','周期唤醒排查','timed.cir',json('examples/timed.json'),'合成演练 · 20 秒电流记录与示例固件',null,{
     log:W.portable(W.fromText('pulse-simulated.csv',W.sample())),fw:{name:'timer-simulated.cpp',synthetic:true,...M.firmware(Timing.sample())},
     book:{lab:true,waveBound:true}}),
+   f('twin','同一电流，两条支路','twin/SQ02.enet',json('examples/twin.json'),'嘉立创 SQ02 · 总电流为假设输入，触点与总线状态未知','twin'),
+   f('keys','三按键共用采样点','keys/SenseQ.enet',json('examples/keys.json'),'嘉立创原生教学工程 · 仅按电阻和仪表条件规划测点','keys'),
    f('core','关机后仍耗电','coreink.enet',{},'M5Stack CoreInk · 公开图连接摘录 · 事后复盘',null,{field:ref+'issues/14#issuecomment-6675917707',pr:ref+'pull/16'}),
    f('okapi','外设的默认功耗','okapi.enet',{rails:{'3V3_CORE':3.3}},'NorthernWidget Okapi · 完整 EAGLE 逻辑连接 · 事后回归'),
    f('host','传感器断电','domain-host/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 A · 上拉接常电域','domain-host'),
@@ -43,8 +45,8 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','revision-ui.js','planner-ui.js','desk.js'];
- return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')).replace('/* DATA */',()=>safe(pack))
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
 function out(filename,body){
@@ -195,6 +197,15 @@ async function main(args){
  out(dest,rendered);out(report,serialized);
  if(opt.markdown)out(md,Labbook.checklist(sample.name,result,plan,conf,sample)+appendix);
  if(project)for(const note of notes)console.log(note);
+ if(result.preflight.isolation){
+  const probe=require('./isolation.js'),t=result.preflight.isolation,p=t.choice.next;
+  console.log('测点筛选',probe.describe(t));
+  if(p)for(const b of p.bands.slice(0,12))console.log('  ',probe.interval(b),'·',b.states.slice(0,8).map(k=>t.remaining.find(s=>s.id===k).label).join(' / '),b.states.length>8?'等 '+b.states.length+' 种':'');
+  if(p?.bands.length>12)console.log('  另有',p.bands.length-12,'段读数范围，见完整报告。');
+  if(t.choice.blockedPairs)console.log(probe.precision(t));
+  console.log('条件编号',t.binding,'· 完整区间见 JSON 的 preflight.isolation');
+  console.log('以下是独立的整板排查，未套用测点筛选的模型与读数。');
+ }
  console.log(plan.simulation?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
  for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
  if(plan.comparison)console.log('均值前减后',+plan.comparison.delta.toFixed(4),'µA',plan.comparison.verdict,plan.comparison.problems.join('。'));

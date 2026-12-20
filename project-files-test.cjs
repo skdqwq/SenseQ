@@ -2,7 +2,7 @@
 // Tests use files already distributed with SenseQ. No editor or network required.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict');
 const P=require('./project-files.js'),{readProject}=require('./project-reader.cjs'),Review=require('./engine.js');
-const base=path.join(__dirname,'examples'),indexFor=name=>path.join(base,name,'SenseQ','SenseQ.eprj3');
+const base=path.join(__dirname,'examples'),stem=name=>name==='twin'?'SQ02':'SenseQ',indexFor=name=>path.join(base,name,stem(name),stem(name)+'.eprj3');
 const fields=raw=>Review.itemList(raw).map(t=>({...t,pins:t.pins.sort((a,b)=>a.no.localeCompare(b.no))})).sort((a,b)=>a.id.localeCompare(b.id));
 const points=(raw,ref)=>Object.values(raw.components).find(t=>t.props.Designator===ref).pinInfoMap;
 const index=fs.readFileSync(indexFor('power-off'),'utf8'),pageFile=path.join(path.dirname(indexFor('power-off')),'sch/Schematic1/P1.esch2');
@@ -86,8 +86,8 @@ function synthetic(){
 
 async function run(){
  let total=0;
- for(const name of ['power-off','domain-host','domain-local','risk','nominal','indicators','rails']){
-  const entry=indexFor(name),v=readProject(entry),expected=JSON.parse(fs.readFileSync(path.join(base,name,'SenseQ.enet'),'utf8'));
+ for(const name of ['power-off','domain-host','domain-local','risk','nominal','indicators','rails','keys','twin']){
+  const entry=indexFor(name),v=readProject(entry),expected=JSON.parse(fs.readFileSync(path.join(base,name,stem(name)+'.enet'),'utf8'));
   assert.equal(v.drc,null);assert.equal(v.project.pages.length,1);
   assert.deepEqual(fields(v.raw),fields(expected));
   const map=JSON.parse(fs.readFileSync(path.join(base,name,'pin-map.json'),'utf8'));
@@ -96,7 +96,7 @@ async function run(){
   total+=map.pins.length;
   assert.deepEqual(P.validated(v.project,v.raw),v.project);
  }
- assert.equal(total,186);
+ assert.equal(total,235);
  synthetic();
  let reads=[];
  function file(sub,content){
@@ -128,11 +128,11 @@ async function run(){
  assert.equal(pair.revision.counts.reduced,2);assert.equal(pair.revision.totals.wires,2);
  assert.equal(pair.session.revision.project.pages.length,1);
  assert.equal(pair.triage.measured,null);
- const chk=name=>cp.spawnSync(process.execPath,['project-check.cjs',indexFor('domain-host'),'--netlist',path.join(base,name,'SenseQ.enet'),'--details'],{encoding:'utf8',cwd:__dirname,windowsHide:true});
+ const chk=name=>cp.spawnSync(process.execPath,['project-check.cjs',indexFor('domain-host'),'--netlist',path.join(base,name,stem(name)+'.enet'),'--details'],{encoding:'utf8',cwd:__dirname,windowsHide:true});
  assert.equal(chk('domain-host').status,0);
  const wrong=chk('domain-local');
  assert.equal(wrong.status,2);
  assert.deepEqual(JSON.parse(wrong.stdout).notes.map(q=>q.at.join('.')).sort(),['R3.1','R4.1']);
- console.log('PASS · 7 projects, '+total+' pins, electrical profiles & coordinates, rotations, mirror, crossings, unnamed nets, malformed files, folder read scope and CLI.');
+ console.log('PASS · 9 projects, '+total+' pins, electrical profiles & coordinates, rotations, mirror, crossings, unnamed nets, malformed files, folder read scope and CLI.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

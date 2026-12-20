@@ -1,0 +1,443 @@
+{
+  "tool": "SenseQ 2.9.0",
+  "generated": "2026-12-20T11:06:02.291Z",
+  "test": "native schematic reading & endpoint comparison, no physical measurements",
+  "reports": [
+    {
+      "case": "keys",
+      "command": "node senseq.cjs examples/keys/SenseQ/SenseQ.eprj3 out/keys.html --config examples/keys.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "44989c0c8d6eb0b0e49b369653e998e1b4164b8721d8dca7e47b430045e21c46",
+        "sch/Schematic1/P1.esch2": "3fc839a5cb152fe7962d3d084dc0c44470b5ae010d67a59459db0471d53d1df3",
+        "sch/Schematic1/Schematic1.ecfg": "1330505e3cd87cfb2e34ac50c61d1475701a5bbaadc583891a58d48922e83e10",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 17,
+      "page": "P1",
+      "width": 2800,
+      "height": 1616,
+      "alignedByPin": true,
+      "first": "先确定电流测量位置",
+      "focus": [],
+      "rawMapSHA256": "431c880cf673735f18fec4bd97d4f7a276811f13b9725eae9e4db95316d06cfb",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      },
+      "isolation": {
+        "origin": "plan",
+        "binding": "iso1-9y8ntj-1jrg2dz-2353",
+        "count": 8,
+        "remaining": 8,
+        "pins": [
+          "TP80.1",
+          "TP81.1"
+        ],
+        "worst": 1,
+        "folderAnalysisMatch": true,
+        "allMeasurementPinsLocated": true
+      }
+    },
+    {
+      "case": "twin",
+      "command": "node senseq.cjs examples/twin/SQ02/SQ02.eprj3 out/twin.html --config examples/twin.json --locate --markdown",
+      "sourceSHA256": {
+        "SQ02.eprj3": "ff7164b9cfb05e3e691ce1f2cc314ae0700f93f83e7e74ed69babf8ad2ce4481",
+        "pcb/PCB1.epcb2": "ee260f98a9fa07a7138f7ba1451ad6625dbf553111db960d0f8547144760ecc9",
+        "sch/Schematic1/P1.esch2": "0a3c99e38bfd7afbd8b113a9508f9d1d59f83cb8eeae4c5b4b992b40537dfc08",
+        "sch/Schematic1/Schematic1.ecfg": "0a44a8868011bc2cc613f82609dc0530e8ea569bbfbf2a993226c25115cc0fc3",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 32,
+      "page": "P1",
+      "width": 2800,
+      "height": 1701,
+      "alignedByPin": true,
+      "first": "先确认 DUT 的实测电流",
+      "focus": [
+        "J2.2"
+      ],
+      "rawMapSHA256": "de06c08828907c69583d1fd54cddb53024d7e6348daf419c139625397095b528",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      },
+      "isolation": {
+        "origin": "scenario",
+        "binding": "iso1-7wvrz5-13kedzl-2882",
+        "count": 16,
+        "remaining": 2,
+        "pins": [
+          "TP3.1",
+          "TP2.1"
+        ],
+        "worst": 1,
+        "folderAnalysisMatch": true,
+        "allMeasurementPinsLocated": true
+      }
+    },
+    {
+      "case": "domain-host",
+      "command": "node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/domain-host.html --config examples/domain.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "cddda3db9d3274cc1baa54dce1d432df6f7df6ab6f7fde7fc3546bdbd181fdc9",
+        "sch/Schematic1/P1.esch2": "330f66976a8c6d6188c532e8f24573dc83c4534e52f3ed993fc7b4d4015ea658",
+        "sch/Schematic1/Schematic1.ecfg": "ceefec7f0f0eb39da7379c7466bd55d7c9427c2ad8e2785b8bd3059322ff7321",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 27,
+      "page": "P1",
+      "width": 2800,
+      "height": 1558,
+      "alignedByPin": true,
+      "first": "核对 SDA、SCL 与 VSENS 的电压差",
+      "focus": [
+        "U2.3",
+        "U2.4",
+        "U2.6",
+        "R3.1",
+        "R4.1"
+      ],
+      "rawMapSHA256": "87a1e027c5a2f817f5ac7f0145a4381b57a71df34ecc1f03613b9d4a5ccfe9b4",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "domain-local",
+      "command": "node senseq.cjs examples/domain-local/SenseQ/SenseQ.eprj3 out/domain-local.html --config examples/domain.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "f09ba31268027e6299ff84261d638f509be2b04302961926a2cafdae4f5c2352",
+        "sch/Schematic1/P1.esch2": "066b31a51efeb9e1d7a169f8be986c9de417953845b324f8da0a944d30cc6a9f",
+        "sch/Schematic1/Schematic1.ecfg": "98e7175e092ffa720d4170122ebc060204743cedb0a1e1e31180d5ecc7809316",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 27,
+      "page": "P1",
+      "width": 2800,
+      "height": 1558,
+      "alignedByPin": true,
+      "first": "先确认 VHOST 的实测电流",
+      "focus": [
+        "J1.1"
+      ],
+      "rawMapSHA256": "1287e93a681925ad0d75e8a33178c9914fcf15610cb6e7ca6d73e71a03308fe4",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "risk",
+      "command": "node senseq.cjs examples/risk/SenseQ/SenseQ.eprj3 out/risk.html --config examples/conditions.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "b65df8b44f8c68942279feb64fecbf662b5ff7ca27e503a40681b6c94b586bdb",
+        "sch/Schematic1/P1.esch2": "73add8dee829966b8cc220d31e117b99275588bc36f05009e8708fc02a7db892",
+        "sch/Schematic1/Schematic1.ecfg": "fb848fc254188188c58ce9f96f746447b52b1c84d430d5c182e95f1a6dcce71d",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 34,
+      "page": "P1",
+      "width": 2800,
+      "height": 1633,
+      "alignedByPin": true,
+      "first": "先复核 U2 6、8 脚 的工作电压",
+      "focus": [
+        "R1.1"
+      ],
+      "rawMapSHA256": "7014123498c713df8737130223ebb494c3a8a3a075404905021aa5ae64ab9379",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "nominal",
+      "command": "node senseq.cjs examples/nominal/SenseQ/SenseQ.eprj3 out/nominal.html --config examples/conditions.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "81f2279440f698daf7b044f0b3ffc970e7332754d1d62f0d9185cf9be5a2a8d1",
+        "sch/Schematic1/P1.esch2": "2977617ef016884fae33f3cd78a178b2643caf3a9b9106c750100a4c1545f5e6",
+        "sch/Schematic1/Schematic1.ecfg": "74ec0367d528587b96dd0a483976b8bd48c45da1f4952bc7aecb55f965f7b347",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 34,
+      "page": "P1",
+      "width": 2800,
+      "height": 1633,
+      "alignedByPin": true,
+      "first": "测 R1 两端的压降",
+      "focus": [
+        "R1.1",
+        "R1.2",
+        "U1.4"
+      ],
+      "rawMapSHA256": "a13c022d826ecc415ba8b02b5ff2312402b0e72b8f9c70247e99ebcb08b85314",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "power-off",
+      "command": "node senseq.cjs examples/power-off/SenseQ/SenseQ.eprj3 out/power-off.html --config examples/power-off.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "50a013e1ebd57c8d78f284e513d0238f076256134f7ec06417db48d83dce7c70",
+        "sch/Schematic1/P1.esch2": "0131562007cf5dd9149ddb615933e74f3358aafcb0092f3d7ca2696c5d5906e3",
+        "sch/Schematic1/Schematic1.ecfg": "28716cc90c322e31d6c3070aa3e03b07c9650b158ff8950d771272cf87c06f9d",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 20,
+      "page": "P1",
+      "width": 2800,
+      "height": 1754,
+      "alignedByPin": true,
+      "first": "核对 BT22 两端的常接电阻通路",
+      "focus": [
+        "BT22.1",
+        "BT22.2",
+        "R31.1",
+        "R31.2",
+        "J28.1",
+        "U55.11"
+      ],
+      "rawMapSHA256": "7d75c18bf6d71be9625e48afbff25e7c40e031bfa49c8b3caaeae0ed5a0a95a3",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "indicators",
+      "command": "node senseq.cjs examples/indicators/SenseQ/SenseQ.eprj3 out/indicators.html --config examples/indicators.json --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "a28926f3d89bbba74f2bef48c6bd2f9bc0ade31578e70da9f2bb5b9dcc00930f",
+        "sch/Schematic1/P1.esch2": "96d6069a63388ebff5701722a66125b52e848af33b8033e69bb4240e6b386712",
+        "sch/Schematic1/Schematic1.ecfg": "7db7e7bc040ad45bda0077eb181fbf8cab4659c82125baebfe9bd6884c4eaf05",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 22,
+      "page": "P1",
+      "width": 2800,
+      "height": 1770,
+      "alignedByPin": true,
+      "first": "先确认 VCC 的实测电流",
+      "focus": [
+        "R61.1"
+      ],
+      "rawMapSHA256": "8b571ce19a2edd6ecf11692ac99e48bfe5a8c92d07bdcf78b86a0a3ef21b5eb0",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    },
+    {
+      "case": "rails",
+      "command": "node senseq.cjs examples/rails/SenseQ/SenseQ.eprj3 out/rails.html --locate --markdown",
+      "sourceSHA256": {
+        "SenseQ.eprj3": "05d92aa9e226b68bbbbd27d0ff02a58165d001f2681f8d62788151b466d07baa",
+        "sch/Schematic1/P1.esch2": "61110f92de4be7efd726d30677b33aed7eef1d5d2d851da32928697c239e43fa",
+        "sch/Schematic1/Schematic1.ecfg": "16528cde3c1549424dd8fe58ecfdf15b3b7f4a98c898b23711c7e9e985ed1d27",
+        "sch/Schematic1/Schematic1.evar": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unchanged": true,
+      "version": "4.1.128.eafc08c8",
+      "mode": "HALF_OFFLINE",
+      "pass": true,
+      "drcItems": 0,
+      "pins": 22,
+      "page": "P1",
+      "width": 2800,
+      "height": 1552,
+      "alignedByPin": true,
+      "first": "先确认 VBUS 的实测电流",
+      "focus": [
+        "R70.1"
+      ],
+      "rawMapSHA256": "bf6c791dd745e967d74b629dfb355184edbf6e3a128fc384f12c08e17aed2661",
+      "folderRead": {
+        "pages": 1,
+        "componentProfilesMatch": true,
+        "pinCoordinatesMatch": true,
+        "netsMatch": true,
+        "queueKeysMatch": true
+      }
+    }
+  ],
+  "diff": [
+    "R3.1",
+    "R4.1"
+  ],
+  "tests": [
+    {
+      "a": "domain-host",
+      "b": "domain-local",
+      "changes": [
+        {
+          "part": "R3.1",
+          "field": "接线",
+          "before": "VHOST",
+          "after": "VSENS"
+        },
+        {
+          "part": "R4.1",
+          "field": "接线",
+          "before": "VHOST",
+          "after": "VSENS"
+        }
+      ],
+      "findings": [
+        {
+          "kind": "pad",
+          "ref": "U2.3 SDI / SDA",
+          "state": "reduced",
+          "before": "VHOST · 3.3 V / 上限 0.3 V",
+          "after": "R3 → VSENS（随接口供电）",
+          "why": "已复核原上拉改接本接口电源。仍需检查主控输出、内部上拉及实际断电状态。"
+        },
+        {
+          "kind": "pad",
+          "ref": "U2.4 SCK / SCL",
+          "state": "reduced",
+          "before": "VHOST · 3.3 V / 上限 0.3 V",
+          "after": "R4 → VSENS（随接口供电）",
+          "why": "已复核原上拉改接本接口电源。仍需检查主控输出、内部上拉及实际断电状态。"
+        }
+      ],
+      "counts": {
+        "raised": 0,
+        "unverified": 0,
+        "reduced": 2,
+        "remains": 0
+      }
+    },
+    {
+      "a": "risk",
+      "b": "nominal",
+      "changes": [
+        {
+          "part": "R1",
+          "field": "值",
+          "before": "69.8k",
+          "after": "49.9k"
+        },
+        {
+          "part": "R3",
+          "field": "值",
+          "before": "10k",
+          "after": "3.3k"
+        },
+        {
+          "part": "R4",
+          "field": "值",
+          "before": "680R",
+          "after": "3.3k"
+        }
+      ],
+      "findings": [
+        {
+          "kind": "bus",
+          "ref": "SCL 总线",
+          "state": "reduced",
+          "before": "拉低所需电流超预算 · 57.62 ns",
+          "after": "给定上拉预算内 · 279.61 ns",
+          "why": "相同总线约束，核对上升时间、总电容和低电平电流。"
+        },
+        {
+          "kind": "bus",
+          "ref": "SDA 总线",
+          "state": "reduced",
+          "before": "上升时间超限 · 847.3 ns",
+          "after": "给定上拉预算内 · 279.61 ns",
+          "why": "相同总线约束，核对上升时间、总电容和低电平电流。"
+        },
+        {
+          "kind": "voltage",
+          "ref": "U2 6、8 脚",
+          "state": "reduced",
+          "before": "越限 · 4.389 V",
+          "after": "已知条件内 · 3.2945 V",
+          "why": "同一约束下复算。新版标称余量 0.3055 V。"
+        },
+        {
+          "kind": "voltage",
+          "ref": "输出目标",
+          "state": "reduced",
+          "before": "有风险 · 4.389 V",
+          "after": "已知条件内 · 3.2945 V",
+          "why": "同一约束下复算。新版标称余量 0.1595 V。"
+        }
+      ],
+      "counts": {
+        "raised": 0,
+        "unverified": 0,
+        "reduced": 4,
+        "remains": 0
+      }
+    }
+  ]
+}

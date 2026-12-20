@@ -30,7 +30,7 @@ function test(){
    assert.deepEqual(S.summary(a),S.summary(b));
    assert.deepEqual(T.run(a,env).queue,T.run(b,env).queue);cases++;
  }
- assert.equal(cases,13);
+ assert.equal(cases,15);
  assert(pack.examples.some(q=>q.id==='rails'&&q.raw?.components));
  assert(pack.examples.some(q=>q.id==='indicators'&&q.raw?.components));
  const demo=structuredClone(pack.examples.find(e=>e.id==='supply').raw),sw=demo.components.S12.props;

@@ -1,0 +1,64 @@
+{
+  "input": "examples/twin/SQ02.enet",
+  "sha256": "b39c1aaa04cbc4cf9e4ae020c75863dfd038159a81725ef9ce2924d3a7cbbddd",
+  "source": "synthetic example, no measured data",
+  "parameters": {
+    "ground": "GND",
+    "rails": {
+      "DUT": 3.3,
+      "VIN": 3.3
+    },
+    "sleep": {
+      "DUT": 3.3,
+      "VIN": 3.3
+    },
+    "meterNet": "DUT",
+    "measuredUA": 302,
+    "budgetUA": 20,
+    "resTol": 1
+  },
+  "old": {
+    "version": "2.8.0",
+    "passiveUA": 10,
+    "defaultQueue": [
+      "测 R1 两端的压降"
+    ]
+  },
+  "current": {
+    "version": "2.9.0",
+    "passiveUA": 10,
+    "defaultQueue": [
+      "测 R1 两端的压降"
+    ],
+    "selection": {
+      "conditions": "examples/twin.json",
+      "positions": [
+        "TP3.1",
+        "TP2.1"
+      ],
+      "combinations": 16,
+      "remaining": 2,
+      "probes": [
+        {
+          "mv": 642,
+          "status": "compatible",
+          "candidates": [
+            "RET_SCL 理想低态，其余高阻"
+          ]
+        },
+        {
+          "mv": 3297,
+          "status": "compatible",
+          "candidates": [
+            "RET_SDA 理想低态，其余高阻"
+          ]
+        },
+        {
+          "mv": 1600,
+          "status": "conflict",
+          "candidates": []
+        }
+      ]
+    }
+  }
+}

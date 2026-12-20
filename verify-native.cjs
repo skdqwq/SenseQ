@@ -85,6 +85,21 @@ for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','
   report.isolation={origin:t.origin,binding:t.binding,count:t.count,remaining:t.remaining.length,
    pins:[p.red,p.black],worst:p.worst,folderAnalysisMatch:true,allMeasurementPinsLocated:true};
  }
+ if(['twin','power-off','domain-host'].includes(name)){
+  const boundary={twin:['DUT','GND',3.3],'power-off':['CELL_IN','GND',3.7],'domain-host':['VHOST','GND',3.3]}[name];
+  const [from,ref,sourceV]=boundary,config={isolation:{origin:'plan',model:'single',from,ref,sourceV,
+   sourceErrorMV:5,resTolerancePct:1,meterMOhm:10,meterTolerancePct:1,meterErrorMV:2}};
+  const engine=require('./analysis.js'),app=require('./senseq.cjs').data();
+  const bySource=raw=>engine.run(raw,config,app).preflight.isolation;
+  const byEditor=bySource(d.session.raw),byFolder=bySource(local.raw);
+  assert.deepEqual(byEditor,byFolder);
+  const input=JSON.parse(fs.readFileSync(path.join(root,'examples',name,id+'.enet'),'utf8'));
+  assert.deepEqual(byEditor,bySource(input));
+  assert(byEditor.detection.every(t=>marks.includes(t.red)&&marks.includes(t.black)));
+  assert.equal(byEditor.detection.length,name==='twin'?4:name==='power-off'?1:2);
+  report.loadPlan={origin:'plan',boundary,binding:byEditor.binding,rawNetFolderMatch:true,allPinsOnPage:true,
+    points:byEditor.detection.map(({site,key,red,black,below})=>({site,key,red,black,belowOhm:below}))};
+ }
  reports.push(report);
  console.log(name,run.stdout.trim().split('\n').filter(t=>t.includes('原生检查')||t.includes('原理图定位')),report.first);
 }

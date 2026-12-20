@@ -15,7 +15,7 @@ const IsolationPolicy=(()=>{
   }
   return all.sort((a,b)=>b.length-a.length);
  }
- function inspect(states,points,skip){
+ function inspect(states,points,skip,allowOptional=false){
   if(states.length<2)return {next:null,blockedPairs:0,blockedExample:null,method:'done',depth:states.length?0:null,ranked:[]};
   const ids=states.map((_,i)=>i),m=states.length,blocked=new Uint8Array(m*m);
   let pairs=m*(m-1)/2;
@@ -100,7 +100,26 @@ const IsolationPolicy=(()=>{
    next={...chosen.point,worst:chosen.worst,guaranteed:m-chosen.worst,
     pairs:chosen.separates,margin:chosen.margin,bands:[...buckets.values()].sort((a,b)=>a.lo-b.lo||a.hi-b.hi)};
   }
-  return {next,blockedPairs:pairs,blockedExample:example,method,depth,ranked,accuracy};
+  const result={next,blockedPairs:pairs,blockedExample:example,method,depth,ranked,accuracy};
+  if(!next&&allowOptional){
+   // Every pair overlaps. A reading outside the common interval can still
+   // remove candidates. Normalize the difference between interval shapes;
+   // no probability distribution over unknown R or sensor errors is used.
+   let best=1e-7,access=Infinity;
+   for(const t of tests){
+    let score=0;
+    for(const [i,x] of t.ranges.entries())for(let j=0;j<i;j++){
+     const y=t.ranges[j],span=Math.max(x.hi,y.hi)-Math.min(x.lo,y.lo);
+     if(span>1e-7)score+=(Math.abs(x.lo-y.lo)+Math.abs(x.hi-y.hi))/span;
+    }
+    score/=m*(m-1)/2;
+    if(score<best||score===best&&t.access>=access)continue;
+    best=score;access=t.access;
+    const common={lo:Math.max(...t.ranges.map(q=>q.lo)),hi:Math.min(...t.ranges.map(q=>q.hi))};
+    result.optional={...t.point,common,score};
+   }
+  }
+  return result;
  }
  function filter(states,rules,compatible=(s,rs)=>rs.every(t=>t.test(s))){
   let keep=states;const history=[];

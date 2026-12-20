@@ -1,0 +1,20 @@
+{
+  "isolation": {
+    "origin": "scenario",
+    "model": "single",
+    "from": "DUT",
+    "ref": "GND",
+    "sourceV": 3.3,
+    "sourceErrorMV": 5,
+    "resTolerancePct": 1,
+    "meterMOhm": 10,
+    "meterTolerancePct": 1,
+    "meterErrorMV": 2,
+    "totalUA": 77.35,
+    "currentErrorUA": 0.5,
+    "otherUA": {
+      "lo": 1.5,
+      "hi": 2.5
+    }
+  }
+}

@@ -22,11 +22,15 @@ const Isolation=(()=>{
  function prepare(g,v){
   const picked=v.sites===undefined?g.taps.filter(t=>t.possible).map(t=>({net:t.net})):v.sites;
   const unique=new Set();let count=1;
-  const sites=list(picked,8,'待查网络').map(x=>{
+  const sites=list(picked,v.model==='single'?32:8,'待查网络').map(x=>{
    fields(x,['net','loads'],'待查网络');
    const t=g.taps.find(t=>t.aliases.includes(x.net));
    if(!t||unique.has(t.id))throw Error('待查网络不在这条电阻路径上或有重复（含零欧别名）。');
    unique.add(t.id);
+   if(v.model==='single'){
+    if(x.loads!==undefined)throw Error('单一未知负载按连续阻值反推，请移除预设 loads。');
+    return {id:t.id,net:t.net,point:t.point};
+   }
    const used=new Set();
    const loads=list(x.loads===undefined?[{ohm:0}]:x.loads,4,'负载').map(y=>{
     fields(y,['ohm','tol'],'负载');
@@ -100,8 +104,19 @@ const Isolation=(()=>{
   const xs=sites.flatMap((t,i)=>code[i]?[t.net+' '+loadName(t.loads[code[i]-1])]:[]);
   return xs.length?xs.join('、')+(xs.length<sites.length?'，其余高阻':''):'所选网络全部高阻';
  }
+ function discrete(graph,sites,limits,full,rules){
+  const {states,solves,maxResidual}=N.run(graph,{...limits,sites});
+  const {keep,history,conflict}=P.filter(states,rules,(s,a)=>!!restrict(s,a,full));
+  const remaining=keep.map(s=>{
+   const source=restrict(s,rules,full),narrow=box=>refine(box,full,source);
+   const mv=s.mv.map(narrow),openMV=s.openMV.map(narrow);
+   return {...s,source,load:narrow(s.load),mv,openMV,label:describeState(sites,s.code)};
+  });
+  return {count:states.length,solves,maxResidual,remaining,history,conflict};
+ }
  function run(c,v,env={}){
-  fields(v,['origin','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV','sites','totalUA','currentErrorUA','otherUA','readings','skip','confirmed','binding'],'测点条件 isolation');
+  fields(v,['origin','model','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV','sites','totalUA','currentErrorUA','otherUA','readings','skip','confirmed','binding'],'测点条件 isolation');
+  if(v.model!==undefined&&!['states','single'].includes(v.model))throw Error('model 应选择 states 或 single。');
   if(!Object.hasOwn(origins,v.origin))throw Error('测点条件 origin 请选择 plan、scenario 或 entered。');
   const limits={
    sourceV:number(v.sourceV,.001,100,'端间电压 V'),sourceErrorMV:number(v.sourceErrorMV,0,100000,'端间误差 mV'),
@@ -118,15 +133,12 @@ const Isolation=(()=>{
   }else if(v.binding!==undefined||v.confirmed!==undefined)throw Error('仅手录模式可设置确认与 binding，请移除旧确认。');
   const extra=graph.taps.filter(t=>t.aliases.some(n=>Object.hasOwn(c.rails||{},n)));
   if(extra.length)throw Error('中间网络另有供电条件 '+extra.map(t=>t.net).join('、')+'，双端无源模型不适用。');
-  const {states,solves,maxResidual}=N.run(graph,{...limits,sites});
-  const {keep,history,conflict}=P.filter(states,rules,(s,a)=>!!restrict(s,a,full));
-  const remaining=keep.map(s=>{
-   const source=restrict(s,rules,full),narrow=box=>refine(box,full,source);
-   const mv=s.mv.map(narrow),openMV=s.openMV.map(narrow);
-   const display=mv.map(x=>({lo:x.lo-limits.meterErrorMV-1e-7,hi:x.hi+limits.meterErrorMV+1e-7}));
-   return {...s,source,load:narrow(s.load),mv,openMV,display,label:describeState(sites,s.code)};
-  });
-  const choice=P.inspect(remaining,graph.points,seen),status=!keep.length?'conflict':keep.length===1?'compatible':choice.next?'probe':'ambiguous';
+  const single=v.model==='single';
+  const result=single?(node?require('./isolation-load.js'):IsolationLoad).analyze(graph,sites,limits,full,rules,v.skip||[],{coefficients,restrict}):
+   discrete(graph,sites,limits,full,rules);
+  const {remaining}=result;
+  for(const s of remaining)s.display=s.mv.map(x=>({lo:x.lo-limits.meterErrorMV-1e-7,hi:x.hi+limits.meterErrorMV+1e-7}));
+  const choice=P.inspect(remaining,graph.points,seen,single&&!!rules.length),status=!remaining.length?'conflict':remaining.length===1?'compatible':choice.next?'probe':'ambiguous';
   const notes=[
    '仅推演所选端间的已装电阻与列出的静态负载。其余中间节点按高阻，未计芯片、漏电、外部驱动、瞬态或电源变化。高阻指无额外负载。',
    '理想低态是接近参考电位的假设，不要求短接。请只在确认安全且可接触的测点核对同一稳定工况。每次只接一只电压表，测总电流时撤去电压表。',
@@ -137,16 +149,18 @@ const Isolation=(()=>{
   if(c.ground&&c.ground!=='__NO_REFERENCE__'&&ix.net(c.ground)!==graph.neg)notes.push('参考端 '+v.ref+' 与 '+c.ground+' 在网表中不同网。不可据此认定器件低态回到 '+v.ref+'。');
   if(graph.otherCount)notes.push('需人工核对的非电阻端点包括 '+graph.other.join('、')+(graph.otherCount>graph.other.length?' 等 '+graph.otherCount+' 个':'')+'。');
   if(graph.aliases.length)notes.push('按已装零欧连接合并 '+graph.aliases.join('、')+'。');
+  if(single)notes.unshift('每次只假设某一个中间网络多出一条到参考端的静态电阻通路。反推值是等效阻值，多处负载、外部驱动和非线性器件都可能造成误判。');
   const {groups,...network}=graph;
-  return {schema:1,origin:v.origin,caption:origins[v.origin],binding,limits,network,sites,solves,maxResidual,count:states.length,
-   status,remaining,history,conflict,skip:v.skip||[],choice,notes};
+  return {schema:1,origin:v.origin,caption:origins[v.origin],binding,limits,network,sites,...(single?{model:v.model}:{}),...result,
+   status,skip:v.skip||[],choice,notes};
  }
  const interval=(x,unit='mV')=>fmt(x.lo,5)+' ～ '+fmt(x.hi,5)+' '+unit;
  function describe(t){
   const g=t.network,c=t.choice,p=c.next;
   const head=t.caption+' · '+g.from+' 对 '+g.ref+' · '+t.count+' 种组合，余 '+t.remaining.length+' 种。';
-  if(!t.remaining.length)return head+'读数冲突，请核对 '+t.conflict.map(q=>q.caption).join('、')+' 及模型条件。';
+  if(!t.remaining.length)return head+(t.model==='single'?'单一额外负载假设下':'')+'读数冲突，请核对 '+t.conflict.map(q=>q.caption).join('、')+' 及模型条件。';
   if(t.remaining.length===1)return head+'在当前假设下仅相容于 '+t.remaining[0].label+'，仍需独立验证。';
+  if(!p&&t.model==='single'&&t.remaining.some(s=>!s.site))return head+'当前不能排除无额外负载。按检测范围选择复核点，或补充同边界电流。';
   if(!p)return head+'现有测点无法继续区分，请检查可达性、误差和模型。';
   return head+'建议先看 '+p.label+'，红 '+p.red+'，黑 '+p.black+'。读数落在模型范围内时最多余 '+p.worst+' 种。'+
    (c.depth!=null?'当前区间下最坏需 '+c.depth+' 次电压测量。':'');
@@ -160,6 +174,16 @@ const Isolation=(()=>{
   return '最难分的一对为 '+which+'。其最佳测点 '+a.point+' 的两段净间隔约 '+fmt(a.belowMV*2,6)+' mV。'+
     (safe>0?'对于这对状态，该测点的单次绝对误差需小于 '+safe+' mV。':'可用间隔极小，请另选方法。');
  }
- return {run,prepare,describe,describeState,precision,interval,loadName,origins};
+ function detection(q){
+  const f=node?require('./isolation-load.js'):IsolationLoad;
+  return q.site+'　'+(q.below>0?'低于 '+f.ohms(q.below)+' 时可区分，红 '+q.red+'，黑 '+q.black+'，无额外负载的表显 '+interval(q.reference):'可用测点无法保证检出。');
+ }
+ function verify(q){
+  return '另查尚未测过的独立支路 '+q.site+'，红 '+q.red+'，黑 '+q.black+'。单一额外负载假设预计 '+interval(q.expected)+'。超出时请复核工况、其他驱动和多处额外负载。';
+ }
+ function optional(p){
+  return '可选补测 '+p.label+'，红 '+p.red+'，黑 '+p.black+'。各候选在 '+interval(p.common)+' 内都可能出现。读数落在公共区间外才能直接排除部分候选，不能保证分开。';
+ }
+ return {run,prepare,describe,describeState,precision,interval,loadName,origins,detection,verify,optional};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Isolation;

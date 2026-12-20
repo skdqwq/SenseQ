@@ -51,7 +51,7 @@ const Labbook=(()=>{
     const iso=node?require('./isolation.js'):Isolation,t=pf.isolation,p=t.choice.next,m=t.limits;
     lines.push('## 下一处测哪里','',esc(iso.describe(t)),'',
      '- 工况　'+m.sourceV+' V ±'+m.sourceErrorMV+' mV，电阻公差至少 ±'+m.resTolerancePct+'%，电压表 '+m.meterMOhm+' MΩ ±'+m.meterTolerancePct+'%，总误差 ±'+m.meterErrorMV+' mV。',
-     '- 待查端　'+t.sites.map(s=>esc(s.net+'（高阻 / '+s.loads.map(x=>iso.loadName(x)+(x.ohm?' ±'+x.tol+'%':'')).join(' / ')+'）')).join('、'),
+     '- 待查端　'+t.sites.map(s=>esc(s.net+(s.loads?'（高阻 / '+s.loads.map(x=>iso.loadName(x)+(x.ohm?' ±'+x.tol+'%':'')).join(' / ')+'）':'（未知阻值）'))).join('、'),
      '- 工况编号　'+t.binding+'。无源网络求解 '+t.solves+' 次。');
     const cfg=env.isolation;
     if(cfg?.totalUA!=null)lines.push('- 端口总电流　'+cfg.totalUA+' ±'+cfg.currentErrorUA+' µA，其余电流 '+esc(iso.interval(cfg.otherUA,'µA')));
@@ -63,7 +63,21 @@ const Labbook=(()=>{
       for(const q of [...t.remaining].sort((a,b)=>a.display[p.index].lo-b.display[p.index].lo))
        lines.push('| '+q.id+' | '+esc(q.label)+' | '+iso.interval(q.load,'µA')+' | '+iso.interval(q.display[p.index])+' |');
     }
-    if(t.choice.blockedPairs)lines.push('',esc(iso.precision(t)));
+    if(t.model==='single'){
+     lines.push('','### 单一额外负载的反推','','无额外负载的电阻网络输入电流为 '+iso.interval(t.baseline.load,'µA')+'。供电增量与局部负载电流分开计算。');
+     for(const s of t.remaining)if(s.site)lines.push('- '+esc(s.label)+'。负载支路 '+iso.interval(s.tapUA,'µA')+'，供电端增加 '+iso.interval(s.sourceExtraUA,'µA')+'。');
+     if(t.verify)lines.push('',esc(iso.verify(t.verify)));
+     const optional=t.choice.optional||t.split?.choice?.optional;
+     if(optional)lines.push('',esc(iso.optional(optional)));
+     if(t.split){
+      const z=t.split,engine=node?require('./isolation-split.js'):IsolationSplit,p=z.choice?.next;
+      lines.push('','### 独立支路分别复核','',esc(engine.describe(z)),'',esc(z.note),'');
+      for(const [i,g] of z.groups.entries())lines.push('- 支路 '+(i+1)+'　'+esc(g.points.join('、'))+'，局部相容 '+g.fits+' 种。');
+      for(const s of z.remaining)lines.push('- '+esc(s.id+'　'+s.label)+'。输入 '+iso.interval(s.load,'µA')+(p?'，下一点表显 '+iso.interval(s.display[p.index]):''));
+     }
+     lines.push('','以下按初始工况与无额外负载对照，仅表示可检出该变化。');
+     for(const q of t.detection)lines.push('- '+esc(iso.detection(q)));
+    }else if(t.choice.blockedPairs)lines.push('',esc(iso.precision(t)));
     lines.push('',...t.notes.map(s=>'- '+esc(s)),'');
    }
    lines.push(pf?.isolation?'## 独立的整板工况':'## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',

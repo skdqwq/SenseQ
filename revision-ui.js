@@ -100,6 +100,9 @@ function RevisionUI(api){
     text(h(engine.summary(q)))+
     (q.batteryCount?text('对比电压只用于估算电阻支路。'):'')+
     q.notes.map(n=>'<div class="rv-warning">'+h(n)+'</div>').join(''))+
+    (q.probes?card('负载检测范围','<div id="rvProbe">'+text(h(q.probes.note))+
+     text('无额外负载时的输入电流　'+h(Isolation.interval(q.probes.beforeUA,'µA'))+' → '+h(Isolation.interval(q.probes.afterUA,'µA')))+
+     rows(['待查端','版本','端口源阻抗','红 − 黑','可检出阻值低于'],q.probes.entries.flatMap(e=>[['A',e.before],['B',e.after]].map(([name,x])=>[h(e.site),name,h(x.impedance),h(x.probe),h(x.threshold)])))+'</div>'):'')+
     card('前后复核','<div id="rvRows">'+listing(d)+'</div>'+text('“降低”仅适用于当前条件。无法确认的项目仍要核对。实测记录只属于原版。')+
     more('本次比较范围与记录',text('覆盖电池电阻网络、分压源阻抗、开关供电能力、接口上拉、电压约束、总线和部分器件属性。器件内部状态、PCB 走线、软件行为及实际功耗需另行确认。')+
      text('缺少工作模型的器件数　'+q.coverage.before.length+' → '+q.coverage.after.length)+

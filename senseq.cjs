@@ -16,7 +16,7 @@ function builtins(){
    f('timed','周期唤醒排查','timed.cir',json('examples/timed.json'),'合成演练 · 20 秒电流记录与示例固件',null,{
     log:W.portable(W.fromText('pulse-simulated.csv',W.sample())),fw:{name:'timer-simulated.cpp',synthetic:true,...M.firmware(Timing.sample())},
     book:{lab:true,waveBound:true}}),
-   f('twin','同一电流，两条支路','twin/SQ02.enet',json('examples/twin.json'),'嘉立创 SQ02 · 总电流为假设输入，触点与总线状态未知','twin'),
+   f('twin','同一电流，两条支路','twin/SQ02.enet',json('examples/twin.json'),'嘉立创 SQ02 · 总电流为假设输入，触点与总线状态未知','twin',{unknown:json('examples/unknown-load.json').isolation}),
    f('keys','三按键共用采样点','keys/SenseQ.enet',json('examples/keys.json'),'嘉立创原生教学工程 · 仅按电阻和仪表条件规划测点','keys'),
    f('core','关机后仍耗电','coreink.enet',{},'M5Stack CoreInk · 公开图连接摘录 · 事后复盘',null,{field:ref+'issues/14#issuecomment-6675917707',pr:ref+'pull/16'}),
    f('okapi','外设的默认功耗','okapi.enet',{rails:{'3V3_CORE':3.3}},'NorthernWidget Okapi · 完整 EAGLE 逻辑连接 · 事后回归'),
@@ -45,7 +45,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-load.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -54,6 +54,7 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
+  console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
   console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
@@ -61,7 +62,15 @@ async function main(args){
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-   const q=rest[i];if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--try-divider','--try-budget','--budget-choice','--observations'].includes(q)){
+   const q=rest[i];
+   if(['--find-load','--trial-current','--trial-voltage'].includes(q)){
+    const count=q==='--find-load'?3:q==='--trial-current'?4:2,key=q.slice(2),values=rest.slice(i+1,i+count+1);
+    if(values.length!==count||values.some(s=>!s.trim()||s.startsWith('--')))throw Error(q+' 需要 '+count+' 项条件。');
+    if(q==='--trial-voltage')(opt[key]??=[]).push(values);
+    else if(opt[key])throw Error(q+' 不能重复');else opt[key]=values;
+    i+=count;continue;
+   }
+   if(['--page','--config','--current','--firmware','--compare-current','--compare-design','--compare-page','--battery-voltage','--try-divider','--try-budget','--budget-choice','--observations'].includes(q)){
    if(!rest[i+1]||rest[i+1].startsWith('--'))throw Error(q+' 缺少取值');opt[q.slice(2)]=rest[++i]
   }else if(['--lcsc','--manuals','--keysight-s-a','--use-current','--same-boundary','--single-change','--markdown','--locate','--freeze','--project-files'].includes(q))opt[q.slice(2)]=true;
   else throw Error('未知选项 '+q);
@@ -95,6 +104,22 @@ async function main(args){
  if(opt.freeze&&(!intake||opt.observations||opt['compare-current']))throw Error('--freeze 只接受交样 ZIP 的首轮输入，不能含有复测或历史记录');
  const conf=intake?intake.env:opt.config?fileJSON(opt.config,2):{};
  if(!conf||typeof conf!=='object'||Array.isArray(conf))throw Error('工况需要 JSON 对象');
+ if(!opt['find-load']&&(opt['trial-current']||opt['trial-voltage']))throw Error('假设读数需要配合 --find-load。');
+ if(opt['find-load']){
+  if(intake||conf.isolation!==undefined||opt.freeze)throw Error('--find-load 不能与交样包、首轮封存或已有 isolation 条件混用。');
+  const [from,ref,V]=opt['find-load'],amp=opt['trial-current'],volts=opt['trial-voltage'];
+  const numeric=x=>{
+   if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(x)||!Number.isFinite(+x))throw Error('试算条件需填写十进制数。');
+   return +x;
+  };
+  conf.isolation={origin:amp||volts?'scenario':'plan',model:'single',from,ref,sourceV:numeric(V),
+   sourceErrorMV:5,resTolerancePct:1,meterMOhm:10,meterTolerancePct:1,meterErrorMV:2};
+  if(amp){
+   const [totalUA,currentErrorUA,lo,hi]=amp.map(numeric);
+   Object.assign(conf.isolation,{totalUA,currentErrorUA,otherUA:{lo,hi}});
+  }
+  if(volts)conf.isolation.readings=volts.map(([point,mv])=>({point,mv:numeric(mv)}));
+ }
  if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
  let raw,drc=null,map,mapNotice,project;
  const direct=opt['project-files'];
@@ -200,9 +225,26 @@ async function main(args){
  if(result.preflight.isolation){
   const probe=require('./isolation.js'),t=result.preflight.isolation,p=t.choice.next;
   console.log('测点筛选',probe.describe(t));
+  if(t.model==='single'){
+   const m=t.limits;
+   console.log('假设仅有一处未知到参考端的电阻。',m.sourceV,'V ±'+m.sourceErrorMV+' mV，电阻公差至少 ±'+m.resTolerancePct+'%，电压表 '+m.meterMOhm+' MΩ ±'+m.meterTolerancePct+'%，读数 ±'+m.meterErrorMV+' mV。');
+   console.log('无额外负载的输入电流',probe.interval(t.baseline.load,'µA'));
+   for(const s of t.remaining)if(s.site)console.log(s.label,'· 供电端增量',probe.interval(s.sourceExtraUA,'µA'),'· 负载支路',probe.interval(s.tapUA,'µA'));
+   if(t.remaining.some(q=>!q.site))for(const q of t.detection)console.log('相对无额外负载',probe.detection(q));
+   if(t.verify)console.log('交叉复核',probe.verify(t.verify),'·',t.verify.key);
+   const optional=t.choice.optional||t.split?.choice?.optional;
+   if(optional)console.log(probe.optional(optional),'·',optional.key);
+   if(t.split){
+    const z=t.split;
+    console.log('独立支路复核',require('./isolation-split.js').describe(z));
+    console.log(z.note);
+    for(const b of z.choice?.next?.bands.slice(0,12)||[])console.log('  ',probe.interval(b),'·',b.states.slice(0,3).map(k=>z.remaining.find(s=>s.id===k).label).join(' / '));
+   }
+  }
   if(p)for(const b of p.bands.slice(0,12))console.log('  ',probe.interval(b),'·',b.states.slice(0,8).map(k=>t.remaining.find(s=>s.id===k).label).join(' / '),b.states.length>8?'等 '+b.states.length+' 种':'');
   if(p?.bands.length>12)console.log('  另有',p.bands.length-12,'段读数范围，见完整报告。');
-  if(t.choice.blockedPairs)console.log(probe.precision(t));
+  if(t.choice.blockedPairs&&t.model!=='single')console.log(probe.precision(t));
+  for(const s of t.notes)if(s.startsWith('参考端'))console.log('请核对',s);
   console.log('条件编号',t.binding,'· 完整区间见 JSON 的 preflight.isolation');
   console.log('以下是独立的整板排查，未套用测点筛选的模型与读数。');
  }

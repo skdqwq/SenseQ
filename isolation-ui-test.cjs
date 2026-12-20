@@ -40,6 +40,25 @@ const dir=fs.mkdtempSync(path.join((fs.mkdirSync('build',{recursive:true}),path.
   assert.equal(conflict.preflight.isolation.conflict.length,3);assert.equal(conflict.triage.measured,null);
   await capture('conflict');await iq('Undo','node:SDA');await seen('.iq-match','RET_SCL');
   await iq('Undo','node:SCL');await fill('iqMV',3297);await iq('Read');await seen('.iq-match','RET_SDA');
+  const alternate=async()=>{await iq('Alternate');await iq('Exercise')};
+  await alternate();await seen('#iqPanel','5 种组合，余 4 种');await seen('#iqPanel','JP1.1');
+  await id('iqPanel').scrollIntoViewIfNeeded();await capture('unknown');
+  await fill('iqMV',2559.3);await iq('Read');await seen('.iq-match','38.407 kΩ');await seen('.iq-inverse','R4.1');
+  await iq('Undo','node:RET_SCL');await iq('Total');await fill('iqI',91.61);await iq('Filter');
+  await fill('iqMV',2559.34);await iq('Read');await seen('.iq-match','单点推测');
+  await iq('Other','drop:R4');await fill('iqOtherMV',129.72);await iq('Add');await seen('.iq-split','4 种组合，余 2 种');
+  await seen('.iq-split','JP2.1');await loc('.iq-split').scrollIntoViewIfNeeded();
+  for(const w of [320,360,768,1260]){await fits(w);if(w===360||w===1260)await capture('split-'+w)}
+  await fill('iqMV',3135.41);await iq('Read');await seen('.iq-split','213.93 kΩ');await seen('.iq-split','38.41 kΩ');
+  const split=await save('two-independent');assert.equal(split.preflight.isolation.split.remaining.length,1);
+  assert.equal(split.triage.measured,null);assert.equal(split.settings.isolation.origin,'scenario');
+  split.preflight.isolation.split.remaining=[];await p.reload();await load(split);await seen('.iq-split','226.26 kΩ');await capture('split-end');
+  await alternate();await seen('#iqPanel','16 种组合，余 2 种');
+  await iq('Boundary');await iq('Scan');await id('iqModel').selectOption('single');
+  await id('iqOrigin').selectOption('plan');await id('iqReplace').check();await iq('Begin');
+  await seen('.iq-inverse','可检出阻值');await iq('Sim');
+  await iq('Total');await fill('iqI',10);await fill('iqE',1);await fill('iqMin',0);await fill('iqMax',2);await iq('Filter');
+  await seen('#iqPanel','可选补测');await iq('Skip', (await loc('[data-act="plIsoSkip"]').first().getAttribute('data-key')));
   await go('keys');await seen('#iqPanel','8 种组合，余 8 种');await seen('.iq-hero','KEY_ADC');
   assert.equal(await loc('.iq-band').count(),8);await id('iqPanel').scrollIntoViewIfNeeded();await capture('keys');
   await iq('Sim');await fill('iqMV',1200);await iq('Read');await seen('.iq-match','K_C 理想低态');
@@ -69,7 +88,7 @@ const dir=fs.mkdtempSync(path.join((fs.mkdirSync('build',{recursive:true}),path.
   await seen('#title','escaped.enet');await iq('Boundary');await id('iqFrom').selectOption('VS');await iq('Scan');
   await fill('iq_sourceV',3.3);await iq('Begin');await seen('#iqPanel','<img src=x');
   assert.equal(await loc('img[src=x]').count(),0);await fits(320);assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
-  console.log('PASS · planning, probe markers, measurement sequence, conflict, restore, manual-mode software test, reference lookup, state reset, escaping, 8 viewports and offline operation.');
+  console.log('PASS · planning, probe markers, inverse and double-load challenge, optional probes, conflict, restore, manual-mode software test, reference lookup, state reset, escaping, 8 viewports and offline operation.');
  }catch(e){
   await p.screenshot({path:path.join(dir,'failure.png')});console.error('UI',errors,await p.locator('#error,#derror').allTextContents());throw e;
  }finally{await browser.close()}

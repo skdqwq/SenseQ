@@ -36,7 +36,7 @@ const IsolationNetwork=(()=>{
   const names=new Map([...aliases].map(([k,s])=>[k,[...s].sort(order)]));
   const nodes=[...adj.keys()].sort((a,b)=>order(names.get(a)[0],names.get(b)[0]));
   const g=nodes.filter(n=>names.get(n).some(x=>ground.test(x)));
-  const isRail=n=>!!names.get(n)?.some(x=>Object.hasOwn(c.rails||{},x)||c.candidates?.some(q=>q.net===x)||/^(?:B\+|BVCC|VBAT|VBUS|VCC|VDD|DUT|VIN|VIO|VHOST|[+]?\d+([.]\d+)?V|[+]?\d+V\d+)$/i.test(x));
+  const isRail=n=>!!names.get(n)?.some(x=>Object.hasOwn(c.rails||{},x)||c.candidates?.some(q=>q.net===x)||/^(?:B\+|BVCC|VBAT|VBUS|VCC|VDD|VS|DUT|VIN|VIO|VHOST|[+]?\d+([.]\d+)?V|[+]?\d+V\d+)$/i.test(x));
   const feeds=nodes.filter(n=>!g.includes(n)).sort((a,b)=>Number(isRail(b))-Number(isRail(a))||adj.get(b).length-adj.get(a).length);
   return {parts,net,pins,dups,adj,bad,names,nodes,feeds,g,resistors,ref:names.get(net(c.ground))?.find(x=>x===c.ground)||names.get(g[0])?.[0]||''};
  }
@@ -112,7 +112,7 @@ const IsolationNetwork=(()=>{
  }
  // Reuse the open-circuit solution for every meter placement. The meter is
  // across the selected terminals, not an assumed resistor to ground.
- function solve(n,edges,values,points){
+ function solve(n,edges,values,points,retain=false){
   const y=new Float64Array(n*n),rhs=new Float64Array(n);
   for(let i=0;i<edges.length;i++){
    const {a,b}=edges[i],g=1/values[i];
@@ -137,7 +137,7 @@ const IsolationNetwork=(()=>{
   }
   const err=Math.max(Math.abs(high-low),...currents.map(Math.abs));
   if(!Number.isFinite(err)||err>Math.max(1e-13,Math.abs(high)*1e-8))throw Error('电流守恒复算超出容许误差，停止筛选。');
-  return {g:Math.max(0,low),residual:err,probes:points.map(({a,b})=>{
+  return {g:Math.max(0,low),residual:err,...(retain?{v,z}:{}),probes:points.map(({a,b})=>{
     const r=at(a,a)+at(b,b)-at(a,b)-at(b,a);
     if(!Number.isFinite(r)||r<-.000001)throw Error('测点等效电阻求解失败。');
     return {v:value(a)-value(b),r:Math.max(0,r)};
@@ -147,7 +147,7 @@ const IsolationNetwork=(()=>{
  function extend(box,lo,hi){
   box.lo=Math.min(box.lo,lo,hi);box.hi=Math.max(box.hi,lo,hi);
  }
- function run(graph,config){
+ function run(graph,config,observe=null){
   const {sites,sourceV,sourceErrorMV,resTolerancePct,meterMOhm,meterTolerancePct}=config;
   const lowV=sourceV-sourceErrorMV/1000,highV=sourceV+sourceErrorMV/1000;
   const meterLo=meterMOhm*1e6*(1-meterTolerancePct/100),meterHi=meterMOhm*1e6*(1+meterTolerancePct/100);
@@ -187,7 +187,8 @@ const IsolationNetwork=(()=>{
     const g=empty(),windows=pts.map(t=>({i:t.index,mv:empty(),openMV:empty()}));
     for(let mask=0;mask<corners;mask++){
      for(let j=0;j<variable.length;j++){const a=variable[j];values[a.i]=mask&(1<<j)?a.max:a.min}
-     const r=solve(n,edges,values,pts);solves++;
+     const r=solve(n,edges,values,pts,!!observe);solves++;
+     if(observe)observe(group,open,pts,r);
      maxResidual=Math.max(maxResidual,r.residual*highV);
      extend(g,r.g*lowV*1e6,r.g*highV*1e6);
      for(const [i,b] of r.probes.entries()){

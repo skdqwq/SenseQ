@@ -1,0 +1,114 @@
+{
+  "method": "synthetic inverse-model software tests, no physical inputs",
+  "seed": 731727,
+  "thresholdChecks": 10,
+  "doubleExample": {
+    "injectedOhm": [
+      39200,
+      220000
+    ],
+    "totalUA": 91.61,
+    "readings": [
+      {
+        "point": "node:RET_SCL",
+        "mv": 2559.34
+      },
+      {
+        "point": "drop:R4",
+        "mv": 129.72
+      },
+      {
+        "point": "node:RET_SDA",
+        "mv": 3135.41
+      }
+    ],
+    "log": [
+      {
+        "voltageCount": 0,
+        "oneStatus": "probe",
+        "one": [
+          "RET_SCL 到 GND · 29.405 kΩ ～ 30.919 kΩ",
+          "RET_SDA 到 GND · 29.405 kΩ ～ 30.919 kΩ",
+          "SCL 到 GND · 31.627 kΩ ～ 33.097 kΩ",
+          "SDA 到 GND · 31.627 kΩ ～ 33.097 kΩ"
+        ],
+        "conflict": [],
+        "next": "node:RET_SCL"
+      },
+      {
+        "voltageCount": 1,
+        "oneStatus": "compatible",
+        "one": [
+          "SCL 到 GND · 31.627 kΩ ～ 32.225 kΩ"
+        ],
+        "conflict": [],
+        "next": "drop:R4"
+      },
+      {
+        "voltageCount": 2,
+        "oneStatus": "conflict",
+        "one": [],
+        "split": [
+          "RET_SCL 到 GND · 38.41 kΩ ～ 40.006 kΩ，RET_SDA 到 GND · 213.93 kΩ ～ 226.26 kΩ",
+          "RET_SCL 到 GND · 38.41 kΩ ～ 40.006 kΩ，SDA 到 GND · 216.15 kΩ ～ 228.44 kΩ"
+        ],
+        "conflict": [
+          "node:RET_SCL",
+          "drop:R4"
+        ],
+        "next": "node:RET_SDA"
+      },
+      {
+        "voltageCount": 3,
+        "oneStatus": "conflict",
+        "one": [],
+        "split": [
+          "RET_SCL 到 GND · 38.41 kΩ ～ 40.006 kΩ，RET_SDA 到 GND · 213.93 kΩ ～ 226.26 kΩ"
+        ],
+        "conflict": [
+          "node:RET_SCL",
+          "node:RET_SDA"
+        ]
+      }
+    ]
+  },
+  "bridge": {
+    "runs": 144,
+    "points": 1152,
+    "negative": 231,
+    "located": 93,
+    "openPossible": 42,
+    "truthExcluded": 0
+  },
+  "singleSweep": {
+    "cases": 400,
+    "oneSite": 313,
+    "ambiguous": 87,
+    "unloadedPossible": 48,
+    "truthExcluded": 0,
+    "probes": 496,
+    "histogram": {
+      "0": 65,
+      "1": 174,
+      "2": 161
+    },
+    "optional": {
+      "tried": 87,
+      "reduced": 52,
+      "oneAdditional": 19,
+      "afterOneRemaining": 68,
+      "afterAllRemaining": 36,
+      "extraProbes": 320
+    }
+  },
+  "doubleSweep": {
+    "cases": 160,
+    "separate": 93,
+    "multiplePairs": 67,
+    "oneModelNotRejected": 0,
+    "wrongSingleCompatible": 0,
+    "truthExcludedAfterSplit": 0,
+    "oneMore": 61,
+    "stillAmbiguous": 6
+  }
+}

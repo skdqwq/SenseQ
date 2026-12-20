@@ -23,6 +23,11 @@
 .iq-opt{padding:12px 14px;border:1px solid var(--hair);border-radius:10px;overflow-wrap:anywhere}
 .iq-opt:has(>label input:checked){background:var(--thin)}
 .iq-opt:not(:has(>label input:checked)) .iq-load{display:none}
+.iq-single .iq-load{display:none}
+.iq-inverse{margin:14px 0 10px;padding:13px 0;border-top:1px solid var(--hair)}
+.iq-inverse .linkbtn{padding:4px 0}
+.iq-split{border:1px solid #badbd3;padding:16px;border-radius:12px;margin:12px 0;min-width:0}
+.iq-split>b{font-size:1.08rem;color:var(--good)}
 .iq-tick{display:flex;align-items:center;gap:8px;margin:6px 0;cursor:pointer}
 label.iq-tick input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--good)}
 .iq-load{display:flex;align-items:center;gap:12px;flex-wrap:wrap}

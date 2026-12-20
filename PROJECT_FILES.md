@@ -50,6 +50,8 @@ node project-check.cjs examples/power-off/SenseQ/SenseQ.eprj3
 
 ## 复测范围
 
+[2.10.0 的原生回归](validation/native-2.10.0.json)在 SQ02、关机分压、主机侧上拉三张原图上额外核对[未知负载检测范围](LOADS.md)。同一工况下，客户端导出的网表、离线文件夹直读和保存的 `.enet` 三者所得结果一致。原图定位另用 `node reproduce-load.cjs --native` 核对示例中所有测点的引脚。
+
 2.9.0 在 9 个原生教学工程上核对 235 个引脚，加入 [SQ02 与三键采样](ISOLATION.md) 的测点、图页与候选结果比较。SQ02 也出现在早期实验板检查中。
 
 2.8.0 使用 7 个教学工程核对 186 个引脚，新增[同电压网络和指示灯工程](INDICATORS.md)，各 22 个引脚。以下历史记录中的重复工程不再累计。

@@ -72,6 +72,30 @@ const Revision=(()=>{
   if(fault(y.status)&&x.status==='ok'||x.status==='risk'&&y.status==='danger')return 'raised';
   return 'remains';
  }
+ function probeSensitivity(a,b,left,right,config,notes){
+  const v=config.isolation,iso=node?require('./isolation.js'):Isolation,units=node?require('./isolation-load.js'):IsolationLoad;
+  // Only boundary and instrument assumptions may cross the revision. A
+  // measurement, skipped point or inferred load must never set the other side.
+  const common={origin:'plan',model:'single',from:v.from,ref:v.ref,sourceV:v.sourceV,sourceErrorMV:v.sourceErrorMV,
+   resTolerancePct:v.resTolerancePct,meterMOhm:v.meterMOhm,meterTolerancePct:v.meterTolerancePct,meterErrorMV:v.meterErrorMV};
+  const identical=k=>a.nets.has(k)&&b.nets.has(k)&&JSON.stringify([...a.nets.get(k)].sort(cmp))===JSON.stringify([...b.nets.get(k)].sort(cmp));
+  if(!identical(v.from)||!identical(v.ref)){notes.push('测量边界的网名或端点发生变化，未比较负载检测范围。');return null}
+  if(v.sites)common.sites=v.sites.map(t=>({net:t.net}));
+  try{
+   const old=iso.run(left.analysis.circuit,common),now=iso.run(right.analysis.circuit,common);
+   const summary=q=>({site:q.site,probe:q.red+' − '+q.black,belowOhm:q.below,threshold:q.below?units.ohms(q.below):'无法保证',
+    sourceOhm:q.sourceOhm,impedance:iso.interval(q.sourceOhm,'Ω'),reference:q.reference});
+   const entries=[];
+   for(const x of old.detection){
+    const y=now.detection.find(t=>t.site===x.site);
+    if(!y||!identical(x.site)){notes.push(x.site+' 端点无法对齐，已跳过该网络的负载检测范围。');continue}
+    entries.push({site:x.site,before:summary(x),after:summary(y)});
+   }
+   if(!entries.length)return null;
+   const note=common.from+' 对 '+common.ref+' 为 '+common.sourceV+' V ±'+common.sourceErrorMV+' mV。仅比较两版的设计条件，未复用实物读数。可检出的阻值上限越高，越弱的负载也可能影响读数。请同时核对源阻抗、漏电和采样时间。';
+   return {settings:common,entries,note,beforeUA:old.baseline.load,afterUA:now.baseline.load};
+  }catch(e){notes.push('负载检测范围无法共同复算。'+text(e.message).slice(0,160));return null}
+ }
  function compare(before,after,config,pack,opts={}){
   const a=index(before,pack),b=index(after,pack),{changes,renames,totals,same}=wiring(a,b);
   const notes=[],findings=[];
@@ -296,7 +320,8 @@ const Revision=(()=>{
   if(findings.length>180)notes.push('核对项仅列出优先级靠前的 180 项。');
   if(changes.length>1000)notes.push('端点或属性变化仅展示前 1000 项。');
   if(!findings.length)notes.push('这两版没有可比较的已覆盖风险。仍需核对改动、时序和实际电流。');
-  return {format:'senseq-revision-1',scoped,totals,counts,changes:changes.slice(0,1000),renames,coverage,
+  const probes=scoped&&!weak&&config.isolation?.model==='single'?probeSensitivity(a,b,left,right,config,notes):null;
+  return {format:'senseq-revision-1',...(probes?{probes}:{}),scoped,totals,counts,changes:changes.slice(0,1000),renames,coverage,
     findings:findings.slice(0,180),notes,batteryCount:batteryIDs.size,settings:env};
  }
 
@@ -315,6 +340,12 @@ const Revision=(()=>{
     '对齐 '+t.shared+' 个位号，新增 '+t.added+' 个，移除 '+t.removed+' 个。接线变化 '+t.wires+' 处，属性或脚名变化 '+(t.fields+t.names)+' 处，纯网名变化 '+t.renamed+' 处。','',
     Object.entries(r.counts).map(([k,n])=>labels[k]+' '+n+' 项').join('，')+'。','','两份原理图网表独立复算。实测记录不跨版本转用。未检出不能证明实际板卡合格。','',
     clean(summary(r)),'',...r.notes.map(t=>'- '+clean(t)),''];
+   if(r.probes){
+    const q=r.probes;
+    lines.push('### 负载检测范围','',clean(q.note),'','| 待查端 | 版本 | 端口源阻抗 | 测点 | 可检出阻值低于 |','|---|---|---:|---|---:|');
+    for(const e of q.entries)for(const [name,t] of [['A',e.before],['B',e.after]])lines.push('| '+[e.site,name,t.impedance,t.probe,t.threshold].map(clean).join(' | ')+' |');
+    lines.push('');
+   }
    for(const x of r.findings)lines.push('### '+labels[x.state]+' · '+clean(x.ref),'',clean(x.before)+' → '+clean(x.after),'',clean(x.why),'');
    if(r.changes.length||r.renames.length)lines.push('### 原始改动','','| 位置 | 属性 | 原版 | 新版 |','|---|---|---|---|',
     ...r.changes.map(z=>'| '+[z.part,z.field,z.before,z.after].map(clean).join(' | ')+' |'),

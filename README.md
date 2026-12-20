@@ -6,11 +6,13 @@
 
 嘉立创 EDA 工具生态赛道 · CLI · 2.7.0 开发版
 
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO-2.7.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
 ## 先试用，再接入工程
+
+用 Node.js 24 运行 `node reproduce-demo.cjs`，无需联网即可从公开案例重新生成[演示中的七份报告](docs/DEMO-2.7.md)。脚本会核对实际数值、输入摘要和两版接线差异。已连接嘉立创 EDA 时可加 `--native`，验证原生图页定位和原生原理图检查。
 
 在离线页点“打开工程文件夹”，选择直接包含 `.eprj3` 和 `sch` 的目录。在“引脚与网络”按位号、脚名或网络查询相连器件，支持跨页切换。只有 `.enet` 可直接拖入。参见[支持范围和逐脚核对](PROJECT_FILES.md)。
 

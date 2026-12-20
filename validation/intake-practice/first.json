@@ -1,0 +1,37 @@
+{
+  "frozen": {
+    "format": "senseq-field/1",
+    "version": "SenseQ 2.1",
+    "id": "PRACTICE",
+    "at": "2026-12-20T01:17:33.238Z",
+    "build": "00c1539c0383c2bb4364e1505c0fc5012349bef4658162527cd7938ef5912673",
+    "board": "106b68d20f29fa7bb4046dd924ef3cb30396d3b2b7271f25eb5cee108269d364",
+    "practice": true,
+    "inputSHA256": "820853877258ea83800984deaedbc6d20c0b017498b8dad8942fa97c92a2497c",
+    "inputKey": "592c2efc49f35555a42da0bfc9c9b8b8f767231a8bdd595819f364eca480f3ca",
+    "scope": "l3kdls-14in9dc-2725",
+    "meter": "VHOST",
+    "beforeUA": 300,
+    "targetUA": 20,
+    "errorUA": 2,
+    "top": [
+      {
+        "rank": 1,
+        "title": "核对 SDA、SCL 与 VSENS 的电压差",
+        "kind": "pad",
+        "points": [
+          "U2.3",
+          "U2.4",
+          "U2.6",
+          "R3.1",
+          "R4.1"
+        ],
+        "why": "R3、R4 连接到 VHOST。开路估算 3.3 V，当前工况接口上限 0.3 V。",
+        "test": "先核对 U2.6 与上拉电源。避免复现越限工况，优先使用已有记录或受保护的安全测量。",
+        "expected": "逐脚比较信号电压减供电电压与 0.3 V。开路估算不能代替实际注入电流。",
+        "actionable": true
+      }
+    ]
+  },
+  "sha256": "e0014098505abc9ff2d0fc467cc69a99be1d8d3bbfa1880efd539265361a47fd"
+}

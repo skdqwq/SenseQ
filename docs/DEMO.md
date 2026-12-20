@@ -1,6 +1,6 @@
 # 复现 SenseQ 2.1 演示中的操作
 
-运行 `node senseq.cjs --demo out/demo.html`，双击生成的文件。使用本仓库附带的网表与原图定位数据即可离线核对。视频取自 [4faa639](https://github.com/skdqwq/SenseQ/tree/4faa639b3d9427cd07f370af5662b0b9e32c06a3) 的实际操作和命令输出，按步骤剪辑，叠加指针、缩放、[中文字幕](demo-2.1.srt)与本地合成旁白。原始输入按类型分别标识。
+双击 `offline/SenseQ.html`。也可运行 `node senseq.cjs --demo out/demo.html`，双击生成的文件。使用本仓库附带的网表与原图定位数据即可离线核对。视频取自 [ad09cf9](https://github.com/skdqwq/SenseQ/tree/ad09cf9f8e30fc1c3460cb7f37e282ffae74afcd) 的实际操作和命令输出，按步骤剪辑，叠加指针、缩放、[中文字幕](demo-2.1.srt)与本地合成旁白。原始输入按类型分别标识。
 
 | 时间 | 操作 | 可核对的结果 |
 |---|---|---|
@@ -10,7 +10,22 @@
 | 01:38 | 打开“休眠电流分解”，试填演练读数并保存 | 320 变为 319 µA，变化小于两次 ±2 µA 误差之和。下一项转向 R3 |
 | 02:04 | 依次打开“关机后仍耗电”和“外设的默认功耗” | CoreInk 检查 U2.7，Okapi 复核 U32 关断模式。两项均为公开资料复盘，后者在首轮曾遗漏 |
 | 02:19 | 切换至“模型验证”并检查缺少整板读数的样例 | 两个提供方的模型通过三题。另有小模型误选传感器电流，原文复核拦截该候选 |
-| 02:34 | 核对 [验收表](../ACCEPTANCE.md)，运行 `node verify.cjs` | 复现案例、测试和软件边界。实板盲测仍为 0 / 3 |
+| 02:34 | 进入 `offline/Intake.html`，试填演练样例，核对后下载 `PRACTICE.zip` | 交样包只含精简网表和工况配置。答案由持有者另存 |
+| 02:40 | 执行下文的封存命令，打开 `sealed-first/index.html` | 首轮建议列出 U2.3、U2.4、U2.6 和两个上拉端，交回首轮文件后再揭晓。演练不计实板成绩 |
+| 02:47 | 核对 [验收表](../ACCEPTANCE.md)，运行 `node verify.cjs` | 复现案例、测试和软件边界。实板盲测仍为 0 / 3 |
+
+## 核对视频里的交样记录
+
+[演练存档](../validation/intake-practice/)保留本次录制实际下载的 ZIP、生成的首轮输入及 `first.json`。在源码根目录运行以下两条命令。第一条核对录制时的文件及画面摘要，第二条从相同交样包重新生成表单。
+
+```sh
+node verify-practice.cjs
+node senseq.cjs validation/intake-practice/PRACTICE.zip sealed.html --freeze --markdown
+```
+
+录制时的首轮摘要以 `e0014098505a` 开头。重新生成表单会使用本机当前时间，摘要随之变化，候选、读数和测点应相同。文件一致性无法单独证明实物来源或持有人是否事先看到答案。
+
+## 数据与方法
 
 公开波形由 xaver-zak 的 [OpenThread 实测数据](https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561) 积分、截取和绘制，整理结果按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。可先在页面点“查看 7 份公开实测波形”核对摘要。完整导入、放大操作需要对应 CSV，见[数据来源、下载与复算步骤](../METER_DATA.md)。
 

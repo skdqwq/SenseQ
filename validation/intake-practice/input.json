@@ -1,0 +1,984 @@
+{
+  "file": "PRACTICE.zip",
+  "intakeId": "PRACTICE",
+  "settings": {
+    "ground": "GND",
+    "rails": {
+      "VHOST": 3.3,
+      "VSENS": 3.3
+    },
+    "sleep": {
+      "VHOST": 3.3,
+      "VSENS": 0
+    },
+    "meterNet": "VHOST",
+    "budgetUA": 20,
+    "measuredUA": 300,
+    "errorUA": 2,
+    "intakePractice": true
+  },
+  "drc": null,
+  "importNotes": [],
+  "version": "SenseQ 2.1",
+  "coverage": {
+    "components": 10,
+    "nets": 5,
+    "models": 1,
+    "unknown": 0
+  },
+  "counts": {
+    "danger": 0,
+    "risk": 2,
+    "ask": 2,
+    "ok": 3
+  },
+  "plan": {
+    "mode": "nominal",
+    "scenarios": 1,
+    "variables": 0,
+    "linear": true,
+    "partialScenarios": 0,
+    "voltageScope": "evaluated-only"
+  },
+  "gates": [
+    {
+      "id": "U2 6、8 脚",
+      "net": "VSENS",
+      "ref": "GND",
+      "min": 1.71,
+      "max": 3.6,
+      "abs": 4.25,
+      "basis": "bme280.abs",
+      "range": {
+        "min": 3.3,
+        "max": 3.3,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "nominal": 3.3,
+      "invalid": 0,
+      "affects": [],
+      "boundUnknown": [],
+      "path": [],
+      "pathSize": 0,
+      "depends": [],
+      "allowance": {
+        "min": null,
+        "max": null,
+        "impossible": false,
+        "count": 0,
+        "omitted": 0
+      },
+      "status": "ok",
+      "at": 0,
+      "nominalStatus": "ok",
+      "cornerOnly": false,
+      "margin": 0.30000000000000027
+    },
+    {
+      "id": "U2 SDA 上拉对 VDDIO",
+      "net": "SDA",
+      "ref": "VSENS",
+      "min": null,
+      "max": 0.3,
+      "abs": 0.3,
+      "basis": "bme280.abs",
+      "range": {
+        "min": 4.440892098500626e-16,
+        "max": 4.440892098500626e-16,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "nominal": 4.440892098500626e-16,
+      "invalid": 0,
+      "affects": [],
+      "boundUnknown": [],
+      "path": [
+        "R3"
+      ],
+      "pathSize": 1,
+      "depends": [],
+      "allowance": {
+        "min": null,
+        "max": null,
+        "impossible": false,
+        "count": 0,
+        "omitted": 0
+      },
+      "status": "ok",
+      "at": 0,
+      "nominalStatus": "ok",
+      "cornerOnly": false,
+      "margin": 0.29999999999999954
+    },
+    {
+      "id": "U2 SCL 上拉对 VDDIO",
+      "net": "SCL",
+      "ref": "VSENS",
+      "min": null,
+      "max": 0.3,
+      "abs": 0.3,
+      "basis": "bme280.abs",
+      "range": {
+        "min": 4.440892098500626e-16,
+        "max": 4.440892098500626e-16,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "nominal": 4.440892098500626e-16,
+      "invalid": 0,
+      "affects": [],
+      "boundUnknown": [],
+      "path": [
+        "R4"
+      ],
+      "pathSize": 1,
+      "depends": [],
+      "allowance": {
+        "min": null,
+        "max": null,
+        "impossible": false,
+        "count": 0,
+        "omitted": 0
+      },
+      "status": "ok",
+      "at": 0,
+      "nominalStatus": "ok",
+      "cornerOnly": false,
+      "margin": 0.29999999999999954
+    }
+  ],
+  "lines": [
+    {
+      "net": "SDA",
+      "line": "SDA",
+      "devices": [
+        "U2"
+      ],
+      "status": "ask",
+      "title": "待补充总线条件",
+      "v": 3.3,
+      "vmax": 3.3,
+      "r": 3300,
+      "rlo": 3300,
+      "rhi": 3300,
+      "speed": null,
+      "vol": null,
+      "sink": null,
+      "cap": null,
+      "capHi": null,
+      "ma": null,
+      "maWorst": null,
+      "ns": null,
+      "nsWorst": null,
+      "tmax": null,
+      "minR": null,
+      "maxR": null,
+      "capMax": null,
+      "continuous": false,
+      "nominalBad": false,
+      "weak": false,
+      "strong": false,
+      "remainingPF": null,
+      "spareMA": null,
+      "replacements": [],
+      "partTolerancePct": 1,
+      "localCap": 0,
+      "branches": [
+        {
+          "id": "R3",
+          "r": 3300,
+          "tol": 0,
+          "a": "VHOST",
+          "b": "SDA",
+          "rail": "VHOST"
+        }
+      ],
+      "vias": [],
+      "issues": [],
+      "rail": "VHOST"
+    },
+    {
+      "net": "SCL",
+      "line": "SCL",
+      "devices": [
+        "U2"
+      ],
+      "status": "ask",
+      "title": "待补充总线条件",
+      "v": 3.3,
+      "vmax": 3.3,
+      "r": 3300,
+      "rlo": 3300,
+      "rhi": 3300,
+      "speed": null,
+      "vol": null,
+      "sink": null,
+      "cap": null,
+      "capHi": null,
+      "ma": null,
+      "maWorst": null,
+      "ns": null,
+      "nsWorst": null,
+      "tmax": null,
+      "minR": null,
+      "maxR": null,
+      "capMax": null,
+      "continuous": false,
+      "nominalBad": false,
+      "weak": false,
+      "strong": false,
+      "remainingPF": null,
+      "spareMA": null,
+      "replacements": [],
+      "partTolerancePct": 1,
+      "localCap": 0,
+      "branches": [
+        {
+          "id": "R4",
+          "r": 3300,
+          "tol": 0,
+          "a": "VHOST",
+          "b": "SCL",
+          "rail": "VHOST"
+        }
+      ],
+      "vias": [],
+      "issues": [],
+      "rail": "VHOST"
+    }
+  ],
+  "issues": [],
+  "unknown": [],
+  "models": [
+    {
+      "id": "U2",
+      "type": "BME280",
+      "summary": "芯片仅作电压约束，不含负载与协议动态",
+      "nets": [
+        "VSENS",
+        "VSENS"
+      ]
+    }
+  ],
+  "notes": [],
+  "witnesses": {},
+  "boundary": null,
+  "volts": {
+    "SDA": 3.3000000000000003,
+    "SCL": 3.3000000000000003,
+    "GND": 0,
+    "VHOST": 3.3,
+    "VSENS": 3.3
+  },
+  "voltageRanges": {
+    "SDA": {
+      "min": 3.3000000000000003,
+      "max": 3.3000000000000003,
+      "minAt": 0,
+      "maxAt": 0,
+      "count": 1
+    },
+    "SCL": {
+      "min": 3.3000000000000003,
+      "max": 3.3000000000000003,
+      "minAt": 0,
+      "maxAt": 0,
+      "count": 1
+    },
+    "GND": {
+      "min": 0,
+      "max": 0,
+      "minAt": 0,
+      "maxAt": 0,
+      "count": 1
+    },
+    "VHOST": {
+      "min": 3.3,
+      "max": 3.3,
+      "minAt": 0,
+      "maxAt": 0,
+      "count": 1
+    },
+    "VSENS": {
+      "min": 3.3,
+      "max": 3.3,
+      "minAt": 0,
+      "maxAt": 0,
+      "count": 1
+    }
+  },
+  "components": {
+    "R3": {
+      "amp": {
+        "min": 1.345724878333523e-19,
+        "max": 1.345724878333523e-19,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 5.976218978947059e-35,
+        "max": 5.976218978947059e-35,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 4.440892098500626e-16,
+        "max": 4.440892098500626e-16,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    },
+    "R4": {
+      "amp": {
+        "min": 1.345724878333523e-19,
+        "max": 1.345724878333523e-19,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 5.976218978947059e-35,
+        "max": 5.976218978947059e-35,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 4.440892098500626e-16,
+        "max": 4.440892098500626e-16,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    },
+    "C3": {
+      "amp": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 3.3,
+        "max": 3.3,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    },
+    "C4": {
+      "amp": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 3.3,
+        "max": 3.3,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    },
+    "C1": {
+      "amp": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 3.3,
+        "max": 3.3,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    },
+    "C2": {
+      "amp": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "p": {
+        "min": 0,
+        "max": 0,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      },
+      "u": {
+        "min": 3.3,
+        "max": 3.3,
+        "minAt": 0,
+        "maxAt": 0,
+        "count": 1
+      }
+    }
+  },
+  "errors": [],
+  "residualA": 1.345724878333523e-19,
+  "unresolved": [],
+  "omitted": {},
+  "power": {
+    "rails": {
+      "GND": {
+        "net": "GND",
+        "normal": 0,
+        "sleep": null,
+        "declared": false,
+        "sources": [
+          "参考地"
+        ]
+      },
+      "VHOST": {
+        "net": "VHOST",
+        "normal": 3.3,
+        "sleep": 3.3,
+        "declared": true,
+        "sources": [
+          "指定电源",
+          "J1.1 3V3",
+          "指定工况",
+          "候选电源，接口或对地电容"
+        ]
+      },
+      "VSENS": {
+        "net": "VSENS",
+        "normal": 3.3,
+        "sleep": 0,
+        "declared": true,
+        "sources": [
+          "指定电源",
+          "U2.6 VDDIO / U2.8 VDD / J3.1 3V3",
+          "指定工况",
+          "候选电源，接口或对地电容",
+          "U2.6 VDDIO"
+        ]
+      }
+    },
+    "pads": [
+      {
+        "id": "U2",
+        "no": "3",
+        "name": "SDI / SDA",
+        "net": "SDA",
+        "io": "VSENS",
+        "ioPin": "6",
+        "extra": 0.3,
+        "basis": "bme280.abs",
+        "key": "U2.3",
+        "src": [
+          "VHOST"
+        ],
+        "drivers": [],
+        "parts": [
+          "R3"
+        ],
+        "routes": [
+          {
+            "rail": "VHOST",
+            "via": [
+              "R3"
+            ]
+          }
+        ],
+        "status": "risk",
+        "reason": "开路电位高于接口上限，需复核掉电时的外部驱动",
+        "open": 3.3000000000000003,
+        "ceiling": 0.3,
+        "excess": 3.0000000000000004,
+        "boundaryUA": 909.0909090909091,
+        "ioV": 0
+      },
+      {
+        "id": "U2",
+        "no": "4",
+        "name": "SCK / SCL",
+        "net": "SCL",
+        "io": "VSENS",
+        "ioPin": "6",
+        "extra": 0.3,
+        "basis": "bme280.abs",
+        "key": "U2.4",
+        "src": [
+          "VHOST"
+        ],
+        "drivers": [],
+        "parts": [
+          "R4"
+        ],
+        "routes": [
+          {
+            "rail": "VHOST",
+            "via": [
+              "R4"
+            ]
+          }
+        ],
+        "status": "risk",
+        "reason": "开路电位高于接口上限，需复核掉电时的外部驱动",
+        "open": 3.3000000000000003,
+        "ceiling": 0.3,
+        "excess": 3.0000000000000004,
+        "boundaryUA": 909.0909090909091,
+        "ioV": 0
+      }
+    ],
+    "passive": {
+      "branches": [],
+      "byRail": {},
+      "meter": "VHOST",
+      "mode": "declared",
+      "ua": 0,
+      "measured": 300,
+      "budget": 20,
+      "error": 2,
+      "changeError": 4,
+      "test": null,
+      "delta": null,
+      "expected": null,
+      "decision": "pending",
+      "history": [],
+      "predictedFor": null,
+      "next": null,
+      "balance": 300,
+      "overshoot": 280,
+      "unknownNodes": [],
+      "ignored": [],
+      "includedBias": 0
+    },
+    "notes": [],
+    "specialized": [],
+    "activePins": 2,
+    "knownIC": 1
+  },
+  "trace": {
+    "candidates": [],
+    "notes": [],
+    "devices": 1,
+    "senders": 1,
+    "identifiedPower": [
+      "VHOST",
+      "VSENS"
+    ],
+    "modes": {
+      "pins": [],
+      "controls": []
+    }
+  },
+  "ac": null,
+  "mux": null,
+  "triage": {
+    "schema": 2,
+    "scope": "l3kdls-14in9dc-2725",
+    "meter": "VHOST",
+    "budget": 20,
+    "measured": 300,
+    "source": "entered",
+    "gap": 280,
+    "lab": false,
+    "simulation": true,
+    "comparison": null,
+    "errorUA": 2,
+    "errorV": 0.02,
+    "stats": {
+      "ready": 1
+    },
+    "history": [],
+    "notes": [
+      "这是交样演练。基准电流和工况只用于演示，不计入实板统计。",
+      "按已知额定限制、采样质量、周期活动和可复核测点排序。顺序不代表概率。",
+      "各次对照独立记录，不累加节省量。支路估算不从实测中直接扣除。"
+    ],
+    "restricted": false,
+    "within": false,
+    "settled": false,
+    "observed": 300,
+    "budgetState": "over",
+    "remaining": 1,
+    "latest": null,
+    "queue": [
+      "[\"pad\",\"[\\\"U2\\\",\\\"VSENS\\\",[\\\"VHOST\\\"]]\"]"
+    ],
+    "done": [],
+    "items": [
+      {
+        "kind": "pad",
+        "key": "[\"pad\",\"[\\\"U2\\\",\\\"VSENS\\\",[\\\"VHOST\\\"]]\"]",
+        "priority": 1,
+        "title": "核对 SDA、SCL 与 VSENS 的电压差",
+        "label": "接口上限",
+        "why": "R3、R4 连接到 VHOST。开路估算 3.3 V，当前工况接口上限 0.3 V。",
+        "test": "先核对 U2.6 与上拉电源。避免复现越限工况，优先使用已有记录或受保护的安全测量。",
+        "expected": "逐脚比较信号电压减供电电压与 0.3 V。开路估算不能代替实际注入电流。",
+        "points": [
+          "U2.3",
+          "U2.4",
+          "U2.6",
+          "R3.1",
+          "R4.1"
+        ],
+        "nets": [
+          "VHOST",
+          "SDA",
+          "SCL",
+          "VSENS"
+        ],
+        "path": [
+          "VHOST",
+          "R3 / R4",
+          "SDA、SCL",
+          "U2.6 VSENS"
+        ],
+        "channels": [
+          {
+            "key": "U2.3",
+            "net": "SDA",
+            "name": "SDI / SDA",
+            "extra": 0.3,
+            "io": "U2.6",
+            "via": [
+              "R3"
+            ],
+            "reason": "开路电位高于接口上限，需复核掉电时的外部驱动",
+            "open": 3.3000000000000003,
+            "limit": 0.3
+          },
+          {
+            "key": "U2.4",
+            "net": "SCL",
+            "name": "SCK / SCL",
+            "extra": 0.3,
+            "io": "U2.6",
+            "via": [
+              "R4"
+            ],
+            "reason": "开路电位高于接口上限，需复核掉电时的外部驱动",
+            "open": 3.3000000000000003,
+            "limit": 0.3
+          }
+        ],
+        "qualified": true,
+        "action": "pad",
+        "state": "ready",
+        "status": "待测"
+      }
+    ]
+  },
+  "session": {
+    "schema": 2,
+    "id": "input",
+    "name": "PRACTICE.zip",
+    "view": "plan",
+    "book": {
+      "records": [],
+      "lab": false,
+      "waveBound": false,
+      "oneChange": false,
+      "sameBoundary": false,
+      "after": null
+    },
+    "raw": {
+      "components": {
+        "c1": {
+          "props": {
+            "Name": "HOST",
+            "Designator": "J2",
+            "Value": "HOST",
+            "DeviceName": "HOST",
+            "FootprintName": "HDR_3"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "SDA",
+              "number": "1",
+              "net": "SDA"
+            },
+            "p2": {
+              "name": "SCL",
+              "number": "2",
+              "net": "SCL"
+            },
+            "p3": {
+              "name": "GND",
+              "number": "3",
+              "net": "GND"
+            }
+          }
+        },
+        "c2": {
+          "props": {
+            "Designator": "R3",
+            "Name": "3.3k",
+            "Value": "3.3k",
+            "DeviceName": "3.3k",
+            "FootprintName": "R0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VHOST"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "SDA"
+            }
+          }
+        },
+        "c3": {
+          "props": {
+            "Designator": "R4",
+            "Name": "3.3k",
+            "Value": "3.3k",
+            "DeviceName": "3.3k",
+            "FootprintName": "R0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VHOST"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "SCL"
+            }
+          }
+        },
+        "c4": {
+          "props": {
+            "Name": "BME280",
+            "Designator": "U2",
+            "Value": "BME280",
+            "Manufacturer Part": "BME280",
+            "DeviceName": "BME280",
+            "FootprintName": "LGA-8_2.5x2.5"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "GND",
+              "number": "1",
+              "net": "GND"
+            },
+            "p2": {
+              "name": "CSB",
+              "number": "2",
+              "net": "VSENS"
+            },
+            "p3": {
+              "name": "SDI",
+              "number": "3",
+              "net": "SDA"
+            },
+            "p4": {
+              "name": "SCK",
+              "number": "4",
+              "net": "SCL"
+            },
+            "p5": {
+              "name": "SDO",
+              "number": "5",
+              "net": "GND"
+            },
+            "p6": {
+              "name": "VDDIO",
+              "number": "6",
+              "net": "VSENS"
+            },
+            "p7": {
+              "name": "GND",
+              "number": "7",
+              "net": "GND"
+            },
+            "p8": {
+              "name": "VDD",
+              "number": "8",
+              "net": "VSENS"
+            }
+          }
+        },
+        "c5": {
+          "props": {
+            "Designator": "C3",
+            "Name": "100nF",
+            "Value": "100nF",
+            "DeviceName": "100nF",
+            "FootprintName": "C0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VSENS"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        },
+        "c6": {
+          "props": {
+            "Designator": "C4",
+            "Name": "100nF",
+            "Value": "100nF",
+            "DeviceName": "100nF",
+            "FootprintName": "C0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VSENS"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        },
+        "c7": {
+          "props": {
+            "Name": "HOST DC",
+            "Designator": "J1",
+            "Value": "HOST DC",
+            "DeviceName": "HOST DC",
+            "FootprintName": "HDR_2"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "3V3",
+              "number": "1",
+              "net": "VHOST"
+            },
+            "p2": {
+              "name": "0V",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        },
+        "c8": {
+          "props": {
+            "Designator": "C1",
+            "Name": "2.2uF",
+            "Value": "2.2uF",
+            "DeviceName": "2.2uF",
+            "FootprintName": "C0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VHOST"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        },
+        "c9": {
+          "props": {
+            "Name": "SWITCHED DC",
+            "Designator": "J3",
+            "Value": "SWITCHED DC",
+            "DeviceName": "SWITCHED DC",
+            "FootprintName": "HDR_2"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "3V3",
+              "number": "1",
+              "net": "VSENS"
+            },
+            "p2": {
+              "name": "0V",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        },
+        "c10": {
+          "props": {
+            "Designator": "C2",
+            "Name": "2.2uF",
+            "Value": "2.2uF",
+            "DeviceName": "2.2uF",
+            "FootprintName": "C0603"
+          },
+          "pinInfoMap": {
+            "p1": {
+              "name": "1",
+              "number": "1",
+              "net": "VSENS"
+            },
+            "p2": {
+              "name": "2",
+              "number": "2",
+              "net": "GND"
+            }
+          }
+        }
+      }
+    },
+    "initial": {
+      "ground": "GND",
+      "rails": {
+        "VHOST": 3.3,
+        "VSENS": 3.3
+      },
+      "sleep": {
+        "VHOST": 3.3,
+        "VSENS": 0
+      },
+      "meterNet": "VHOST",
+      "budgetUA": 20,
+      "measuredUA": 300,
+      "errorUA": 2,
+      "intakePractice": true
+    }
+  }
+}

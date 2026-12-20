@@ -79,7 +79,7 @@ const Supply=(()=>{
     model:f(load.u.part||load.u.properties?.DeviceName||load.u.mpn||load.u.value).slice(0,100),
     profile:profile(load.u,load.p)};
   }
-  return {pins,net,inspect};
+  return {pins,net,between,inspect};
  }
  function key(v){return JSON.stringify(v.points||Object.keys(groups).flatMap(k=>v[k]))}
  const terminals=q=>Object.fromEntries(Object.keys(groups).map(k=>[k,[...q[k]]]));
@@ -234,6 +234,6 @@ const Supply=(()=>{
   });
   return {paths,checks};
  }
- return {scan,describe,path,terminals,evaluate,rating,resistorText};
+ return {scan,describe,path,terminals,evaluate,rating,resistorText,graph,profile};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Supply;

@@ -96,7 +96,7 @@ const Labbook=(()=>{
     lines.push('');
    }
    const pf=r.preflight;
-   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length||pf.supplyPaths?.length)){
+   if(pf&&(pf.batteries.length||pf.checks.length||pf.notes.length||pf.supplyPaths?.length||pf.indicators?.seen||pf.railNames?.length)){
     const pre=node?require('./preflight.js'):Preflight;
     const supply=node?require('./supply.js'):Supply;
     lines.push('## 投板前复核','','以下为设计推算与核对提示。端间试算中，非电阻负载视作高阻，不计入整机实测。','');
@@ -121,6 +121,28 @@ const Labbook=(()=>{
      }
     }
     if(pf.dividers?.length)lines.push('  - 仅考虑电阻及所填静态漏电误差。采样配置、实际参考地、器件输入限制和动态影响需另行核对。');
+    if(pf.railNames?.length){
+     const labels=node?require('./rail-names.js'):RailNames;
+     for(const g of pf.railNames){
+      lines.push('- 同电压标注　'+esc(labels.title(g)),...labels.describe(g).slice(1).map(v=>'  - '+esc(v)));
+      for(const m of g.members)for(const t of m.hints)lines.push('  - ['+esc(t.label)+']('+t.url+')');
+     }
+    }
+    if(pf.indicators?.seen){
+     const led=node?require('./indicators.js'):Indicators;
+     lines.push('- 指示灯分组　仅列正向起止网络。同组按共同导通状态计算，未合入电池端或整板电流。');
+     for(const g of pf.indicators.groups){
+      lines.push('  - '+esc(led.describe(g)));
+      for(const [i,e] of g.branches.entries()){
+       const x=g.result?.branches[i];
+       lines.push('    - '+esc(led.path(e)+'，'+e.ohm+' Ω，电阻测点 '+e.plus+' − '+e.minus+
+         (x?.dropMV!=null?' 填入 '+x.dropMV+' mV':'')+(x?'，导通 '+led.range(x.on)+'，折算平均 '+led.range(x.average):'')));
+      }
+     }
+     for(const q of pf.indicators.rejected)lines.push('  - 未计入　'+esc(q.id+' · '+q.reason));
+     if(pf.indicators.omitted)lines.push('  - 另有 '+pf.indicators.omitted+' 只未列出。');
+     lines.push('  - 仅指限流电阻电流，关断电流假定为零。表内阻会分流。实际驱动能力、温度、漏电和转换损耗需核实。');
+    }
     const planBattery=node?require('./standby.js'):Standby;
     for(const t of pf.standbyPlans||[]){
      lines.push('- 待机预算　'+esc(planBattery.summary(t)),

@@ -540,8 +540,8 @@
    const large=file.size>16777216;
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
    const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
-   if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.[0-7]$/.test(raw.version)))throw Error('普通网表限 16 MiB');
-   if(['SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.[0-8]$/.test(raw.version)))throw Error('普通网表限 16 MiB');
+   if(['SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

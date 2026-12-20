@@ -13,6 +13,6 @@
 | 自建原理图样例 | 基础格式由 [easyeda-eprj3-skill](https://github.com/easyeda/easyeda-eprj3-skill/tree/93c2598e19ca433f833a32ad727aaaf3543c37ac) 生成，器件、网络、对照工况由本项目设计 | 保留[模板 MIT 声明](licenses/easyeda-eprj3-skill.txt) |
 | `vendor/*.mjs.gz` | Mozilla PDF.js 浏览器模块，原最小化文件经 gzip 封装，供早期原理图复核页面本地查看 PDF | [Apache 2.0](licenses/pdfjs-dist.txt) |
 
-芯片手册版权归各自厂商。`facts.json`、`handbooks.js` 和 `power-modes.js` 只记录核验项、数字、出处和文档指纹。原始 PDF 需从厂商取得。网络连接摘要与原图不同，不能直接用于投产。
+芯片手册版权归各自厂商。`facts.json`、`handbooks.js`、`power-modes.js`、`supply.js` 和 `rail-names.js` 按核验项记录数字、出处或文档指纹。[同电压网络和指示灯](INDICATORS.md)列出参考文档及规则限制。原始 PDF 需从厂商取得。网络连接摘要与原图不同，不能直接用于投产。
 
 演示数据为合成输入时在文件名、案例说明或报告中标记。第三方问题记录仅作案例复盘，不能计作本项目已完成的实板验证。

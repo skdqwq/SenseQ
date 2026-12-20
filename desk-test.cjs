@@ -128,7 +128,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
   for(const width of [390,320,768,1280]){
     await page.setViewportSize({width,height:825});
-    for(const id of ['timed','core','okapi','host','local','feather','standby','supply','divider','poweroff','risk','nominal','bias','mux','filter']){
+    for(const id of ['timed','core','okapi','host','local','feather','standby','supply','divider','poweroff','rails','indicators','risk','nominal','bias','mux','filter']){
      await caseId(id);await check();
      if(id==='divider'){
       await act('plDivide');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
@@ -146,6 +146,6 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
     await act('rvSpot');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('PASS. Offline UI, fifteen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
+  console.log('PASS. Offline UI, seventeen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

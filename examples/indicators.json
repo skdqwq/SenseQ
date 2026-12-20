@@ -1,0 +1,29 @@
+{
+  "indicatorPlans": [
+    {
+      "from": "STATUS_A",
+      "to": "GND",
+      "origin": "scenario",
+      "method": "forward",
+      "driveMinV": 3.2,
+      "driveMaxV": 3.3,
+      "vfMinV": 1.7,
+      "vfMaxV": 2.1,
+      "dutyPct": 10,
+      "tolerancePct": 1,
+      "allowUA": 120
+    },
+    {
+      "from": "VCC",
+      "to": "FAULT_N",
+      "origin": "scenario",
+      "method": "drop",
+      "dutyPct": 100,
+      "tolerancePct": 1,
+      "errorMV": 2,
+      "readings": [
+        {"led":"LED64","resistor":"R64","plus":"R64.1","minus":"R64.2","ohm":4700,"dropMV":940}
+      ]
+    }
+  ]
+}

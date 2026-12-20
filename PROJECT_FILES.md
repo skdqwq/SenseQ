@@ -50,7 +50,9 @@ node project-check.cjs examples/power-off/SenseQ/SenseQ.eprj3
 
 ## 复测范围
 
-[现场运行记录](validation/project-files-2.6.0.json)包含 5 个随仓库分发的教学工程、3 个单独实验板工程和 [1 个官方三页示例](https://github.com/easyeda/easyeda-eprj3-format/tree/211ebee8cb269a7c7b05950e4f9f1d443b293859/example/eprj3-example)。9 个工程共 11 页、115 个器件、269 个引脚，所比器件属性、脚名、网络、坐标均与本机原生导出一致。样本以教学设计为主，不能外推任意工程的兼容率。另有 12 个修改过的边界样本，包含相同线组跨线段、异组交叉、镜像、无名组、悬空和冲突标签，其中冲突样本被直读器拒绝。这里的计数不含实物测试。
+2.8.0 使用 7 个教学工程核对 186 个引脚，新增[同电压网络和指示灯工程](INDICATORS.md)，各 22 个引脚。以下历史记录中的重复工程不再累计。
+
+[2.6.0 现场运行记录](validation/project-files-2.6.0.json)包含当时随仓库分发的 5 个教学工程、3 个单独实验板工程和 [1 个官方三页示例](https://github.com/easyeda/easyeda-eprj3-format/tree/211ebee8cb269a7c7b05950e4f9f1d443b293859/example/eprj3-example)。9 个工程共 11 页、115 个器件、269 个引脚，所比器件属性、脚名、网络、坐标均与本机原生导出一致。样本以教学设计为主，不能外推任意工程的兼容率。另有 12 个修改过的边界样本，包含相同线组跨线段、异组交叉、镜像、无名组、悬空和冲突标签，其中冲突样本被直读器拒绝。这里的计数不含实物测试。
 
 ```sh
 node project-files-test.cjs
@@ -58,4 +60,4 @@ node project-ui-test.cjs offline/SenseQ.html
 node verify-native.cjs
 ```
 
-第一条只需 Node.js 24。第二条需要本地 Playwright 和 Chromium。第三条需要嘉立创 EDA CLI，[五份原生记录](validation/native-2.7.0.json)还包含源目录哈希、排查顺序和原生检查结果。可另行取得上述官方版本的示例目录后对 `eprj3-example.eprj3` 执行 `project-check.cjs` 逐页比对。外部示例源码没有打包进本仓库。
+第一条只需 Node.js 24。第二条需要本地 Playwright 和 Chromium。第三条需要嘉立创 EDA CLI，[七份原生记录](validation/native-2.8.0.json)还包含源目录哈希、排查顺序和原生检查结果。可另行取得上述官方版本的示例目录后对 `eprj3-example.eprj3` 执行 `project-check.cjs` 逐页比对。外部示例源码没有打包进本仓库。

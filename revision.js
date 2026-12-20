@@ -61,7 +61,7 @@ const Revision=(()=>{
   return {changes,renames,totals,same};
  }
  function conditions(config){
-  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','standbyPlans','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
+  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
   return Object.fromEntries(Object.entries(config).filter(([k])=>!remove.has(k)));
  }
  const active=u=>!!u&&!u.dnp;

@@ -86,7 +86,7 @@ function synthetic(){
 
 async function run(){
  let total=0;
- for(const name of ['power-off','domain-host','domain-local','risk','nominal']){
+ for(const name of ['power-off','domain-host','domain-local','risk','nominal','indicators','rails']){
   const entry=indexFor(name),v=readProject(entry),expected=JSON.parse(fs.readFileSync(path.join(base,name,'SenseQ.enet'),'utf8'));
   assert.equal(v.drc,null);assert.equal(v.project.pages.length,1);
   assert.deepEqual(fields(v.raw),fields(expected));
@@ -96,7 +96,7 @@ async function run(){
   total+=map.pins.length;
   assert.deepEqual(P.validated(v.project,v.raw),v.project);
  }
- assert.equal(total,142);
+ assert.equal(total,186);
  synthetic();
  let reads=[];
  function file(sub,content){
@@ -133,6 +133,6 @@ async function run(){
  const wrong=chk('domain-local');
  assert.equal(wrong.status,2);
  assert.deepEqual(JSON.parse(wrong.stdout).notes.map(q=>q.at.join('.')).sort(),['R3.1','R4.1']);
- console.log('PASS · 5 projects, '+total+' pins, electrical profiles & coordinates, rotations, mirror, crossings, unnamed nets, malformed files, folder read scope and CLI.');
+ console.log('PASS · 7 projects, '+total+' pins, electrical profiles & coordinates, rotations, mirror, crossings, unnamed nets, malformed files, folder read scope and CLI.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

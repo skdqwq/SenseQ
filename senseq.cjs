@@ -25,6 +25,8 @@ function builtins(){
    f('supply','开关供电余量','supply.enet',json('examples/supply.json'),'简化教学网表 · 两种电池电压与假设效率 · 无实测'),
    f('divider','分压与 ADC 采样','divider.enet',json('examples/divider.json'),'简化教学网表 · 14 MHz 采样与分压误差 · 全部条件为假设'),
    f('poweroff','关机后的采样电位','power-off/SenseQ.enet',json('examples/power-off.json'),'嘉立创原生教学工程 · 选取部分 MCU 引脚 · 两组电位为演练假设','power-off'),
+   f('rails','同电压的两路供电','rails/SenseQ.enet',{},'嘉立创原生教学工程 · 共用输入与两个输出网名 · 未预设电压','rails'),
+   f('indicators','指示灯分组','indicators/SenseQ.enet',json('examples/indicators.json'),'嘉立创原生教学工程 · 同脚双灯与低电平驱动 · 所有数值为条件假设','indicators'),
    f('risk','稳压与传感器','risk/SenseQ.enet',sensor(),'嘉立创原生待审版 · TLV758P 与 BME280','risk'),
    f('nominal','稳压对照版','nominal/SenseQ.enet',sensor(),'嘉立创原生对照版 · 连接相同，3 个阻值不同','nominal'),
    f('bias','运放偏置公差','bias.enet',{rails:{VCC:8},resTol:1,sweepRail:'VCC'},'嘉立创《波形变换电路》局部重建 · 8 V 为假设'),
@@ -41,8 +43,8 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','revision-ui.js','planner-ui.js','desk.js'];
- return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')).replace('/* DATA */',()=>safe(pack))
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
 function out(filename,body){
@@ -203,6 +205,14 @@ async function main(args){
  for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
  for(const q of result.preflight.dividers)console.log('分压节点',require('./divider.js').describe(q));
  for(const t of result.preflight.dividerTrials)console.log('分压试算',require('./divider.js').constraints(t),require('./divider.js').summary(t),...t.caution);
+ const labels=require('./rail-names.js');
+ for(const g of result.preflight.railNames){
+  console.log('同电压标注',labels.describe(g).join('\n  '));
+  for(const m of g.members)for(const hint of m.hints)console.log('  '+hint.label,hint.url);
+ }
+ const lights=require('./indicators.js');
+ for(const g of result.preflight.indicators.groups)console.log('指示灯分组',lights.describe(g),g.branches.map(e=>e.led+' / '+e.resistor+' '+e.plus+' − '+e.minus).join('，'));
+ if(result.preflight.indicators.seen>result.preflight.indicators.accepted)console.log('另有',result.preflight.indicators.seen-result.preflight.indicators.accepted,'只指示灯需人工核对。');
  const standby=require('./standby.js');
  for(const t of result.preflight.standbyPlans)console.log('待机预算',standby.summary(t),standby.proposal(t.joint));
  const off=require('./power-off.js');

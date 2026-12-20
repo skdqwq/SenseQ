@@ -41,7 +41,7 @@ for(const p of d.parts){
  const x=JSON.parse(comp.b.attrs.DeviceName);assert.equal(x.uuid,rel.value);
  header.uuid=x.uuid;Object.assign(data.attributes,{Name:p.value,Value:p.value});
  if(d.divider&&p.id==='U55')Object.assign(data.attributes,{'Manufacturer Part':p.value,Description:'Logical pin subset for simulation only'});
- if(d.divider&&p.id.startsWith('R'))Object.assign(data.attributes,{Tolerance:'1%'});
+ if((d.divider||d.indicators||d.railLabels&&p.id!=='R70')&&p.id.startsWith('R'))Object.assign(data.attributes,{Tolerance:'1%'});
  if(codes[p.id]){
   const [code,brand,pkg]=codes[p.id];
   Object.assign(data.attributes,{'Manufacturer Part':p.value,Manufacturer:brand});
@@ -51,7 +51,9 @@ for(const p of d.parts){
  for(const a of attrs.filter(r=>['Name','Designator'].includes(r.b.key))){
   const isValue=a.b.key==='Name',pass=/^[RC]/.test(p.id);
   const h={U1:55,U2:75,J1:45,J2:75,J3:45,BT22:45,S30:22,U45:46,J28:42,U55:99}[p.id];
-  if(pass)Object.assign(a.b,{x:cx+13,y:cy+(isValue?-8:8),align:'LEFT_MIDDLE'});
+  if(d.railLabels&&!p.id.startsWith('C'))Object.assign(a.b,{x:cx,y:cy+(isValue?-1:1)*(p.id.startsWith('U')?70:p.id.startsWith('LED')?27:19),align:'CENTER_MIDDLE'});
+  else if(d.indicators&&p.id!=='C60')Object.assign(a.b,{x:cx,y:cy+(isValue?-1:1)*(p.id==='U60'?250:p.id.startsWith('LED')?27:19),align:'CENTER_MIDDLE'});
+  else if(pass)Object.assign(a.b,{x:cx+13,y:cy+(isValue?-8:8),align:'LEFT_MIDDLE'});
   else Object.assign(a.b,{x:cx,y:cy+(isValue?-h-13:h+13),align:'CENTER_MIDDLE'});
   Object.assign(a.b,{fontSize:11,fontWeight:!isValue});
  }
@@ -74,7 +76,8 @@ for(const a of wires){
    dropped.add(b.id);again=true;
   }
  }
- let show={VIN5:[161,711],FB:[529,632],SDA:[224,372],SCL:[224,332],SWITCHED:[530,671],MONITOR:[448,301]}[a.lab.value];
+ let show={VIN5:[161,711],FB:[529,632],SDA:[224,372],SCL:[224,332],SWITCHED:[530,671],MONITOR:[448,301],STATUS_A:[418,551],FAULT_N:[380,281],LIM61:[630,661],LIM62:[630,551],LIM63:[630,431],LIM64:[630,281]}[a.lab.value];
+ if(d.railLabels)show={VFILTER:[270,362],LIMIT71:[770,632],LIMIT72:[770,362]}[a.lab.value];
  Object.assign(a.lab,{x:show?.[0]??a.segs[0].startX,y:show?.[1]??a.segs[0].startY,valueVisible:!!show,align:'CENTER_MIDDLE',fontSize:10});
 }
 const final=keep.filter(({h,b},i)=>i<start||!(h.type==='WIRE'&&dropped.has(h.id)||h.type==='ATTR'&&dropped.has(b?.parentId)));
@@ -88,6 +91,16 @@ if(d.divider){
  note(69,100,'SENSEQ    /    BATTERY SENSE AND POWER-DOWN',16,true);
  note(69,70,'Logic diagram only. U55 shows selected pins of the LQFP48 device. Test conditions are defined separately.');
  note(395,210,'R31 / R32   1%   |   Test node J28.1',10);
+}else if(d.railLabels){
+ note(69,100,'SENSEQ    /    TWO NAMES FOR 3.3 VOLTS',16,true);
+ note(69,70,'U71 and U72 are logical ports. R70 links their inputs. The output nets have no strap between them.');
+ note(500,688,'A    /    3V3',13,true);note(500,418,'B    /    3.3V',13,true);
+ note(500,475,'Compare U71.3 with U72.3. Trace both input pins back to VBUS.',11);
+ note(500,205,'Output levels and LED voltage drops are not specified.',11);
+}else if(d.indicators){
+ note(69,100,'SENSEQ    /    INDICATOR CURRENT',16,true);
+ note(69,70,'U60 is a logical driver. The rail, output levels, LED drops and duty cycles are supplied separately.');
+ note(932,652,'RAIL',11,true);note(932,545,'DRIVE A',11,true);note(932,424,'DRIVE A',11,true);note(932,274,'SINK B',11,true);
 }else if(d.domains){
  note(812,693,'POWER MODES',13,true);
  note(812,664,'RUN          VHOST  3.3 V   /   VSENS  3.3 V');

@@ -110,18 +110,18 @@ const Preflight=(()=>{
    for(const src of ports.slice(0,24)){
     const p=solvePort(src,adj,at,result.dividers);if(p)result.batteries.push(p);
    }
-   for(const u of parts.values())if(/^LED\d/i.test(u.id)&&u.pins.length===2){
-    const a=u.pins.find(p=>/^A(?:NODE)?$/i.test(p.name)),k=u.pins.find(p=>/^(C|K|CATHODE)$/i.test(p.name));
-    if(!a?.net||!k?.net||!gnd.test(k.net))continue;
-    for(const t of adj.get(a.net)||[])if(t.e.value>0&&(/^(?:VCC|VDD|VBUS|V[A-Z]*IN|[+]?\d+(?:[.V]\d+)?V?)$/i.test(t.to)&&/[V]/i.test(t.to)||pos.test(t.to))){
-     result.checks.push({kind:'led',id:u.id,net:t.to,resistor:t.e.id,text:t.to+' 经 '+t.e.id+'、'+u.id+' 到 '+k.net+'。核对该电源保持供电时的指示灯电流，需实际正向压降。'});break;
-    }
-   }
    result.dividerTrials=Tap.scan(env.dividerTrials,result.dividers);
    const supply=PowerPath.scan(parts,ports,c,env,result.notes,result.batteries);
    result.supplyPaths=supply.paths;
    const zero=N.union();
    for(const e of c.elements)if(e.type==='R'&&e.value===0&&parts.get(e.id)?.kind==='R')zero.link(e.a,e.b);
+   const lamps=node?require('./indicators.js'):Indicators;
+   result.indicators=lamps.scan(parts,at,adj,zero,env);
+   const labels=node?require('./rail-names.js'):RailNames;
+   result.railNames=labels.scan(parts,at,c,zero,result.indicators,result.notes);
+   for(const g of result.indicators.groups)if(g.mode==='rail')for(const u of g.branches){
+    result.checks.push({kind:'led',id:u.led,net:g.from,resistor:u.resistor,text:lamps.path(u)+'。核对供电状态和正向压降，详见指示灯分组。'});
+   }
    result.powerOffPaths=Off.paths(result.dividers,parts,supply.paths,at,zero);
    result.powerOffChecks=Off.scan(env.powerOffChecks,result.powerOffPaths);
    if(result.powerOffChecks.some(t=>t.origin==='entered')&&Object.keys(env.overrides||{}).length)

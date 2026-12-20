@@ -10,10 +10,10 @@ function endpoints(raw){
 }
 const reports=[],pairs=[];
 console.log('run',path.basename(tmp));
-for(const name of ['domain-host','domain-local','risk','nominal','power-off']){
+for(const name of ['domain-host','domain-local','risk','nominal','power-off','indicators','rails']){
  const folder=path.join(root,'examples',name,'SenseQ'),first=tree(folder);
  const prefix=path.join(tmp,name),domain=name.startsWith('domain');
- const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html','--config','examples/'+(domain?'domain':name==='power-off'?name:'conditions')+'.json','--locate','--markdown'];
+ const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html',...(name==='rails'?[]:['--config','examples/'+(domain?'domain':['power-off','indicators'].includes(name)?name:'conditions')+'.json']),'--locate','--markdown'];
  const run=child.spawnSync(process.execPath,command,{cwd:root,encoding:'utf8',windowsHide:true,timeout:230000});
  assert.deepEqual(tree(folder),first,'原目录有变化');
  assert.equal(run.status,0,run.stderr||run.error?.message);
@@ -45,6 +45,21 @@ for(const name of ['domain-host','domain-local','risk','nominal','power-off']){
  }
  if(name==='risk')assert.equal(d.triage.items[0].kind,'limit');
  assert(d.drc.passed&&!d.drc.issues.length);
+ if(name==='rails'){
+  assert.equal(marks.length,22);const [g]=d.preflight.railNames;
+  assert.equal(g.groups,2);assert.deepEqual(g.links,[]);assert.deepEqual(g.common.map(x=>x.via),[['R70']]);
+  const sorted=g=>g.members.map(t=>t.pins.map(x=>x.pin).sort());
+  assert.deepEqual(sorted(offline.preflight.railNames[0]),sorted(g));
+  assert.equal(d.preflight.indicators.accepted,2);assert.equal(d.triage.measured,null);
+ }
+ if(name==='indicators'){
+  assert.equal(marks.length,22);const data=d.preflight.indicators;
+  assert.deepEqual(offline.preflight.indicators,data);
+  assert.equal(data.accepted,4);assert.equal(data.groups.length,3);
+  const drive=data.groups.find(g=>g.from==='STATUS_A');
+  assert.equal(drive.result.outcome,'border');assert.equal(drive.branches.length,2);
+  for(const g of data.groups)for(const e of g.branches)assert([e.plus,e.minus,e.anode,e.cathode].every(k=>marks.includes(k)));
+ }
  if(name==='power-off'){
   const [q]=d.preflight.powerOffPaths,[t]=d.preflight.powerOffChecks;
   assert.equal(marks.length,20);assert.equal(q.pin,'U55.11');assert.deepEqual(q.other,['J28.1']);

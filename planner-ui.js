@@ -347,17 +347,18 @@ function PlannerUI(api){
    const c=read().result.analysis.circuit,all=[],target=new Set(t?.points||[]),nets=new Set(t?.nets||[]);
    const q=query.trim().toLowerCase();
    for(const u of c.parts)for(const x of u.pins){
-     if(!x.net)continue;
+     if(!x.net&&!q&&!target.has(u.id+'.'+x.no))continue;
      const at=u.id+'.'+x.no,exact=target.has(at),linked=nets.has(x.net),match=[at,x.name,x.net,u.value,u.mpn].join(' ').toLowerCase().includes(q);
      if(q?!match:t&&!linked&&!exact)continue;
      all.push({rank:exact?0:linked?1:2,at,x,u});
    }
    all.sort((a,b)=>a.rank-b.rank||a.x.net.localeCompare(b.x.net)||a.at.localeCompare(b.at));
-   const out=rows(['位号.脚号','引脚名','网络','型号或参数','来源'],all.slice(0,180).map(({rank,at,x,u})=>['<b class="mono">'+h(at)+'</b>',h(x.name||'—'),h(x.net),h(u.mpn||u.value||'—'),u.dnp?tag('','未装'):rank===0?tag('ok','测点'):rank===1?tag('ask','同网'):'网表']));
+   const canTrace=c.format==='JLCEDA'&&!read().result.mux;
+   const out=rows(['位号.脚号','引脚名','网络','型号或参数','来源'],all.slice(0,180).map(({rank,at,x,u})=>[canTrace?btn('pfLocate',at,'mono',at):'<b class="mono">'+h(at)+'</b>',h(x.name||'—'),h(x.net||'无网络'),h(u.mpn||u.value||'—'),u.dnp?tag('','未装'):rank===0?tag('ok','测点'):rank===1?tag('ask','同网'):'网表']));
    const map=read().item.map;
    showing=q?all.slice(0,16).map(k=>k.at):t?.points||[];
    const figure=map?PinMap.display(map,showing,h,''):'';
-   showDialog('在网表中定位','<div id="plFigure">'+figure+'</div>'+text('按位号、引脚号、网络名或器件型号搜索。位置来自逻辑连接，请与板上的封装编号核对。')+
+   showDialog('在网表中定位','<div id="plFigure">'+figure+'</div>'+text('按位号、引脚号、网络名或器件型号搜索。'+(canTrace?'点表中脚号可查看所有同网端点。':'')+'位置来自逻辑连接，请与板上的封装编号核对。')+
     '<div class="pl-find">'+field('plSearch','查找',query,'例如 U2.6、USB_5V 或 R3','search')+btn('plSearchGo','查找','primary',t?.key||'')+btn('plPins',t?'回到测点':'全部','',''+(t?.key||''))+'</div>'+
     (all.length?text('找到 '+all.length+' 个端点'+(all.length>180?'，仅列前 180 个，请进一步筛选。':'。'))+out:text('未匹配到引脚，请简化关键词。')));
    $('plSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pins(t,$('plSearch').value)}};
@@ -483,7 +484,7 @@ function PlannerUI(api){
   if(a==='plDetail')return details(t,p);
   if(a==='plFocus')return redirect('diagnose');
   if(a==='plUndo'){b.records.pop();redirect('plan');toast('最近一条读数已撤销，重新计算了排查顺序');return}
-  if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc}),'text/markdown');
+  if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc,project:item.project}),'text/markdown');
  }
  return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote,paired:()=>!!book()?.after};
 }

@@ -1,0 +1,402 @@
+{
+  "version": "2.6.0",
+  "run": "2026-12-20T07:39:14.916Z",
+  "official": "https://github.com/easyeda/easyeda-eprj3-format/tree/211ebee8cb269a7c7b05950e4f9f1d443b293859/example/eprj3-example",
+  "scope": "Five distributed teaching circuits, three local teaching boards and one three-page format example. No user designs, physical measurements or production coverage estimate. Synthetic local variants are additional checks and are excluded from totals.",
+  "totals": {
+    "projects": 9,
+    "pages": 11,
+    "parts": 115,
+    "pins": 269,
+    "coordinates": 269
+  },
+  "results": [
+    {
+      "sample": "power-off",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "domain-host",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 10,
+      "pins": 27,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 27,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "domain-local",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 10,
+      "pins": 27,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 27,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "risk",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 12,
+      "pins": 34,
+      "nets": 6,
+      "autoEndpoints": 0,
+      "coordinates": 34,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "nominal",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 12,
+      "pins": 34,
+      "nets": 6,
+      "autoEndpoints": 0,
+      "coordinates": 34,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "SQ01",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 17,
+      "pins": 29,
+      "nets": 9,
+      "autoEndpoints": 0,
+      "coordinates": 29,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "SQ02",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 15,
+      "pins": 32,
+      "nets": 7,
+      "autoEndpoints": 0,
+      "coordinates": 32,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "SQ03",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 1,
+      "parts": 19,
+      "pins": 42,
+      "nets": 10,
+      "autoEndpoints": 0,
+      "coordinates": 42,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "official",
+      "cli": "4.1.128.eafc08c8",
+      "match": true,
+      "pages": 3,
+      "parts": 12,
+      "pins": 24,
+      "nets": 2,
+      "autoEndpoints": 0,
+      "coordinates": 24,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    }
+  ],
+  "variants": [
+    {
+      "sample": "contacts",
+      "refDRC": false,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 4,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "mirror",
+      "refDRC": false,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "mirror90",
+      "refDRC": false,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "cross",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "tlinked",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "endlinked",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "single",
+      "refDRC": false,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 1,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "unnamed1",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 6,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "unsplit",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "touch",
+      "refDRC": true,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "unsplitPin",
+      "refDRC": false,
+      "match": true,
+      "pages": 1,
+      "parts": 8,
+      "pins": 20,
+      "nets": 5,
+      "autoEndpoints": 0,
+      "coordinates": 20,
+      "errors": {
+        "devices": 0,
+        "profiles": 0,
+        "pins": 0,
+        "names": 0,
+        "nets": 0,
+        "positions": 0
+      }
+    },
+    {
+      "sample": "conflicting net label",
+      "refDRC": false,
+      "result": "rejected"
+    }
+  ]
+}

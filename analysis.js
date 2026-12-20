@@ -39,7 +39,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.5',buildVersion:'2.5.0',analysis,power,trace,preflight,ac,mux,totals};
+    return {version:'SenseQ 2.6',buildVersion:'2.6.0',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;

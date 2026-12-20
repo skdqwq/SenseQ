@@ -11,7 +11,7 @@
 <header>
  <div class="top">
  <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#086655"/><path d="M5 21H12L16 11 22 29 27 17 30 21H35" stroke="#ACF4D6" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>SenseQ<span>单板低功耗排障</span></div>
- <div class="actions"><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button class="primary" data-act="open">＋ 导入网表</button></div>
+ <div class="actions"><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button data-act="folder">打开工程文件夹</button><button class="primary" data-act="open">＋ 导入网表</button></div>
  </div>
 </header>
 <div class="layout">
@@ -25,9 +25,10 @@
   <div id="tabs" aria-label="视图"></div>
   <div id="error" role="alert" hidden></div>
   <div id="main"></div>
-  <footer>SenseQ 2.5.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
+  <footer>SenseQ 2.6.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
+<input id="projectDirectory" type="file" webkitdirectory multiple hidden>
 <input id="revFile" type="file" accept=".enet,.json" hidden>
 <input id="fwFile" type="file" accept=".ino,.h,.cpp,.c,.cc,.hpp,.txt" hidden>
 <input id="logFile" type="file" accept=".csv,.tsv,.txt" hidden>

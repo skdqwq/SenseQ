@@ -9,6 +9,7 @@ function RevisionUI(api){
   const clean={name:pair.name,raw:pair.raw,batteryV:pair.batteryV??null};
   if(pair.simulated===true)clean.simulated=true;
   if(pair.map)clean.map=PinMap.validated(pair.map);
+  if(pair.project)clean.project=ProjectFiles.validated(pair.project,pair.raw);
   if(pair.drc&&typeof pair.drc.passed==='boolean'&&Array.isArray(pair.drc.issues))clean.drc={passed:pair.drc.passed,issues:pair.drc.issues.map(()=>({}))};
   sessions.set(item,{pair:clean,filter:'all'});
  }
@@ -40,8 +41,8 @@ function RevisionUI(api){
   return '<section class="card rv-empty"><div class="eyebrow">同一块板 · 两个版本</div><h2>改完电路，哪些问题还在？</h2>'+
     text('两份网表在相同工况下重新计算。对照改动前后的引脚接线、器件参数和风险，排查因缺件或模型丢失而消失的提示。')+
     '<div class="rv-pair"><div><small>原版 A</small><b>'+short(ready?item.name:'先导入原版 .enet',60)+'</b>'+
-    (ready?text('按这份网表的工况对比。'):actions(btn('open','导入原版网表','primary')))+'</div><div id="rvDrop"><small>新版 B</small><b>'+
-    (ready?'拖入改版后的 .enet':'随后选择新版网表')+'</b>'+(ready?actions(btn('rvPick','选择新版网表','primary')):text('需要带有位号和脚号的两份原理图。'))+
+    (ready?text('按这份网表的工况对比。'):actions(btn('open','导入原版网表','primary'),btn('folder','原版工程文件夹')))+'</div><div id="rvDrop"><small>新版 B</small><b>'+
+    (ready?'拖入改版后的 .enet':'随后选择新版网表')+'</b>'+(ready?actions(btn('rvPick','选择新版网表','primary'),btn('folder','新版工程文件夹','','second')):text('需要带有位号和脚号的两份原理图。'))+
     '</div></div>'+text('两份文件只在本机处理。实测读数和波形不会带到新版。')+'</section>'+
     card('先看两个原生工程对照',text('点选一组，载入嘉立创 EDA 已导出的两份网表。')+demo());
  }
@@ -83,7 +84,7 @@ function RevisionUI(api){
  function draw(){
   const d=load();if(!d)return empty();
   const {pair}=d,{item}=read(),q=solve(d),t=q.totals;
-  const title=z=>'<b>'+short(z.name,60)+'</b>'+text(z.drc?'原生原理图检查 '+(z.drc.passed?'通过':'待复核')+' · '+z.drc.issues.length+' 条':'按网表复算，未运行原生检查');
+  const title=z=>'<b>'+short(z.name,60)+'</b>'+text(z.project?h(ProjectFiles.notes(z.project).join(' ')):z.drc?'原生原理图检查 '+(z.drc.passed?'通过':'待复核')+' · '+z.drc.issues.length+' 条':'按网表复算，未运行原生检查');
   const counts=[t.wires+' 处接线',t.fields+t.names+' 处属性或脚名',t.added+' 个新增器件',t.removed+' 个移除器件',t.renamed+' 个网名'];
   const changes=q.changes.map(z=>[h(z.part),h(z.field),h(z.before),h(z.after)]);
   const wired=changes.length||q.renames.length;
@@ -93,7 +94,7 @@ function RevisionUI(api){
     '<div class="rv-lead '+(c.raised?'alert':c.unverified?'caution':'')+'">'+h(lead)+'</div>'+
     '<div class="rv-pair"><div><small>原版 A</small>'+title(item)+'</div><div id="rvDrop"><small>新版 B</small>'+title(pair)+'</div></div>'+
     '<div class="rv-count">'+counts.map(v=>'<span>'+h(v)+'</span>').join('')+'</div>'+
-    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('rvDownload','导出对比单'),
+    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('folder','新版工程文件夹','','second'),btn('rvDownload','导出对比单'),
      d.previous?btn('rvRestore','恢复上一份网表'):btn('rvClear','移除对比','linkbtn'))+
     (q.batteryCount===1?'<div class="rv-volts"><label>电池支路对比电压 (V)<input type="number" id="rvV" step="any" placeholder="自动或按每伏" value="'+h(pair.batteryV??'')+'"></label>'+btn('rvVoltage','按此电压复算')+'</div>':'')+
     text(h(engine.summary(q)))+

@@ -40,6 +40,11 @@ const Labbook=(()=>{
    const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
    const designOnly=!finite(plan.measured)&&!details.log&&!plan.history.length;
    const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':designOnly?'设计复核，尚无实测读数':'本地记录，读数来源未独立核验'),''];
+   if(details.project){
+     const project=typeof require==='function'?require('./project-files.js'):ProjectFiles;
+     lines.push(...project.notes(details.project).map(esc),'');
+     if(details.revision?.project)lines.push(...project.notes(details.revision.project).map(t=>'新版 B · '+esc(t)),'');
+   }
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
    lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
      '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');

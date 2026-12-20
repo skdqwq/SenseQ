@@ -4,13 +4,15 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.5.0 开发版
+嘉立创 EDA 工具生态赛道 · CLI · 2.6.0 开发版
 
 [报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
 
 ## 先试用，再接入工程
+
+在离线页点“打开工程文件夹”，选择直接包含 `.eprj3` 和 `sch` 的目录。在“引脚与网络”按位号、脚名或网络查询相连器件，支持跨页切换。只有 `.enet` 可直接拖入。参见[支持范围和逐脚核对](PROJECT_FILES.md)。
 
 自制教学波形请在 CSV 第一行写入 `# SenseQ: synthetic`。从 2.1.2 起，命令行和离线页会保留[合成演练标记](METER_DATA.md#合成波形)，方便把仿真和实物记录分开。
 
@@ -92,6 +94,14 @@ CoreInk 公开原图的连接摘录应出现 U1.41 → R22 → U2.20 以及 USB_
 
 ## 连接嘉立创 EDA 专业版
 
+没有客户端时，下列命令可从本地目录直读基础原理图，再与已有导出逐脚核对。直读不会运行原生 DRC。多单元、层次模块、总线或其他装配变体请用原生导出。
+
+```sh
+node senseq.cjs examples/power-off/SenseQ/SenseQ.eprj3 out/files.html --project-files --config examples/power-off.json --markdown
+node project-check.cjs examples/power-off/SenseQ/SenseQ.eprj3 --netlist examples/power-off/SenseQ.enet
+node project-files-test.cjs
+```
+
 安装并启动支持 CLI 的专业版，保留完整工程目录和 `sch` 子目录。Windows 上默认按 PATH 查找 `lceda-pro.exe`，可用环境变量 `JLCEDA_BIN` 指定本机可执行文件。确认 `lceda-pro doctor` 的连接和版本匹配后执行下列命令。
 
 ```sh
@@ -101,7 +111,7 @@ node verify-native.cjs
 
 程序在独立会话中打开副本，等候原理图稳定，导出 JLCEDA 网表和原生检查，再关闭自己的会话。`--locate` 请求渲染所选图页，并按位号和脚号关联坐标。多页可用 `--page 图页UUID` 选择图页。受客户端版本或图页结构限制时，以报告中的实际读取范围为准。没有 EDA 的环境可用导出的 `.enet` 离线复核。
 
-[五次原生回归](validation/native-2.5.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
+[五次原生回归](validation/native-2.6.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
 
 ## 用自己的板子
 

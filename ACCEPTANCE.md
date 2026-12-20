@@ -4,7 +4,8 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
-| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[五工程记录](validation/native-2.5.0.json) | 已核对 5 个原生工程，均为 0 条，目录内容未变 |
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[五工程记录](validation/native-2.6.0.json) | 已核对 5 个原生工程，均为 0 条，目录内容未变 |
+| 文件夹直读与查线 | 按图页、符号与导线恢复网表，与原生导出按脚名、网络、位置对照 | [直读说明](PROJECT_FILES.md)、[对照记录](validation/project-files-2.6.0.json)、`node project-files-test.cjs` | 9 份示例 269 个引脚一致，未覆盖任意工程，直读没有原生 DRC |
 | 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 13 组 CLI 输入 |
 | 改版对比 | 同一个工况分别求解两版，验证缺件、断线或丢失模型时不会误报解决 | [说明](REVISION.md)、`node revision-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 两组原生改版和 42 组参数、网名变体回归通过。普通网表无原图坐标 |
 | 关机电位 | 追踪开关、分压两条通路，按相同测点和电表反推两组净电流 | [原理图与输入](POWER_OFF.md)、`node power-off-test.cjs` | 原生图页 20 个端点一致，640 组构造对照，无实物测量 |

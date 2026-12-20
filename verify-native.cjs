@@ -21,6 +21,16 @@ for(const name of ['domain-host','domain-local','risk','nominal','power-off']){
  assert(map?.pins?.length,d.importNotes?.join(',')||'缺少图页引脚');
  const actual=endpoints(d.session.raw),expected=endpoints(JSON.parse(fs.readFileSync(path.join(root,'examples',name,'SenseQ.enet'),'utf8')));
  assert.deepEqual(actual,expected);
+ const local=require('./project-reader.cjs').readProject(path.join(folder,'SenseQ.eprj3'));
+ const fields=raw=>require('./engine.js').itemList(raw).map(t=>({...t,pins:t.pins.sort((a,b)=>a.no.localeCompare(b.no))})).sort((a,b)=>a.id.localeCompare(b.id));
+ assert.deepEqual(fields(local.raw),fields(d.session.raw));
+ assert.deepEqual(endpoints(local.raw),actual);
+ const coords=Object.fromEntries(local.project.pages[0].parts.flatMap(t=>t.pins.map(p=>[t.ref+'.'+p.no,[p.x,p.y]])));
+ assert.deepEqual(coords,Object.fromEntries(map.pins.map(p=>[p.id+'.'+p.no,[p.x,p.y]])));
+ const offline=require('./analysis.js').run(local.raw,d.settings,require('./senseq.cjs').data());
+ const plan=require('./triage.js').run(offline,d.settings,{...d.session.book});
+ assert.deepEqual(plan.queue.map(t=>t.key),d.triage.queue);
+ assert.deepEqual(tree(folder),first);
  const marks=map.pins.map(t=>t.id+'.'+t.no);
  assert.deepEqual(marks.sort(),Object.keys(expected).sort());
  const png=Buffer.from(map.png,'base64');
@@ -46,6 +56,7 @@ for(const name of ['domain-host','domain-local','risk','nominal','power-off']){
  fs.writeFileSync(prefix+'.map.json',JSON.stringify(map)+'\n',{flag:'wx'});
  const report={case:name,command:['node',...command.map(t=>t.endsWith('.html')?'out/'+name+'.html':t)].join(' '),sourceSHA256:first,unchanged:true,version:d.drc.cli.version,mode:d.drc.cli.mode,pass:d.drc.passed,drcItems:d.drc.issues.length,pins:marks.length,
   page:map.pageName,width,height,alignedByPin:true,first:d.triage.items.find(t=>t.key===d.triage.queue[0]).title,focus:d.triage.items.find(t=>t.key===d.triage.queue[0]).points,rawMapSHA256:fileHash(prefix+'.map.json')};
+ report.folderRead={pages:local.project.pages.length,componentProfilesMatch:true,pinCoordinatesMatch:true,netsMatch:true,queueKeysMatch:true};
  reports.push(report);
  console.log(name,run.stdout.trim().split('\n').filter(t=>t.includes('原生检查')||t.includes('原理图定位')),report.first);
 }

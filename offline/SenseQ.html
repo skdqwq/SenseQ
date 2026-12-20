@@ -95,13 +95,78 @@
 #revFile[hidden]{display:none}.rv-empty #rvDrop{border-style:dashed}
 @media(max-width:650px){.rv-pair{grid-template-columns:1fr;gap:8px}.rv-pair>div{padding:12px}.rv-tabs{gap:6px}.rv-tabs button{font-size:13px;padding:6px 9px}.rv-from{gap:7px;padding:10px 12px;grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr);font-size:13px}.rv-volts label{width:100%;justify-content:space-between}.rv-tabs button b{margin-left:2px}.rv-count{gap:4px}.rv-count span{font-size:12px}.rv-pair b{font-size:14px}}
 @media print{.rv-tabs,.rv-volts{display:none}.rv-item,.rv-pair{break-inside:avoid}.rv-bars i{print-color-adjust:exact}}
+
+.top {flex-wrap:wrap}
+#tabs{flex-wrap:wrap;row-gap:0}
+#tabs button{flex:0 0 auto}
+.pf-grid{margin-top:12px}
+.top .actions{flex-wrap:wrap}
+.top .actions [data-act="folder"]{color:#086655;background:#eaf6f2}
+.pf-note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0;font-size:13px;overflow-wrap:anywhere;color:#375b52}
+.pf-note>div{flex:1;min-width:min(200px,100%)}
+.pf-grid{display:grid;grid-template-columns:minmax(210px, .65fr) minmax(0, 1.6fr);gap:clamp(15px,2vw,26px);align-items:start}
+.pf-grid>div{min-width:0}
+.pf-grid label{display:grid;gap:5px;font-size:13px;margin-bottom:10px}
+.pf-grid input,.pf-grid select{width:100%;background:#fbfcfc;font-size:15px}
+.pf-count{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:13px 0 8px;color:#566d65;font-size:13px}
+.pf-count span{flex:1}
+.pf-count button{font-size:12px;min-height:30px;padding:4px 6px}
+.pf-results{display:grid;gap:5px}
+.pf-results button{text-align:left;display:grid;gap:1px 8px;grid-template-columns:auto minmax(0,1fr);padding:9px 12px;font-size:14px;overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+.pf-results button span{text-align:right;color:#465d55}
+.pf-results button small{grid-column:1/-1;color:#667872;font-weight:400}
+.pf-results button[aria-pressed="true"]{background:#eaf7f3;border-color:#16866f;color:#145e51;box-shadow:inset 3px 0 #087b67}
+#pfDetail{scroll-margin-top:14px;outline:none}
+#pfDetail .actions{margin:11px 0}
+#pfDetail h3{font-size:16px;margin:17px 0 6px}
+#pfDetail .pf-head{padding:15px 19px;background:#113f3c;color:#fff;border-radius:12px}
+#pfDetail .pf-head h3{font-size:clamp(21px,2vw,29px);margin:3px 0;letter-spacing:.01em;color:white}
+.pf-head p,.pf-head small{font-size:13px;color:#c9e4db;margin:0}
+#pfDetail table{min-width:0;white-space:normal}
+#pfDetail td,#pfDetail th{white-space:normal;overflow-wrap:anywhere;padding:8px}
+#pfDetail button{white-space:normal;overflow-wrap:anywhere}
+.pf-map{padding:6px;border:1px solid var(--hair);border-radius:10px;background:white;line-height:0}
+.pf-map svg{width:100%;height:auto;max-height:500px}
+.pf-dot{cursor:pointer}
+.pf-dot:hover circle{fill:#0e7865}
+@media(max-width:880px){
+ .top{padding-block:10px;gap:10px}
+}
+@media(max-width:759px){
+ #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 3px;font-size:13px}
+ #tabs button{padding-inline:0}
+ .pf-grid{grid-template-columns:minmax(0,1fr)}
+ .pf-results{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pf-results button{display:block;font-size:13px;padding:6px 8px}
+ .pf-results button span{margin-left:5px}
+ .pf-results small{display:block;font-size:12px}
+ #pfDetail th,#pfDetail td{font-size:12px;padding:5px}
+ #pfDetail .table button{font-size:12px;padding:5px}
+}
+@media(max-width:650px){
+ .top .actions{gap:5px;justify-content:flex-start}
+ .top .actions button[data-act="folder"]{margin-left:auto}
+}
+@media(max-width:480px){
+ .top .actions button:first-child{order:3}
+ .top .actions button[data-act="print"]{order:4}
+ .top .actions button[data-act="export"]{order:5}
+ .top .actions button[data-act="folder"],.top .actions button[data-act="open"]{flex:1 0 calc(50% - 6px);margin:0}
+ .top .actions button{flex-grow:1}
+}
+@media print{
+ #tabs{display:none}
+ .pf-grid{display:block}
+ .pf-grid>div:first-child{display:none}
+ .pf-map{break-inside:avoid}
+}
 </style>
 </head>
 <body>
 <header>
  <div class="top">
  <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#086655"/><path d="M5 21H12L16 11 22 29 27 17 30 21H35" stroke="#ACF4D6" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>SenseQ<span>单板低功耗排障</span></div>
- <div class="actions"><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button class="primary" data-act="open">＋ 导入网表</button></div>
+ <div class="actions"><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button data-act="folder">打开工程文件夹</button><button class="primary" data-act="open">＋ 导入网表</button></div>
  </div>
 </header>
 <div class="layout">
@@ -115,9 +180,10 @@
   <div id="tabs" aria-label="视图"></div>
   <div id="error" role="alert" hidden></div>
   <div id="main"></div>
-  <footer>SenseQ 2.5.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
+  <footer>SenseQ 2.6.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
+<input id="projectDirectory" type="file" webkitdirectory multiple hidden>
 <input id="revFile" type="file" accept=".enet,.json" hidden>
 <input id="fwFile" type="file" accept=".ino,.h,.cpp,.c,.cc,.hpp,.txt" hidden>
 <input id="logFile" type="file" accept=".csv,.tsv,.txt" hidden>
@@ -414,6 +480,513 @@ const Review=(()=>{
  return {audit,modules,contactRating,ohms,resistance,capUF,itemList,network,fmt,evaluateLine,code};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Review;
+
+;
+'use strict';
+// Read a bounded subset of the Pro directory format. Only electrical data and
+// coordinates leave this module. Do not evaluate formulas or load external assets.
+const ProjectFiles=(()=>{
+ const MiB=1048576,limits={index:2*MiB,page:24*MiB,total:64*MiB,files:50000,records:420000,pins:60000,lines:100000};
+ const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+ function check(ok,msg){if(!ok)throw Error(msg+'。请保留完整工程，或在嘉立创 EDA 专业版导出 JLCEDA 原理图网表 .enet。')}
+ function clean(x,name,max=255){
+  check((typeof x==='string'||typeof x==='number')&&String(x).trim()&&String(x).length<=max&&!/[\0-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(x),name+'缺失或格式异常');
+  return String(x).trim();
+ }
+ function segment(x){
+  const n=clean(x,'文件名',180);
+  check(n===x&&!/[\\/:*?"<>|]/.test(n)&&!/[. ]$/.test(n)&&!/^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(n),'工程索引含非常规文件名');
+  return n;
+ }
+ function decode(buffer){try{return new TextDecoder('utf-8',{fatal:true}).decode(buffer)}catch{check(false,'需要 UTF-8 文本工程')}}
+ function parse(t,hint){try{return JSON.parse(t)}catch{check(false,hint+' 的 JSON 不完整或版本不受支持')}}
+ function manifest(content){
+  const p=parse(content.replace(/^\uFEFF/,''),'工程索引')?.profile;
+  check(plain(p?.schematics)&&plain(p.sheets),'请选择包含 .eprj3 和 sch 的工程根目录');
+  const groups=new Map(),used=new Set();
+  for(const [id,s] of Object.entries(p.schematics)){
+   check(id&&id===s?.uuid,'原理图标识不一致');
+   const name=segment(s.name);
+   check(!used.has(name.toLowerCase()),'多个原理图使用了同名目录');used.add(name.toLowerCase());
+   groups.set(id,{id,name,pages:[]});
+  }
+  check(groups.size&&groups.size<=128,'工程中需要有 1 至 128 个常规原理图');
+  for(const [id,s] of Object.entries(p.sheets)){
+   const g=groups.get(s?.schematic_uuid);
+   check(id&&id===s?.uuid&&g,'图页归属或标识不一致');
+   const name=segment(s.title),file='sch/'+g.name+'/'+name+'.esch2';
+   check(!used.has(file.toLowerCase()),'图页名称冲突');used.add(file.toLowerCase());
+   g.pages.push({name,id,file,index:Number(s.zIndex)||0});
+  }
+  for(const g of groups.values()){
+   check(g.pages.length<=128,'单份原理图超过 128 页');
+   g.pages.sort((a,b)=>a.index-b.index||a.name.localeCompare(b.name));
+  }
+  const list=[...groups.values()].filter(g=>g.pages.length);
+  check(list.length,'原理图没有可读图页');return list;
+ }
+ function select(list,page){
+  if(page!=null){
+   const g=list.find(g=>g.pages.some(p=>p.id===page));
+   check(g,'--page 指定的图页不存在');return g;
+  }
+  if(list.length!==1)throw Error('工程含多份原理图，请用 --page 选择其中一页，将合并该原理图内所有图页。可选 '+list.map(g=>g.name+' ('+g.pages[0].id+')').join('、'));
+  return list[0];
+ }
+ function attributes(doc,id){return doc.attrs.get(id)||Object.create(null)}
+ function records(body,page,state){
+  const docs=new Map();let doc;
+  for(const row of body.split(/\r?\n/)){
+   const line=row.trim();if(!line)continue;
+   check(++state.records<=limits.records&&line.length<=8*MiB,'记录数量或长度超限');
+   const at=line.indexOf('||');check(at>0,page.name+' 缺少记录分隔符');
+   const head=parse(line.slice(0,at),page.name),data=line.slice(at+2).replace(/\|$/,'');
+   const type=head?.type,id=head?.id;
+   check(type,'图页有无类型记录');
+   if(type==='DOCHEAD'){
+    const m=parse(data,page.name);
+    check(m?.uuid&&!docs.has(m.uuid)&&['SYMBOL','DEVICE','FOOTPRINT','SCH_PAGE'].includes(m.docType),'图页含不支持或重复的文档');
+    doc={type:m.docType,attrs:new Map(),ids:new Set(),pins:[],parts:[],wires:[],lines:[],units:0};
+    docs.set(m.uuid,doc);continue;
+   }
+   check(doc,'图页缺少文档头');
+   if(doc.type==='FOOTPRINT'||(doc.type==='DEVICE'&&type!=='META'))continue;
+   const k=type+'\0'+id;
+   check(!doc.ids.has(k),'图页含重复记录，需通过客户端整理');doc.ids.add(k);
+   if(!data||data==='null')continue; // tombstones in saved Pro files
+   if(doc.type==='SYMBOL'&&!['META','ATTR','PIN','PART'].includes(type))continue;
+   const b=parse(data,page.name);
+   check(plain(b),'图页记录格式异常');
+   if(type==='META'){check(!doc.meta,'图页文档存在多份属性');doc.meta=b;continue}
+   const rid=clean(id,'图元 ID');
+   if(type==='ATTR'){
+    if(!b.parentId)continue;
+    const a=attributes(doc,b.parentId),key=clean(b.key,'属性名');
+    check(!Object.hasOwn(a,key)||a[key]===b.value,'同一对象含冲突属性 '+key);
+    a[key]=b.value;doc.attrs.set(b.parentId,a);
+   }else if(type==='PIN'&&doc.type==='SYMBOL')doc.pins.push({id:rid,b});
+   else if(type==='PART'&&doc.type==='SYMBOL')doc.units++;
+   else if(type==='COMPONENT')doc.parts.push({id:rid,b});
+   else if(type==='WIRE')doc.wires.push({id:rid,b});
+   else if(type==='LINE')doc.lines.push({id:rid,b});
+   else check(['CANVAS','RECT','TEXT','CIRCLE','ARC','POLYGON','POLYLINE','ELLIPSE','IMAGE','BEZIER'].includes(type),'暂不支持图元 '+String(type).slice(0,40));
+  }
+  const sheet=docs.get(page.id);
+  check(sheet?.type==='SCH_PAGE'&&[...docs.values()].filter(d=>d.type==='SCH_PAGE').length===1&&sheet.meta?.title===page.name&&sheet.meta.schematic===state.group.id,'图页身份与工程索引不符 '+page.name);
+  return {sheet,docs};
+ }
+ const keys=new Set(('Designator|位号|Value|Resistance|Capacitance|阻值|容值|值|Name|Manufacturer Part|Manufacturer Part Number|MPN|制造商编号|制造商料号|厂家型号|制造商型号|Supplier Part|Supplier ID|LCSC Part #|LCSC Part|立创编号|供应商编号|立创商城编号|LCSC|DNP|Assembly|Populate|Mount|贴装|Supplier Footprint|封装|Tolerance|精度|容差|Power(Watts)|Rated Power|额定功率|Voltage Rated|Rated Voltage|额定电压|DC Resistance|Supply Voltage（Single）|Supply Voltage(Single)|Contact Current|触点电流|接点电流|Description|LCSC Part Name|Manufacturer|Type|Voltage-Supply(Max)|Add into BOM|Convert to PCB').split('|'));
+ function libraryName(v){
+  if(typeof v==='string'&&v.startsWith('{'))return parse(v,'器件属性')?.name;
+  if(plain(v))return v.name;
+  return v;
+ }
+ function properties(a,b,device){
+  const p={};
+  for(const obj of [device?.meta?.attributes,a]){
+   for(const [key,value] of Object.entries(obj||{})){
+    if(value==null||!keys.has(key))continue;
+    check(['string','number','boolean'].includes(typeof value)&&String(value).length<=8192,'器件属性异常');p[key]=value;
+   }
+  }
+  p.Designator=clean(a.Designator||a['位号'],'位号',100);
+  check(!p.Designator.includes('?')&&!a['Reuse Block'],'请先分配位号并展开复用模块');
+  const pkg=libraryName(b.attrs?.FootprintName)||libraryName(device?.meta?.attributes?.FootprintName);
+  if(pkg)p.FootprintName=clean(pkg,'封装名');
+  const name=libraryName(b.attrs?.DeviceName)||device?.meta?.title;
+  if(name)p.DeviceName=clean(name,'器件名称');
+  return p;
+ }
+
+ // Integer coordinates prevent adjacent points from being merged by rounding.
+ const scale=10000;
+ function unit(x){
+  const t=x*scale;
+  check(typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=1e7&&Math.abs(t-Math.round(t))<0.00002,'图元坐标超出支持精度');
+  return Math.round(t);
+ }
+ function Y(o,y){check([undefined,'up','down'].includes(o.yAxisDirection),'未知坐标方向');return o.yAxisDirection==='up'?unit(y):-unit(y)}
+ function position(o,p){
+  let x=unit(p.x),y=Y(p,p.y);
+  const r=o.rotation??0;
+  check(Number.isInteger(r)&&r%90===0&&(o.isMirror==null||typeof o.isMirror==='boolean'),'只支持直角旋转与普通镜像');
+  switch((r%360+360)%360){
+   case 90:[x,y]=[-y,x];break;
+   case 180:[x,y]=[-x,-y];break;
+   case 270:[x,y]=[y,-x];break;
+  }
+  if(o.isMirror)x=-x;
+  return [x+unit(o.x),y+Y(o,o.y)];
+ }
+ function netName(v){
+  const s=clean(v,'网络名');
+  check(s===v&&!/^(?:=\{|[\s])/.test(s),'网络名需要在客户端求值');
+  return s;
+ }
+ function scalarPin(d,key){return d[key]==null?'':String(d[key]).trim()}
+ function loadPage(body,page,state){
+  const {docs,sheet}=records(body,page,state);
+  const parts=[],segments=[],symbols=[],groups=new Map(),points=new Map();
+  function at(x,y){
+   const key=x+','+y;
+   if(!points.has(key))points.set(key,{x,y,pins:[],links:new Set(),names:new Set()});
+   return points.get(key);
+  }
+  for(const {id,b} of sheet.parts){
+   const a=attributes(sheet,id),device=docs.get(a.Device),symbol=docs.get(a.Symbol||device?.meta?.attributes?.Symbol);
+   check(symbol?.type==='SYMBOL'&&symbol.meta,'缺少内置符号 '+(a.Designator||''));
+   const type=symbol.meta.docType;
+   if(type===20){check(!symbol.pins.length&&!a.Designator,'图框包含电气内容');continue}
+   if(type===18||type===19){
+    check(symbol.pins.length===1&&!a.Designator,'不支持多引脚或有位号的网络标识');
+    const [x,y]=position(b,symbol.pins[0].b),name=netName(a['Global Net Name']||a.Name);
+    at(x,y).names.add(name);symbols.push({name,x:x/scale,y:y/scale});continue;
+   }
+   check(type===2&&symbol.units<=1&&symbol.pins.length,'暂不支持多单元、层次模块或无引脚器件 '+(a.Designator||''));
+   check(device?.type==='DEVICE'&&device.meta,'缺少内置器件 '+(a.Designator||''));
+   const props=properties(a,b,device),ref=props.Designator;
+   check(!state.refs.has(ref)&&state.refs.size<10000,'重复位号或器件过多 '+ref);
+   state.refs.add(ref);
+   const pinInfoMap=Object.create(null),part={ref,x:unit(b.x)/scale,y:Y(b,b.y)/scale,pins:[]};
+   for(const {id:pid,b:pin} of symbol.pins){
+    const attrs=attributes(symbol,pid);
+    check(pin.display!==false&&!attrs['Global Net Name']&&!attrs.NET,'存在隐藏引脚或隐式电源 '+ref);
+    const no=clean(scalarPin(attrs,'Pin Number'),'引脚编号',100),name=scalarPin(attrs,'Pin Name');
+    check(name.length<=255&&!Object.hasOwn(pinInfoMap,no)&&++state.pinCount<=limits.pins,'器件脚号重复、脚名过长或引脚过多 '+ref);
+    const [x,y]=position(b,pin);
+    const terminal=pinInfoMap[no]={number:no,name,net:''};
+    at(x,y).pins.push(terminal);
+    part.pins.push({no,x:x/scale,y:y/scale});
+   }
+   parts.push(part);state.raw.components['sq'+state.refs.size]={props,pinInfoMap};
+  }
+  for(const {id} of sheet.wires){
+   const a=attributes(sheet,id);
+   const key=a.NET?netName(a.NET):'';
+   groups.set(id,{key,labels:new Set(key?[key]:[]),points:new Set(),lines:[],name:''});
+  }
+  const byX=new Map(),byY=new Map();
+  for(const pt of points.values()){
+   if(!byX.has(pt.x))byX.set(pt.x,[]);byX.get(pt.x).push(pt);
+   if(!byY.has(pt.y))byY.set(pt.y,[]);byY.get(pt.y).push(pt);
+  }
+  for(const {b} of sheet.lines){
+   if(!b.lineGroup)continue; // drawing primitive
+   const w=groups.get(b.lineGroup);check(w,'导线没有可识别的网络分组');
+   const x1=unit(b.startX),x2=unit(b.endX),y1=Y(b,b.startY),y2=Y(b,b.endY);
+   check((x1!==x2||y1!==y2)&&++state.lineCount<=limits.lines,'存在零长度线段或导线数超限');
+   const line={x1:x1/scale,y1:y1/scale,x2:x2/scale,y2:y2/scale,net:''};
+   segments.push(line);w.lines.push(line);
+   // WIRE identity, not a crossing on screen, defines a saved wire. A pin
+   // or power symbol may also touch the interior of one of its segments.
+   const candidates=x1===x2?byX.get(x1)||[]:y1===y2?byY.get(y1)||[]:points.values();
+   for(const pt of candidates){
+    check(++state.operations<18000000,'引脚和线段重叠过于密集');
+    if(pt.x<Math.min(x1,x2)||pt.x>Math.max(x1,x2)||pt.y<Math.min(y1,y2)||pt.y>Math.max(y1,y2))continue;
+    if(x1!==x2&&y1!==y2&&BigInt(pt.x-x1)*BigInt(y2-y1)!==BigInt(pt.y-y1)*BigInt(x2-x1))continue;
+    w.points.add(pt);pt.links.add(w);
+    for(const label of pt.names)w.labels.add(label);
+   }
+  }
+
+  for(const w of groups.values()){
+   check(w.lines.length,'存在没有线段的导线记录');
+   check(w.labels.size<=1,'同一条线上出现不同网络名 '+[...w.labels].slice(0,3).join(' / '));
+   const label=[...w.labels][0];
+   if(label){
+    check(!/^SQ_AUTO_\d+$/.test(label),'网络名与本地临时网络冲突');
+    w.name=label;
+   }else w.name='SQ_AUTO_'+(++state.project.generated);
+   for(const l of w.lines)l.net=w.name;
+  }
+  for(const pt of points.values()){
+   const names=new Set([...pt.links].map(g=>g.name));
+   check(names.size<2&&pt.names.size<2,'有引脚或标识同时落在不同网络上');
+   if(!pt.pins.length)continue;
+   if(!names.size){
+    state.project.open+=pt.pins.length;
+    if(pt.pins.length>1||pt.names.size)state.project.contacts++;
+   }
+   for(const p of pt.pins)p.net=[...names][0]||'';
+  }
+  state.project.pages.push({name:page.name,parts,segments,symbols});
+ }
+ function notes(p){
+  return ['工程文件夹直读 · '+p.name+' 共 '+p.pages.length+' 页，仅分析基础原理图，未运行原生 DRC。'+(p.variant?'检测到装配变体文件，未应用变体。':''),
+   ...(p.generated?[p.generated+' 个无名线组使用 SQ_AUTO_ 临时网名，改版对比请先在 EDA 统一命名。']:[]),
+   ...(p.open?[p.open+' 个引脚没有读到导线，请回原图核对。']:[]),
+   ...(p.contacts?[p.contacts+' 处引脚与引脚或标识重合但没有导线，按未连接处理。']:[])];
+ }
+ function reader(group,variant=false){
+  const project={schema:1,name:group.name,pages:[],generated:0,open:0,contacts:0,variant};
+  const state={group,project,refs:new Set(),pinCount:0,lineCount:0,operations:0,records:0,raw:{components:{}}};
+  let size=0;
+  function append(buffer){
+   check(buffer.byteLength<=limits.page&&(size+=buffer.byteLength)<=limits.total,'图页限每页 24 MiB、共 64 MiB');
+   loadPage(decode(buffer),group.pages[project.pages.length],state);
+  }
+  function finish(){
+   check(project.pages.length===group.pages.length&&state.refs.size,'图页不完整或没有常规器件');
+   check(new TextEncoder().encode(JSON.stringify([state.raw,project])).length<=16*MiB,'解析后的网表和坐标超过 16 MiB');
+   return {raw:state.raw,project,drc:null,notes:notes(project)};
+  }
+  return {append,finish};
+ }
+ async function folder(files){
+  check(files.length&&files.length<=limits.files,'请选择一个完整工程根目录，文件数上限 50000');
+  const map=new Map();let root='',name='';
+  for(const f of files){
+   const path=f.webkitRelativePath;
+   check(typeof path==='string'&&path.includes('/')&&!path.includes('\\'),'浏览器未提供目录路径');
+   const start=path.indexOf('/'),sub=path.slice(start+1);
+   if(!root)root=path.slice(0,start);
+   check(root&&root===path.slice(0,start),'请选择单个工程目录');
+   if(!/^[^/]+\.eprj3$/i.test(sub)&&!/^sch\/[^/]+\/[^/]+\.(?:esch2|evar)$/i.test(sub))continue;
+   check(!map.has(sub),'目录中有重复文件');map.set(sub,f);
+   if(!sub.includes('/')){check(!name,'目录含多份 .eprj3 入口');name=sub}
+  }
+  const file=map.get(name);check(file&&file.size<=limits.index,'请选择直接包含一份 .eprj3 的工程根目录，索引限 2 MiB');
+  const list=manifest(decode(await file.arrayBuffer()));
+  async function read(g){
+   const base='sch/'+g.name+'/';
+   const r=reader(g,[...map].some(([key,f])=>key.startsWith(base)&&/\.evar$/i.test(key)&&f.size>0));
+   let total=0;
+   for(const p of g.pages){
+    const f=map.get(p.file);check(f,'缺少索引列出的图页 '+p.name+'.esch2');
+    check(f.size<=limits.page&&(total+=f.size)<=limits.total,'图页限每页 24 MiB、共 64 MiB');
+    r.append(await f.arrayBuffer());
+   }
+   return r.finish();
+  }
+  return {name,list,read};
+ }
+ // Never accept arbitrary SVG, URLs or markup in restored geometry. Rebuild
+ // from bounded numbers and require a one-to-one match with netlist pins.
+ function validated(t,raw){
+  check(t?.schema===1&&Array.isArray(t.pages)&&t.pages.length&&t.pages.length<=128,'工程记录版本或页数异常');
+  const refs=new Map(Object.values(raw.components).map(v=>[v.props.Designator,new Map(Object.entries(v.pinInfoMap).map(([k,p])=>[String(p.number||k),p.net||'']))]));
+  let np=0,nl=0,ns=0,open=0;
+  const lines=new Set(),nets=new Set(),seen=new Set();
+  const xy=(x,y)=>{check([x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=2e7),'工程记录坐标异常');return {x,y}};
+  const pages=t.pages.map(p=>{
+   check(Array.isArray(p?.parts)&&Array.isArray(p.segments)&&Array.isArray(p.symbols)&&!seen.has(p.name),'页面记录不完整');seen.add(p.name);
+   const parts=p.parts.map(c=>{
+    const set=refs.get(c.ref);
+    check(set&&Array.isArray(c.pins)&&c.pins.length===set.size,'图页与网表不一致');refs.delete(c.ref);
+    const pins=c.pins.map(q=>{
+     check(set.has(q.no)&&++np<=limits.pins,'图页引脚与网表不一致');
+     const name=set.get(q.no);
+     if(name)nets.add(name);else open++;
+     set.delete(q.no);
+     return {no:q.no,...xy(q.x,q.y)};
+    });
+    return {ref:c.ref,...xy(c.x,c.y),pins};
+   });
+   const segments=p.segments.map(l=>{
+    check(++nl<=limits.lines,'导线过多');xy(l.x1,l.y1);xy(l.x2,l.y2);
+    const net=netName(l.net);lines.add(net);
+    return {net,x1:l.x1,y1:l.y1,x2:l.x2,y2:l.y2};
+   });
+   const symbols=p.symbols.map(q=>{check(++ns<=limits.records,'标识过多');return {name:netName(q.name),...xy(q.x,q.y)}});
+   return {name:segment(p.name),parts,segments,symbols};
+  });
+  const generated=[...lines].filter(n=>/^SQ_AUTO_\d+$/.test(n)).length;
+  check(!refs.size&&[...nets].every(n=>lines.has(n))&&open===t.open&&generated===t.generated&&Number.isInteger(t.contacts)&&t.contacts>=0&&t.contacts<=open,'工程记录与网表不符');
+  return {schema:1,name:segment(t.name),pages,generated,open,contacts:t.contacts,variant:t.variant===true};
+ }
+ return {limits,manifest,select,reader,folder,notes,decode,validated};
+})();
+if(typeof module!=='undefined')module.exports=ProjectFiles;
+
+;
+'use strict';
+function ProjectUI(api){
+ const {$,h,short,btn,card,tag,text,actions,rows,more,option,download,read}=api;
+ const states=new WeakMap();
+ function enabled(){const {result}=read();return result.analysis.circuit.format==='JLCEDA'&&!result.mux}
+ function notice(){
+  const {item,mode}=read(),p=item.project;
+  return '<div class="pf-note">'+(mode==='connections'?'':btn('tab','查找引脚与网络','','connections'))+
+   '<div><b>'+h(p.name)+' · '+p.pages.length+' 页 · 基础装配</b>　'+
+   (p.variant?'未应用装配变体。':'')+h(ProjectFiles.notes(p).slice(1).join(' '))+'</div></div>';
+ }
+ const point=(ref,no)=>JSON.stringify([ref,String(no)]);
+ function state(){
+  const {item,result}=read();
+  const prior=states.get(item);
+  if(prior?.result===result)return prior;
+  const circuit=result.analysis.circuit,all=[],byNet=new Map(),byPart=new Map(),where=new Map();
+  for(const [i,page] of (item.project?.pages||[]).entries()){
+   for(const part of page.parts)for(const pin of part.pins)where.set(point(part.ref,pin.no),{i,x:pin.x,y:pin.y,page:page.name});
+  }
+  for(const part of circuit.parts){
+   const list=[];byPart.set(part.id,list);
+   for(const t of part.pins){
+    const key=part.id+'.'+t.no,net=t.net||'',loc=where.get(point(part.id,t.no));
+    const pin={index:all.length,ref:part.id,key,no:t.no,name:t.name||'',net,part,loc};
+    pin.search=[key,part.id,t.no,t.name,net,part.value,part.mpn,part.sku,loc?.page].join(' ').toUpperCase();
+    all.push(pin);list.push(pin);
+    if(!net)continue;
+    if(!byNet.has(net))byNet.set(net,[]);byNet.get(net).push(pin);
+   }
+  }
+  const pf=result.preflight;
+  const first=prior?.pin?.key||pf?.powerOffPaths?.[0]?.pin||pf?.dividers?.[0]?.pin||result.power.pads[0]?.key;
+  const pin=all.find(t=>t.key===first)||all.find(t=>t.net&&byNet.get(t.net).length>1)||all[0];
+  const v={result,item,all,byNet,byPart,pin,page:pin?.loc?.i||0,zoom:false,query:'',filter:'all',offset:Math.floor((pin?.index||0)/8)*8,groupOffset:0};
+  states.set(item,v);return v;
+ }
+ function results(s){
+  const terms=s.query.trim().toUpperCase().split(/\s+/),n=8;
+  const matches=s.all.filter(t=>{
+   if(s.filter==='ref'||s.filter==='net')return (s.filter==='ref'?t.ref:t.net).toUpperCase()===s.query.trim().toUpperCase();
+   return (s.filter==='all'||(s.filter==='empty'?!t.net:t.net&&s.byNet.get(t.net).length===1))&&terms.every(term=>t.search.includes(term));
+  });
+  if(s.offset>=matches.length)s.offset=0;
+  const exact=terms.length===1&&terms[0]?matches.findIndex(t=>t.key.toUpperCase()===terms[0]||t.name.toUpperCase()===terms[0]||t.ref.toUpperCase()===terms[0]):0;
+  if(exact>0)matches.unshift(...matches.splice(exact,1));
+  s.first=matches[0]?.index;
+  const list=matches.slice(s.offset,s.offset+n);
+  return '<div class="pf-count"><span aria-live="polite">'+(list.length?(s.offset+1)+'–'+(s.offset+list.length)+' / ':'')+matches.length+' 个引脚</span>'+
+    (s.offset?btn('pfStep','上一组','',-n):'')+(matches.length>s.offset+n?btn('pfStep','下一组','',n):'')+'</div>'+
+    '<div class="pf-results">'+list.map(t=>'<button data-act="pfPoint" data-key="'+t.index+'" aria-pressed="'+(s.pin===t)+'"><b>'+h(t.key)+'</b><span>'+short(t.name||'—',30)+'</span><small>'+short(t.net||'无网名',44)+'</small></button>').join('')+'</div>'+
+    (!matches.length?text('无匹配。可输入位号、脚号、脚名、网名或型号。'):'');
+ }
+ function vector(s,peers){
+  const {item,pin,page}=s,p=item.project;
+  if(!p){
+   if(item.map){
+    const png=PinMap.display(item.map,[pin.key,...peers.filter(t=>t!==pin).map(t=>t.key)].slice(0,24),h,s.zoom?pin.key:'*',true);
+    if(png)return '<div class="pf-map">'+png+'</div>'+actions(btn('pfZoom',s.zoom?'全页':'放大引脚'))+
+      text('嘉立创原生截图，仅标出当前图页能定位的前 24 个端点。');
+   }
+   return '';
+  }
+  const sheet=p.pages[page],targets=peers.filter(t=>t.loc.i===page),here=pin.loc.i===page;
+  if(!targets.length)return '';
+  const pages=new Map();
+  for(const t of peers)pages.set(t.loc.i,1+(pages.get(t.loc.i)||0));
+  const links=[...pages].sort((a,b)=>a[0]-b[0]).map(([k,n])=>btn('pfPage',p.pages[k].name+' · '+n,k===page?'primary':'',k));
+  const title=actions(...links,btn('pfZoom',s.zoom?'全页':'放大到端点'));
+  if(sheet.segments.length>15000||sheet.parts.length>2000||s.all.length>18000)return title+text('图页较大，为避免卡顿仅列出连接端点。');
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  function include(x,y){x1=Math.min(x,x1);x2=Math.max(x,x2);y1=Math.min(y,y1);y2=Math.max(y,y2)}
+  if(s.zoom){
+   if(here)include(pin.loc.x,pin.loc.y);
+   else for(const t of targets)include(t.loc.x,t.loc.y);
+  }else{
+   for(const part of sheet.parts)for(const q of part.pins)include(q.x,q.y);
+   for(const l of sheet.segments){include(l.x1,l.y1);include(l.x2,l.y2)}
+  }
+  const sx=Math.max(s.zoom?215:90,(x2-x1+70)),sy=Math.max(s.zoom?135:72,(y2-y1+70));
+  const scale=Math.max(sx/760,sy/440),w=760*scale,height=440*scale,x0=(x1+x2-w)/2,y0=(y1+y2+height)/2;
+  const view=[x0,-y0,w,height].join(' '),size=12*scale;
+  const line=l=>'M'+l.x1+' '+(-l.y1)+'L'+l.x2+' '+(-l.y2);
+  const idle=[],active=[];
+  for(const l of sheet.segments)(pin.net&&l.net===pin.net?active:idle).push(line(l));
+  const bodies=[],labels=[],pads=[];
+  for(const c of sheet.parts){
+   let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+   for(const q of c.pins){
+    left=Math.min(left,q.x);right=Math.max(right,q.x);top=Math.max(top,q.y);bottom=Math.min(bottom,q.y);
+    pads.push('<circle cx="'+q.x+'" cy="'+(-q.y)+'" r="'+(2.1*scale)+'"/>');
+   }
+   const cx=(left+right)/2,cy=-(top+bottom)/2;
+   if(cx<x0-30*scale||cx>x0+w+30*scale||cy< -y0-30*scale||cy> -y0+height+30*scale)continue;
+   if(c.pins.length>1){
+    const dx=Math.max(3.8*scale,(right-left)*.34),dy=Math.max(3.8*scale,(top-bottom)*.34);
+    bodies.push('<rect x="'+(cx-dx)+'" y="'+(cy-dy)+'" width="'+(2*dx)+'" height="'+(2*dy)+'" rx="'+(2.2*scale)+'"/>');
+   }
+   const lx=left===right?cx+10*scale:cx,ly=left===right?cy+size*.36:cy-(top===bottom?size*.82:-size*.36);
+   labels.push('<text x="'+lx+'" y="'+ly+'" text-anchor="'+(left===right?'start':'middle')+'">'+short(c.ref,14)+'</text>');
+  }
+  const highlight=[...targets].sort((a,b)=>Number(a===pin)-Number(b===pin)).map(t=>{
+   const x=t.loc.x,y=-t.loc.y;
+   return '<g class="pf-dot" data-index="'+t.index+'" transform="translate('+x+' '+y+')"><title>'+h(t.key+' '+t.name+' '+t.net)+'</title>'+
+    (t===pin?'<circle r="'+(12*scale)+'" fill="#ffdaa8" fill-opacity=".78" stroke="#d55b0a" stroke-width="'+(1.5*scale)+'"/>':'')+
+    '<circle r="'+(5*scale)+'" fill="'+(t===pin?'#9a330a':'#e3751e')+'" stroke="#fff" stroke-width="'+(1.5*scale)+'"/></g>';
+  }).join('');
+  return title+'<div class="pf-map"><svg viewBox="'+view+'" role="img" aria-label="按图页坐标绘制的引脚与网络示意">'+
+   '<path fill="none" stroke="#91b6ae" stroke-width="'+(1.7*scale)+'" d="'+idle.join(' ')+'"/>'+
+   '<g fill="#eff5f4" stroke="#90a59f" stroke-width="'+(1.2*scale)+'">'+bodies.join('')+'</g>'+
+   '<g fill="#667e77">'+pads.join('')+'</g>'+
+   '<path fill="none" stroke="#cb5c14" stroke-width="'+(3.2*scale)+'" d="'+active.join(' ')+'"/>'+
+   '<g fill="#304e49" stroke="white" stroke-width="'+(3.6*scale)+'" paint-order="stroke" font-size="'+size+'" font-weight="600">'+labels.join('')+'</g>'+highlight+
+   '</svg></div>'+text('图页 '+h(sheet.name)+' · 连接示意。橙线为所选网络，圆点为端点，圆环为当前引脚。器件外形已简化，线段交叉不代表导通。');
+ }
+
+ function detail(s){
+  const t=s.pin;
+  if(!t)return text('当前网表没有可定位的引脚。');
+  if(s.first==null)return text('没有符合条件的引脚。请修改搜索词或筛选范围。');
+  const peers=t.net?s.byNet.get(t.net):[t],page=t.loc?.page;
+  const endpoints=peers.slice(s.groupOffset,s.groupOffset+24);
+  const multi=new Set(peers.map(q=>q.loc?.i)).size;
+  const partLabel=t=>[t.part.value,t.part.mpn,t.part.sku].filter((x,i,a)=>x&&a.findIndex(v=>String(v).toUpperCase()===String(x).toUpperCase())===i).join(' · ')||'—';
+  return '<div class="pf-head"><small>'+h([page,t.key,t.name].filter(Boolean).join(' · '))+'</small>'+
+    '<h3>'+h(t.net||'当前引脚没有网络')+'</h3><p>'+short(partLabel(t),120)+'</p></div>'+
+    actions(btn('pfRef','查看 '+t.ref+' 的 '+s.byPart.get(t.ref).length+' 个引脚'),t.net?btn('pfNet','只看这个网络'):'')+
+    vector(s,peers)+
+    (t.net?'<h3>同网端点 · '+peers.length+(multi>1?' 个，跨 '+multi+' 页':' 个')+'</h3>'+
+      (peers.length===1?text('这个网络只找到一个端点。请核对是否为预留信号、连接器或漏接。'):'')+
+      rows(['位号.脚号','脚名','器件与标注',...(page?['图页']:[])],endpoints.map(q=>[
+        btn('pfPeer',q.key,t===q?'primary':'',q.index),short(q.name||'—',42),short(partLabel(q),80)+(q.part.dnp?' '+tag('ask','未装'):''),
+        ...(page?[short(q.loc.page,30)]:[])
+      ]))+(peers.length>24?actions(s.groupOffset?btn('pfPageSet','上一组','',-24):'',s.groupOffset+24<peers.length?btn('pfPageSet','下一组','',24):''):''):
+     text('引脚未分配网络。请确认这是有意悬空、无连接标注，还是尚未完成连线。没有网名的引脚不会合并成一条网络。'))+
+    text('同网只表示逻辑连接，不确定实际电位、PCB 导通或器件内部状态。');
+ }
+ function draw(){
+  const s=state(),count=s.all.filter(q=>!q.net).length,single=[...s.byNet.values()].filter(g=>g.length===1).length;
+  const title=s.item.project?'按图页查线':s.item.map?'按原图查线':'按网表查线';
+  return card(title,text(s.all.length+' 个引脚 · '+s.byNet.size+' 个网络 · '+count+' 个无网名引脚 · '+single+' 个单端网络')+
+   '<div class="pf-grid"><div><label>定位引脚<input type="search" id="pfQuery" maxlength="160" autocomplete="off" placeholder="位号、脚名、网络或型号" value="'+h(s.query)+'"></label>'+
+   '<label>筛选范围<select id="pfFilter">'+[['all','全部引脚'],['empty','没有网络的引脚'],['single','仅一个端点的网络'],['ref','精确位号'],['net','精确网名']].map(([k,name])=>option(k,name,s.filter)).join('')+'</select></label>'+
+   '<div id="pfResults">'+results(s)+'</div></div><div id="pfDetail" tabindex="-1">'+detail(s)+'</div></div>',
+   actions(btn('tab','返回排查清单','','plan')));
+ }
+ function focus(s,n,move=false){
+  if(!s.all[n])return;
+  s.pin=s.all[n];s.page=s.pin.loc?.i||0;s.groupOffset=0;
+  $('pfResults').innerHTML=results(s);$('pfDetail').innerHTML=detail(s);
+  if(move&&window.innerWidth<760)$('pfDetail').scrollIntoView({block:'start'});
+ }
+ function act(a,key){
+  if(!enabled()||read().mode!=='connections')return;
+  const s=state();
+  if(a==='pfPoint'||a==='pfPeer')return focus(s,+key,true);
+  if(a==='pfZoom')s.zoom=!s.zoom;
+  if(a==='pfPage')s.page=+key;
+  if(a==='pfPageSet')s.groupOffset=Math.max(0,s.groupOffset+Number(key));
+  if(a==='pfStep'){s.offset=Math.max(0,s.offset+Number(key));$('pfResults').innerHTML=results(s);return}
+  if(a==='pfRef'||a==='pfNet'){
+   s.query=$('pfQuery').value=a==='pfNet'?s.pin.net:s.pin.ref;
+   s.offset=0;
+   s.filter=$('pfFilter').value=a==='pfNet'?'net':'ref';
+   $('pfResults').innerHTML=results(s);
+   $('pfQuery').focus();$('pfQuery').select();return;
+  }
+  $('pfDetail').innerHTML=detail(s);
+ }
+ function search(e){
+  const s=state();s.query=$('pfQuery').value;s.offset=0;
+  s.filter=$('pfFilter').value;
+  $('pfResults').innerHTML=results(s);focus(s,s.first);
+  if(s.first==null)$('pfDetail').innerHTML=text('没有符合条件的引脚。请修改搜索词或筛选范围。');
+ }
+ document.addEventListener('input',e=>{if(e.target.id==='pfQuery')search(e)});
+ document.addEventListener('change',e=>{if(e.target.id==='pfFilter')search(e)});
+ document.addEventListener('keydown',e=>{if(e.target.id==='pfQuery'&&e.key==='Enter'&&!e.isComposing){const s=state();focus(s,s.first,true)}});
+ document.addEventListener('click',e=>{const el=e.target.closest('#pfDetail .pf-dot');if(el)focus(state(),+el.dataset.index)});
+ function locate(key){
+  if(!enabled())throw Error('该输入没有嘉立创引脚记录');
+  const s=state(),matches=s.all.filter(t=>t.key===key);
+  if(matches.length!==1)throw Error('没有唯一匹配的引脚 '+key);
+  s.pin=matches[0];s.page=s.pin.loc?.i||0;s.zoom=false;
+  s.query=key;s.offset=s.groupOffset=0;s.filter='all';
+ }
+ return {draw,notice,act,enabled,locate};
+}
 
 ;
 'use strict';
@@ -3025,7 +3598,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.5',buildVersion:'2.5.0',analysis,power,trace,preflight,ac,mux,totals};
+    return {version:'SenseQ 2.6',buildVersion:'2.6.0',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
@@ -4186,6 +4759,11 @@ const Labbook=(()=>{
    const val=(v,s='µA')=>finite(v)?(+v.toFixed(5))+' '+s:'未填写';
    const designOnly=!finite(plan.measured)&&!details.log&&!plan.history.length;
    const lines=['# SenseQ 单板低功耗排查单','',esc(name)+'　·　'+(plan.simulation?'合成演练，不能计作样机数据':designOnly?'设计复核，尚无实测读数':'本地记录，读数来源未独立核验'),''];
+   if(details.project){
+     const project=typeof require==='function'?require('./project-files.js'):ProjectFiles;
+     lines.push(...project.notes(details.project).map(esc),'');
+     if(details.revision?.project)lines.push(...project.notes(details.revision.project).map(t=>'新版 B · '+esc(t)),'');
+   }
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
    lines.push('## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
      '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');
@@ -4917,6 +5495,7 @@ function RevisionUI(api){
   const clean={name:pair.name,raw:pair.raw,batteryV:pair.batteryV??null};
   if(pair.simulated===true)clean.simulated=true;
   if(pair.map)clean.map=PinMap.validated(pair.map);
+  if(pair.project)clean.project=ProjectFiles.validated(pair.project,pair.raw);
   if(pair.drc&&typeof pair.drc.passed==='boolean'&&Array.isArray(pair.drc.issues))clean.drc={passed:pair.drc.passed,issues:pair.drc.issues.map(()=>({}))};
   sessions.set(item,{pair:clean,filter:'all'});
  }
@@ -4948,8 +5527,8 @@ function RevisionUI(api){
   return '<section class="card rv-empty"><div class="eyebrow">同一块板 · 两个版本</div><h2>改完电路，哪些问题还在？</h2>'+
     text('两份网表在相同工况下重新计算。对照改动前后的引脚接线、器件参数和风险，排查因缺件或模型丢失而消失的提示。')+
     '<div class="rv-pair"><div><small>原版 A</small><b>'+short(ready?item.name:'先导入原版 .enet',60)+'</b>'+
-    (ready?text('按这份网表的工况对比。'):actions(btn('open','导入原版网表','primary')))+'</div><div id="rvDrop"><small>新版 B</small><b>'+
-    (ready?'拖入改版后的 .enet':'随后选择新版网表')+'</b>'+(ready?actions(btn('rvPick','选择新版网表','primary')):text('需要带有位号和脚号的两份原理图。'))+
+    (ready?text('按这份网表的工况对比。'):actions(btn('open','导入原版网表','primary'),btn('folder','原版工程文件夹')))+'</div><div id="rvDrop"><small>新版 B</small><b>'+
+    (ready?'拖入改版后的 .enet':'随后选择新版网表')+'</b>'+(ready?actions(btn('rvPick','选择新版网表','primary'),btn('folder','新版工程文件夹','','second')):text('需要带有位号和脚号的两份原理图。'))+
     '</div></div>'+text('两份文件只在本机处理。实测读数和波形不会带到新版。')+'</section>'+
     card('先看两个原生工程对照',text('点选一组，载入嘉立创 EDA 已导出的两份网表。')+demo());
  }
@@ -4991,7 +5570,7 @@ function RevisionUI(api){
  function draw(){
   const d=load();if(!d)return empty();
   const {pair}=d,{item}=read(),q=solve(d),t=q.totals;
-  const title=z=>'<b>'+short(z.name,60)+'</b>'+text(z.drc?'原生原理图检查 '+(z.drc.passed?'通过':'待复核')+' · '+z.drc.issues.length+' 条':'按网表复算，未运行原生检查');
+  const title=z=>'<b>'+short(z.name,60)+'</b>'+text(z.project?h(ProjectFiles.notes(z.project).join(' ')):z.drc?'原生原理图检查 '+(z.drc.passed?'通过':'待复核')+' · '+z.drc.issues.length+' 条':'按网表复算，未运行原生检查');
   const counts=[t.wires+' 处接线',t.fields+t.names+' 处属性或脚名',t.added+' 个新增器件',t.removed+' 个移除器件',t.renamed+' 个网名'];
   const changes=q.changes.map(z=>[h(z.part),h(z.field),h(z.before),h(z.after)]);
   const wired=changes.length||q.renames.length;
@@ -5001,7 +5580,7 @@ function RevisionUI(api){
     '<div class="rv-lead '+(c.raised?'alert':c.unverified?'caution':'')+'">'+h(lead)+'</div>'+
     '<div class="rv-pair"><div><small>原版 A</small>'+title(item)+'</div><div id="rvDrop"><small>新版 B</small>'+title(pair)+'</div></div>'+
     '<div class="rv-count">'+counts.map(v=>'<span>'+h(v)+'</span>').join('')+'</div>'+
-    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('rvDownload','导出对比单'),
+    actions(...(canLocate?[btn('rvSpot','对照原图','primary','0')]:[]),btn('rvPick','更换新版网表'),btn('folder','新版工程文件夹','','second'),btn('rvDownload','导出对比单'),
      d.previous?btn('rvRestore','恢复上一份网表'):btn('rvClear','移除对比','linkbtn'))+
     (q.batteryCount===1?'<div class="rv-volts"><label>电池支路对比电压 (V)<input type="number" id="rvV" step="any" placeholder="自动或按每伏" value="'+h(pair.batteryV??'')+'"></label>'+btn('rvVoltage','按此电压复算')+'</div>':'')+
     text(h(engine.summary(q)))+
@@ -5408,17 +5987,18 @@ function PlannerUI(api){
    const c=read().result.analysis.circuit,all=[],target=new Set(t?.points||[]),nets=new Set(t?.nets||[]);
    const q=query.trim().toLowerCase();
    for(const u of c.parts)for(const x of u.pins){
-     if(!x.net)continue;
+     if(!x.net&&!q&&!target.has(u.id+'.'+x.no))continue;
      const at=u.id+'.'+x.no,exact=target.has(at),linked=nets.has(x.net),match=[at,x.name,x.net,u.value,u.mpn].join(' ').toLowerCase().includes(q);
      if(q?!match:t&&!linked&&!exact)continue;
      all.push({rank:exact?0:linked?1:2,at,x,u});
    }
    all.sort((a,b)=>a.rank-b.rank||a.x.net.localeCompare(b.x.net)||a.at.localeCompare(b.at));
-   const out=rows(['位号.脚号','引脚名','网络','型号或参数','来源'],all.slice(0,180).map(({rank,at,x,u})=>['<b class="mono">'+h(at)+'</b>',h(x.name||'—'),h(x.net),h(u.mpn||u.value||'—'),u.dnp?tag('','未装'):rank===0?tag('ok','测点'):rank===1?tag('ask','同网'):'网表']));
+   const canTrace=c.format==='JLCEDA'&&!read().result.mux;
+   const out=rows(['位号.脚号','引脚名','网络','型号或参数','来源'],all.slice(0,180).map(({rank,at,x,u})=>[canTrace?btn('pfLocate',at,'mono',at):'<b class="mono">'+h(at)+'</b>',h(x.name||'—'),h(x.net||'无网络'),h(u.mpn||u.value||'—'),u.dnp?tag('','未装'):rank===0?tag('ok','测点'):rank===1?tag('ask','同网'):'网表']));
    const map=read().item.map;
    showing=q?all.slice(0,16).map(k=>k.at):t?.points||[];
    const figure=map?PinMap.display(map,showing,h,''):'';
-   showDialog('在网表中定位','<div id="plFigure">'+figure+'</div>'+text('按位号、引脚号、网络名或器件型号搜索。位置来自逻辑连接，请与板上的封装编号核对。')+
+   showDialog('在网表中定位','<div id="plFigure">'+figure+'</div>'+text('按位号、引脚号、网络名或器件型号搜索。'+(canTrace?'点表中脚号可查看所有同网端点。':'')+'位置来自逻辑连接，请与板上的封装编号核对。')+
     '<div class="pl-find">'+field('plSearch','查找',query,'例如 U2.6、USB_5V 或 R3','search')+btn('plSearchGo','查找','primary',t?.key||'')+btn('plPins',t?'回到测点':'全部','',''+(t?.key||''))+'</div>'+
     (all.length?text('找到 '+all.length+' 个端点'+(all.length>180?'，仅列前 180 个，请进一步筛选。':'。'))+out:text('未匹配到引脚，请简化关键词。')));
    $('plSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pins(t,$('plSearch').value)}};
@@ -5544,7 +6124,7 @@ function PlannerUI(api){
   if(a==='plDetail')return details(t,p);
   if(a==='plFocus')return redirect('diagnose');
   if(a==='plUndo'){b.records.pop();redirect('plan');toast('最近一条读数已撤销，重新计算了排查顺序');return}
-  if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc}),'text/markdown');
+  if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc,project:item.project}),'text/markdown');
  }
  return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote,paired:()=>!!book()?.after};
 }
@@ -5581,7 +6161,9 @@ function PlannerUI(api){
  let item,env,result,baseline,mode='diagnose',experiment={},draftTrace=0,sim=false,fieldMode=false,compareNote='',timer,ready=false;
  let imported=pack.imported||null,cache=new Map();
  const logs=new Map(),files=new Map();
- const tabs={plan:'排查清单',revision:'改版对比',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
+ const tabs={plan:'排查清单',connections:'引脚与网络',revision:'改版对比',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
+ const explorer=ProjectUI({$,h,short,btn,card,tag,text,actions,rows,more,option,download,read:()=>({item,result,mode})});
+ let pending=null,projectTicket=0;
  const workspace=PlannerUI({$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
     setLog:x=>logs.set(item.id,x||null),
@@ -5602,6 +6184,7 @@ function PlannerUI(api){
  function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{t.hidden=true},3300)}
  function go(k,same=false){
    const next=clicked(k);if(!next)return;
+   pending=null;projectTicket++;
    LogFile.stop();
    clearTimeout(timer);$('toast').hidden=true;
    const copy=cl(next.env),stored=same?null:cache.get(k);
@@ -5630,14 +6213,16 @@ function PlannerUI(api){
    const a=[...(imported?[imported]:[]),...pack.examples];
    $('scenes').innerHTML=a.map((e,i)=>(e.id==='risk'?'<div class="divider">扩展复核</div>':'')+'<button data-act="go" data-key="'+e.id+'" class="'+(e.id===item.id?'chosen':'')+'" aria-pressed="'+(e.id===item.id)+'"><span>'+(e.id==='input'?'◎':('0'+(pack.examples.indexOf(e)+1)).slice(-2))+'</span>'+short(e.name,34)+'</button>').join('');
    $('picker').innerHTML=a.map(e=>option(e.id,e.name,item.id)).join('');
-   $('tabs').innerHTML=Object.entries(tabs).map(([k,n])=>btn('tab',n,(mode===k?'chosen':''),k)).join('');
+   if(mode==='connections'&&!explorer.enabled())mode='plan';
+   $('tabs').innerHTML=Object.entries(tabs).filter(([k])=>k!=='connections'||explorer.enabled()).map(([k,n])=>btn('tab',n,(mode===k?'chosen':''),k)).join('');
  }
  function render(){
    clear();menu();
    const a=result.analysis,c=a.circuit,k=item.drc;
    const ids=c.format==='SPICE'?'SPICE':item.raw?.format==='EAGLE-projection'?'EAGLE 连接摘录':item.id==='input'?'本地输入':'';
    $('title').innerHTML='<div class="between"><div><div class="eyebrow">'+h(item.caption)+'</div><h1>'+short(item.name,82)+'</h1><div class="row"><span class="help">'+c.totals.components+' 个元件 · '+c.nodes.length+' 个网络'+(ids?' · '+h(ids):'')+'</span>'+(k?tag(k.passed?'ok':'ask','原生原理图检查 '+k.issues.length+' 条'):'')+(tsv(env)!==tsv(item.env)?tag('ask','已调整条件'):'')+'</div></div>'+actions(btn('reset','重置'),btn('config',result.mux?'组合条件':'设置工况','primary'))+'</div>';
-   const content=mode==='revision'?revisions.draw():mode==='plan'?workspace.draw():mode==='models'?models():mode==='wave'?waveView():mode==='coverage'?coverage():mode==='review'?review():desk();
+   if(item.project)$('title').innerHTML+=explorer.notice();
+   const content=mode==='connections'?explorer.draw():mode==='revision'?revisions.draw():mode==='plan'?workspace.draw():mode==='models'?models():mode==='wave'?waveView():mode==='coverage'?coverage():mode==='review'?review():desk();
    $('main').innerHTML=content;
    if(mode==='diagnose'&&$('measureResult'))feedback();
    ready=true;
@@ -6031,7 +6616,10 @@ function PlannerUI(api){
     ['用读数筛掉错误猜测','保持供电和测量时段一致，单独改变允许的一个条件并复测。先看电压，再比较电流差额。所有数字都可以留空。'],
     ['导出并恢复本次排障','导出记录带有工况、原始网表和读数。下次用“导入网表”打开 JSON 即可重新计算。未导出的修改只留在当前页。分享前请删除敏感信息。']
    ])+
-   '<h3>直接读取 .eprj3</h3>'+text('在源码包中执行，需已连接嘉立创 EDA 专业版 CLI。本程序仅在副本中打开工程。网页不能单独读取 .eprj3 入口文件。加 --locate 可在本地报告中标记所选原理图页的引脚。此时报告含原图，分享前请核对。')+
+   '<h3>直接读取 .eprj3</h3>'+text('单个入口文件没有完整连线。请先保存工程，再选直接含 .eprj3 和 sch 子目录的工程文件夹。浏览器可能提示“上传”，本页仅在本机读取索引和所选原理图的 .esch2。不会读取 PCB、程序和附件内容。')+
+   actions(btn('folder','打开工程文件夹','primary'))+
+   text('读取所选原理图的所有图页，只分析基础装配。多单元器件、层次模块、总线或冲突网名请改用原生网表。文件夹直读不含原生 DRC。')+
+   '<h3>需要原生检查或图纸截图时</h3>'+text('在源码包中执行以下命令，需已连接嘉立创 EDA 专业版 CLI。本程序仅在副本中打开工程。加 --locate 可在报告中标记所选页的引脚，此时报告含原图，分享前请核对。')+
    '<pre>node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/board.html --config examples/domain.json --locate --markdown</pre>'+
    text('支持 .cir、.sp、.ckt 等线性网表子集。选择“工作余量”可检查电压、公差、功率和可用的小信号响应。')+actions(btn('open','选择本地网表','primary'),btn('viewConfig','查看条件示例'))+
    more('开源许可与第三方资料',pack.notices.map(([name,body])=>more(h(name),'<pre>'+h(body)+'</pre>')).join('')));
@@ -6040,8 +6628,34 @@ function PlannerUI(api){
    const url=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename;
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
+ async function openProject(files,second){
+   const ticket=++projectTicket,target=item;
+   const folder=await ProjectFiles.folder(files);
+   if(ticket!==projectTicket||target!==item)return;
+   const data={folder,ticket,target,second};
+   if(folder.list.length>1){
+    pending=data;
+    showDialog('选择要复核的原理图',text('每次只读取一份原理图，同一份原理图的图页合并分析。')+
+      '<label>原理图<select id="pfSelect">'+folder.list.map((g,i)=>option(i,g.name+' · '+g.pages.length+' 页',0)).join('')+'</select></label>'+
+      actions(btn('chooseProject','读取所选原理图','primary')));
+   }else await useProject(data,0);
+ }
+ async function useProject({folder,ticket,target,second},i){
+   const {raw,project,notes}=await folder.read(folder.list[i]);
+   if(ticket!==projectTicket||target!==item||(second&&mode!=='revision'))return;
+   const name=folder.name;
+   if(second){
+    revisions.install(item,{name,raw,project});toast('已对比新版基础原理图，未运行原生 DRC');return;
+   }
+   Sense.run(raw,{},pack);
+   imported={id:'input',name,raw,project,env:{},drc:null,notes,caption:'文件夹直读 · 未运行原生 DRC'};
+   go('input',true);
+   toast('已读取 '+project.pages.length+' 页原理图。请核对工况与引脚。');
+ }
+ $('panel').addEventListener('close',()=>{if(!$('panel').open)pending=null});
  async function openFile(file){
    if(!file)return;
+   projectTicket++;
    if(/\.(csv|tsv)$/i.test(file.name)){await loadWave(file);return}
    if(/\.eprj[23]$/i.test(file.name)){guide();return}
    if(/\.zip$/i.test(file.name)){
@@ -6055,9 +6669,11 @@ function PlannerUI(api){
     go('input',true);
     toast(take.flags.length?'已载入。请复核名称是否包含私密信息或答案。':'已载入精简网表、读数和电源工况。');return;
    }
-   if(file.size>16777216)throw Error('请选择不超过 16 MiB 的文件');
-   const raw=CircuitIO.parse(await file.text(),file.name);
-   if(['SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   const large=file.size>16777216;
+   if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
+   const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
+   if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.[0-6]$/.test(raw.version)))throw Error('普通网表限 16 MiB');
+   if(['SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};
@@ -6075,6 +6691,7 @@ function PlannerUI(api){
       Pathfinder.assess(path,b);readings[path.key]=b;
     }
     if(!ref&&v.map)source.map=PinMap.validated(v.map);
+    if(!ref&&v.project){source.project=ProjectFiles.validated(v.project,v.raw);source.notes=ProjectFiles.notes(source.project)}
     const restoreBook=Labbook.read(v.book||{}),restoreLog=Labbook.log(v.log),restoreFW=Labbook.firmware(raw.firmware);
     Triage.run(checked,raw.settings,{...restoreBook,log:restoreLog,fw:restoreFW});
     if(v.revision){
@@ -6120,6 +6737,14 @@ function PlannerUI(api){
    clear();
    const d=()=>{$('panel').close()},form=$('panel').open;
    if(act==='close'){d();return}
+   if(act==='folder'){
+    if(!('webkitdirectory' in $('projectDirectory')))throw Error('本浏览器不支持目录选择，请用新版 Edge 或 Chrome，或直接导入 .enet。');
+    if(form)d();
+    $('projectDirectory').dataset.role=x;$('projectDirectory').click();return;
+   }
+   if(act==='chooseProject'&&pending){const p=pending,i=+$('pfSelect').value;pending=null;d();await useProject(p,i);return}
+   if(act==='pfLocate'){explorer.locate(x);if(form)d();capture();mode='connections';render();window.scrollTo(0,0);return}
+   if(act.startsWith('pf'))return explorer.act(act,x);
    if(act.startsWith('rv'))return revisions.act(act,x);
    if(act.startsWith('pl')){await workspace.act(act,x);return}
    if(act.startsWith('wave')){handleWave(act);return}
@@ -6157,10 +6782,13 @@ function PlannerUI(api){
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
     const pair=revisions.reportPair();
-    const session={schema:2,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
+    const session={schema:2,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),project:item.id==='input'?item.project:undefined,map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
     const data={...Sense.summary(result),revision:pair?.report,intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
-    download('SenseQ-'+item.id+'-record.json',tsv(data));return
+    let record=tsv(data);
+    if(new Blob([record]).size>67108864)record=JSON.stringify(data);
+    if(new Blob([record]).size>67108864)throw Error('记录超过 64 MiB，请移除对比网表或拆分原理图后再导出。');
+    download('SenseQ-'+item.id+'-record.json',record);return
    }
    if(act==='print'){capture();window.print();return}
    if(act==='rfix'||act==='rall'){
@@ -6209,7 +6837,11 @@ function PlannerUI(api){
     if(t.id==='logFile'){loadWave(t.files[0]).catch(showError);t.value='';return}
     if(t.id==='plEvidence'){clear();workspace.loadNote(t.files[0],t).catch(showError);t.value='';return}
     if(t.id==='afterFile'){workspace.importAfter(t.files[0]).catch(showError);t.value='';return}
-    if(t.id==='revFile'){clear();revisions.open(t.files[0]);t.value='';return}
+    if(t.id==='projectDirectory'){
+     const files=Array.from(t.files);t.value='';if(!files.length)return;
+     clear();openProject(files,t.dataset.role==='second').catch(showError);return;
+    }
+    if(t.id==='revFile'){clear();projectTicket++;revisions.open(t.files[0]);t.value='';return}
     if(t.id==='load'){openFile(t.files[0]).catch(showError);t.value=''}
     if(t.id==='powerMode'){
      const sleep=t.value==='unknown'?{}:{VHOST:3.3,VSENS:t.value==='float'?null:t.value==='track'?3.3:0};

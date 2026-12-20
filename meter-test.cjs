@@ -12,6 +12,17 @@ async function main(){
  const raw='\uFEFFTimestamp(ms),Current(µA),pin\r\n0,100.0,1\r\n1,2,0\r\n2,0,1';
  const streamed=await W.fromStream('ppk.csv',chunks(raw));
  assert.deepEqual(streamed.report,W.fromText('ppk.csv',raw).report);close(streamed.report.mean,51);
+ assert.equal(streamed.synthetic,false);
+ const marked='\uFEFF# SenseQ: synthetic\r\n'+raw.slice(1)+'\r\n# SenseQ: real';
+ const generated=await W.fromStream('arbitrary.csv',chunks(marked));
+ assert.equal(generated.synthetic,true);assert.equal(generated.info.declaredSynthetic,true);
+ assert.deepEqual(generated.report,streamed.report);
+ assert.equal(W.fromText('other.csv',marked).synthetic,true);
+ const saved=JSON.parse(JSON.stringify(W.portable(generated)));
+ assert.deepEqual(JSON.parse(JSON.stringify(require('./labbook.js').log(saved))),saved);
+ assert(require('./labbook.js').log({...saved,synthetic:false}).synthetic);
+ assert(!W.fromText('synthetic.csv','# A note about synthetic data\n'+raw.slice(1)).synthetic);
+ assert(W.fromText('x.csv',raw+'\n#SENSEQ: SYNTHETIC\n').synthetic);
  const source='14585A Exported Waveform\r\nSampling Period:2.048E-05\r\nDate:Fri\r\nTime,File1 Instrument A Channel 2 Current Avg\r\n0,1e-5\r\n2.048E-05,0.000030\r\n4.096E-05,5e-9\r\n';
  assert.throws(()=>W.fromText('k.csv',source),/--keysight-s-a/);
  const ks=await W.fromStream('k.csv',chunks(source),null,{keysightSA:true});

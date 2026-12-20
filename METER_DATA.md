@@ -4,6 +4,22 @@
 
 数据来自 xaver-zak 发布的 [OpenThread Sleepy End Device 数据集](https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561)。作者公布了 Nordic PPK2 和 Keysight N6705A / 14585A 采集的原始 CSV。SenseQ 对 7 份文件完整复算，共 23,275,976 个采样点。原始 CSV 约 524 MB，代码包内只保留[来源及指纹](validation/meter-inputs.json)、[分段与包络](validation/meter-results.json)及 [NumPy 独立复算](validation/meter-numpy.json)。这些数据的整理和改动遵循 [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt)。
 
+## 合成波形
+
+给自行生成的 CSV 添加独立注释行 `# SenseQ: synthetic`，例如
+
+```csv
+# SenseQ: synthetic
+time_ms,current_uA
+0,10
+1,210
+2,10
+```
+
+本例只演示文件格式。导入后，标记随波形摘要保存。使用 `--use-current` 或在页面勾选应用均值，只会把标注的波形用于演练。前后段一个有标记、另一个为普通本地记录时，程序要求复核，不会用这组差值认定改善。内置教学波形另有按数值识别的兼容逻辑。
+
+标记来自文件作者。请在重新导出或换算单位后保留该行。丢失标记的任意波形无法仅凭数据证明其物理来源。实物验收应留存仪表原始文件、测量边界及实板信息。
+
 ## 已核对结果
 
 各文件单独计算。下表时窗从各自首个时间戳起每 100 ms 分一段。比较的是等长完整时窗的积分。剩余不足一窗的部分仍计入整段均值。不同数据的实验条件与仪表不一定相同，不直接比较芯片优劣。

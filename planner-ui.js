@@ -136,7 +136,7 @@ function PlannerUI(api){
    if(t.action==='design')return btn('plDesign','查看核对依据',css);
    if(t.action==='review')return btn('tab','核对供电限制',css,'review');
    if(t.action==='config')return btn('config','补充工况',css);
-   if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
+   if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&!log.info?.declaredSynthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
    if(t.action==='wave')return btn('tab','对照两次波形',css,'wave');
    if(t.action==='verify')return btn('plMarkdown','导出排查单',css);
    return btn('plEntry','记录测量',css,k);
@@ -409,7 +409,7 @@ function PlannerUI(api){
      result+=card('前后波形对照',text('前段　'+h(log.title)+(second?'<br>后段　'+h(b.after.title):'。导入相同时间跨度的复测文件，比较持续耗电和短时活动。'))+
        (b.after?.info?.assumption?hint('后段　'+h(b.after.info.assumption),'amber'):'')+(c?.synthetic?hint('演练对照，不计为设备实测。','amber'):'')+paired+
        actions(btn('plLoadAfter',second?'更换后段 CSV':'导入复测 CSV','primary'),...(second?[btn('plClearAfter','移除后段')]:[]),
-         ...(log.synthetic&&!second?[btn('plSamplePair','演示一次复测')]:[]),btn('waveLoad','更换前段 CSV'))+
+         ...(log.synthetic&&!log.info?.declaredSynthetic&&!second?[btn('plSamplePair','演示一次复测')]:[]),btn('waveLoad','更换前段 CSV'))+
        edit+(positive?flag('plWaveBound',log.synthetic?'将均值用于演练排查':'确认前段与本板目标处于同一测量边界与工况，用均值作为基准',b.waveBound):text('波形质量或窗口边界需复核，暂不将均值用于排查。'))+
        (second?flag('plWaveSame','两次的供电、测量边界和工作阶段一致',b.sameBoundary)+flag('plWaveSingle','仅改变了一项待验证条件',b.oneChange):'')+
        actions(btn('plBind','应用到排查清单','primary'),btn('plMeter','设置目标与误差','linkbtn')),finish);
@@ -423,7 +423,7 @@ function PlannerUI(api){
  }
  function tryPair(){
    const {log}=read();
-   if(!log?.synthetic)throw Error('仅合成案例可自动生成对照数据');
+   if(!log?.synthetic||log.info?.declaredSynthetic)throw Error('仅内置示例可自动生成对照数据');
    const b=book();
    const first=CurrentLog.fromText('pulse-simulated.csv',CurrentLog.sample()),last=CurrentLog.fromText('post-simulated.csv',CurrentLog.sample(true));
    const paired=CurrentLog.pair(first.series,last.series);first.report=paired.first;last.report=paired.second;

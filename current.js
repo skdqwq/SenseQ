@@ -159,7 +159,7 @@ function createCurrentLog(meter,bounds){
  }
  function build(title,{series,info},threshold){
    // Re-exported teaching traces remain exercises even after a unit conversion.
-   const synthetic=series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
+   const synthetic=info.declaredSynthetic===true||series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
     Math.abs(t-series[0].t-i/100)<1e-7&&Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))<1e-7));
    return {title,synthetic,info,report:analyze(series,threshold),series};
  }
@@ -172,8 +172,9 @@ function createCurrentLog(meter,bounds){
  function portable(log){
    if(!log)return;
    const m=log.info,info=m?{format:String(m.format??'CSV').slice(0,60),assumption:m.assumption?String(m.assumption).slice(0,100):null,
+      ...(m.declaredSynthetic===true?{declaredSynthetic:true}:{}),
       ...(finite(m.stepSeconds)?{stepSeconds:m.stepSeconds}:{})}:undefined;
-   return {title:log.title,synthetic:log.synthetic===true,info,report:log.report,window:log.window};
+   return {title:log.title,synthetic:log.synthetic===true||info?.declaredSynthetic===true,info,report:log.report,window:log.window};
  }
  return {parse,analyze,sample,windowed,compare,pair,fromText,fromStream,portable,maxBytes:meter.maxBytes};
 }

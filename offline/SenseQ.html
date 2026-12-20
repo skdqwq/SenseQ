@@ -85,7 +85,7 @@
   <div id="tabs" aria-label="视图"></div>
   <div id="error" role="alert" hidden></div>
   <div id="main"></div>
-  <footer>SenseQ 2.1.1 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
+  <footer>SenseQ 2.1.2 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
 <input id="fwFile" type="file" accept=".ino,.h,.cpp,.c,.cc,.hpp,.txt" hidden>
@@ -2347,7 +2347,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.1',buildVersion:'2.1.1',analysis,power,trace,preflight,ac,mux,totals};
+    return {version:'SenseQ 2.1',buildVersion:'2.1.2',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
@@ -2402,7 +2402,13 @@ function createMeterCSV(){
   function row(raw){
    line++;
    if(raw.length>65536)throw Error('第 '+line+' 行超过 65536 字符');
-   const s=raw.trim();if(!s||s.startsWith('#'))return;
+   const s=raw.trim();
+   if(!s)return;
+   if(s.startsWith('#')){
+     // This opt-in flag is sticky. A later comment cannot undo it.
+     if(/^#\s*senseq\s*:\s*synthetic$/i.test(s))info.declaredSynthetic=true;
+     return;
+   }
    if(!header)return setup(s);
    const {ti,ai,sep,cols,st,su}=header;
    let a,b;
@@ -2647,7 +2653,7 @@ function createCurrentLog(meter,bounds){
  }
  function build(title,{series,info},threshold){
    // Re-exported teaching traces remain exercises even after a unit conversion.
-   const synthetic=series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
+   const synthetic=info.declaredSynthetic===true||series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
     Math.abs(t-series[0].t-i/100)<1e-7&&Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))<1e-7));
    return {title,synthetic,info,report:analyze(series,threshold),series};
  }
@@ -2660,8 +2666,9 @@ function createCurrentLog(meter,bounds){
  function portable(log){
    if(!log)return;
    const m=log.info,info=m?{format:String(m.format??'CSV').slice(0,60),assumption:m.assumption?String(m.assumption).slice(0,100):null,
+      ...(m.declaredSynthetic===true?{declaredSynthetic:true}:{}),
       ...(finite(m.stepSeconds)?{stepSeconds:m.stepSeconds}:{})}:undefined;
-   return {title:log.title,synthetic:log.synthetic===true,info,report:log.report,window:log.window};
+   return {title:log.title,synthetic:log.synthetic===true||info?.declaredSynthetic===true,info,report:log.report,window:log.window};
  }
  return {parse,analyze,sample,windowed,compare,pair,fromText,fromStream,portable,maxBytes:meter.maxBytes};
 }
@@ -3564,7 +3571,7 @@ function PlannerUI(api){
    if(t.action==='design')return btn('plDesign','查看核对依据',css);
    if(t.action==='review')return btn('tab','核对供电限制',css,'review');
    if(t.action==='config')return btn('config','补充工况',css);
-   if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
+   if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&!log.info?.declaredSynthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
    if(t.action==='wave')return btn('tab','对照两次波形',css,'wave');
    if(t.action==='verify')return btn('plMarkdown','导出排查单',css);
    return btn('plEntry','记录测量',css,k);
@@ -3837,7 +3844,7 @@ function PlannerUI(api){
      result+=card('前后波形对照',text('前段　'+h(log.title)+(second?'<br>后段　'+h(b.after.title):'。导入相同时间跨度的复测文件，比较持续耗电和短时活动。'))+
        (b.after?.info?.assumption?hint('后段　'+h(b.after.info.assumption),'amber'):'')+(c?.synthetic?hint('演练对照，不计为设备实测。','amber'):'')+paired+
        actions(btn('plLoadAfter',second?'更换后段 CSV':'导入复测 CSV','primary'),...(second?[btn('plClearAfter','移除后段')]:[]),
-         ...(log.synthetic&&!second?[btn('plSamplePair','演示一次复测')]:[]),btn('waveLoad','更换前段 CSV'))+
+         ...(log.synthetic&&!log.info?.declaredSynthetic&&!second?[btn('plSamplePair','演示一次复测')]:[]),btn('waveLoad','更换前段 CSV'))+
        edit+(positive?flag('plWaveBound',log.synthetic?'将均值用于演练排查':'确认前段与本板目标处于同一测量边界与工况，用均值作为基准',b.waveBound):text('波形质量或窗口边界需复核，暂不将均值用于排查。'))+
        (second?flag('plWaveSame','两次的供电、测量边界和工作阶段一致',b.sameBoundary)+flag('plWaveSingle','仅改变了一项待验证条件',b.oneChange):'')+
        actions(btn('plBind','应用到排查清单','primary'),btn('plMeter','设置目标与误差','linkbtn')),finish);
@@ -3851,7 +3858,7 @@ function PlannerUI(api){
  }
  function tryPair(){
    const {log}=read();
-   if(!log?.synthetic)throw Error('仅合成案例可自动生成对照数据');
+   if(!log?.synthetic||log.info?.declaredSynthetic)throw Error('仅内置示例可自动生成对照数据');
    const b=book();
    const first=CurrentLog.fromText('pulse-simulated.csv',CurrentLog.sample()),last=CurrentLog.fromText('post-simulated.csv',CurrentLog.sample(true));
    const paired=CurrentLog.pair(first.series,last.series);first.report=paired.first;last.report=paired.second;

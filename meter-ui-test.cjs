@@ -30,6 +30,11 @@ const round=x=>String(+x.toFixed(2));
  // Re-saved traces must be isolated from the teaching firmware.
  const content='Timestamp(ms),Current(uA)\n'+Array.from({length:100001},(_,i)=>(i/10)+','+(i%20000>=10000&&i%20000<10400?'16000.000':'18.000')).join('\n');
  assert(Buffer.byteLength(content)>1048576);
+ await el('logFile').setInputFiles({name:'lab.csv',mimeType:'text/csv',buffer:Buffer.from('# SenseQ: synthetic\n'+content)});
+ await p.waitForFunction(()=>document.getElementById('main').innerText.includes('lab.csv'));
+ await p.getByText(/合成演练 · 不代表任何实物读数/).first().waitFor();await check();
+ assert.equal(await p.locator('[data-act="plSamplePair"]:visible').count(),0);
+ assert.match(await main(),/lab\.csv/);
  await el('logFile').setInputFiles({name:'local.csv',mimeType:'text/csv',buffer:Buffer.from(content)});
  await p.getByText(/本地 CSV · local.csv/).waitFor();await check();assert(!(await main()).includes('timer-simulated.cpp'));
  const anonymous={name:'unknown.csv',mimeType:'text/csv',buffer:Buffer.from('14585A Exported Waveform\nSampling Period:0.1\nDate:example\nTime,File1 Instrument A Channel 2 Current Avg\n0,0\n0.1,0\n')};

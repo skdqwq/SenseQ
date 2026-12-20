@@ -39,7 +39,13 @@ function createMeterCSV(){
   function row(raw){
    line++;
    if(raw.length>65536)throw Error('第 '+line+' 行超过 65536 字符');
-   const s=raw.trim();if(!s||s.startsWith('#'))return;
+   const s=raw.trim();
+   if(!s)return;
+   if(s.startsWith('#')){
+     // This opt-in flag is sticky. A later comment cannot undo it.
+     if(/^#\s*senseq\s*:\s*synthetic$/i.test(s))info.declaredSynthetic=true;
+     return;
+   }
    if(!header)return setup(s);
    const {ti,ai,sep,cols,st,su}=header;
    let a,b;

@@ -34,6 +34,13 @@ assert.equal(c.triage.items[0].matches[0].line,4);assert(Math.abs(c.triage.gap-2
 const v=example('paired','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--compare-current','examples/post-simulated.csv','--use-current','--single-change','--same-boundary']);
 assert(v.triage.comparison.used&&v.triage.comparison.synthetic&&v.triage.settled);
 assert(Math.abs(v.triage.comparison.activity-290)<1e-5);
+const declared=path.join(dir,'generated.csv'),plain=path.join(dir,'local.csv');
+const csv='time_ms,current_uA\n'+Array.from({length:201},(_,i)=>i+','+(i%40>=11&&i%40<16?1500:25)).join('\n');
+fs.writeFileSync(declared,'# SenseQ: synthetic\n'+csv);fs.writeFileSync(plain,csv);
+const mixed=example('declared','examples/timed.cir','timed',['--current',declared,'--compare-current',plain,'--same-boundary','--single-change','--use-current']);
+assert(mixed.currentLog.synthetic&&mixed.session.log.info.declaredSynthetic&&mixed.triage.lab&&mixed.triage.simulation);
+assert(!mixed.triage.comparison.used&&mixed.triage.comparison.problems.includes('演练与本地记录混用'));
+assert.match(fs.readFileSync(path.join(dir,'declared.md'),'utf8'),/合成演练/);
 const d=example('loop','examples/coreink.enet');assert.equal(d.triage.items[0].target,'U2.7');
 const z=example('external','examples/okapi.enet');assert.equal(z.triage.items[0].profile,'PAC1934');
 const p=example('passive','examples/standby.cir','standby');
@@ -52,4 +59,4 @@ for(const k of ['domain-host','domain-local','risk','nominal']){
 const demo=path.join(dir,'demo.html');
 call('senseq.cjs',['--demo',demo]);
 assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
-console.log('PASS · 8 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);
+console.log('PASS · 9 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

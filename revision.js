@@ -61,7 +61,7 @@ const Revision=(()=>{
   return {changes,renames,totals,same};
  }
  function conditions(config){
-  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
+  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
   return Object.fromEntries(Object.entries(config).filter(([k])=>!remove.has(k)));
  }
  const active=u=>!!u&&!u.dnp;
@@ -83,6 +83,7 @@ const Revision=(()=>{
   };
   const weak=totals.shared*2<Math.max(a.parts.size,b.parts.size);
   if(opts.simulated===true)notes.push('新版为内存中的电阻试算副本。只改变阻值，未更新采购料号、封装或原工程。');
+  if(config.powerOffChecks?.length)notes.push('关机电位与表计读数仅属于原版。改值后应重新核对，即使分压比没有变化。');
   if(weak)notes.push('共同位号不足较大版本的一半。可能重编号或换板，所有改善结论暂停。');
   if(renames.length)notes.push('只有端点集合完全一致且不与已有名称冲突时才合并网名变更。电源工况不随改名迁移。');
   if(Object.keys(config.overrides||{}).length)notes.push('对比使用两份网表原值，未套用页面的临时改值。');

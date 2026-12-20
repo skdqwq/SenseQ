@@ -84,7 +84,8 @@ const Preflight=(()=>{
    dividers.push(...Tap.inspect(battery,[...edges.values()],at));
    return battery;
  }
- const PowerPath=node?require('./supply.js'):Supply,Tap=node?require('./divider.js'):Divider;
+ const PowerPath=node?require('./supply.js'):Supply,Tap=node?require('./divider.js'):Divider,
+   Off=node?require('./power-off.js'):PowerOff;
  function scan(c,raw,env={}){
    const data=raw?.netlist||raw?.sch||raw;
    const attrs=new Map(Object.values(data?.components||{}).map(v=>[f(v.props?.Designator||v.props?.['位号']),v.props]));
@@ -119,6 +120,12 @@ const Preflight=(()=>{
    result.dividerTrials=Tap.scan(env.dividerTrials,result.dividers);
    const supply=PowerPath.scan(parts,ports,c,env,result.notes,result.batteries);
    result.supplyPaths=supply.paths;
+   const zero=N.union();
+   for(const e of c.elements)if(e.type==='R'&&e.value===0&&parts.get(e.id)?.kind==='R')zero.link(e.a,e.b);
+   result.powerOffPaths=Off.paths(result.dividers,parts,supply.paths,at,zero);
+   result.powerOffChecks=Off.scan(env.powerOffChecks,result.powerOffPaths);
+   if(result.powerOffChecks.some(t=>t.origin==='entered')&&Object.keys(env.overrides||{}).length)
+    throw Error('手录关机读数只按原始阻值分析，请先撤销临时改值或清除关机读数。');
    result.checks.unshift(...supply.checks);
    if(result.checks.length>60){result.notes.push('装配与引脚提示仅显示前 60 项。');result.checks.length=60}
    return result;

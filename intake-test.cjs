@@ -30,7 +30,7 @@ function test(){
    assert.deepEqual(S.summary(a),S.summary(b));
    assert.deepEqual(T.run(a,env).queue,T.run(b,env).queue);cases++;
  }
- assert.equal(cases,10);
+ assert.equal(cases,11);
  const demo=structuredClone(pack.examples.find(e=>e.id==='supply').raw),sw=demo.components.S12.props;
  sw.Description='触点电流:300mA;内部备注:SECRET-SWITCH';delete sw['Contact Current'];
  const clean=I.prepare(demo);assert(!clean.compact.includes('SECRET-SWITCH'));assert(clean.compact.includes('300mA'));
@@ -103,7 +103,7 @@ function test(){
  call(['senseq.cjs',f('B01.enet'),f('bad.html'),'--freeze'],true);
  call(['senseq.cjs',f('renamed.zip'),f('bad.html'),'--freeze','--observations',f('trial.json')],true);
  assert(!fs.existsSync(f('bad.html'))&&!fs.existsSync(f('bad-first')));
- console.log('PASS · 10 netlists preserve electrical results and queue, ZIP integrity, field filtering, SI units, CLI freeze and practice exclusion.');
+ console.log('PASS · 11 netlists preserve electrical results and queue, ZIP integrity, field filtering, SI units, CLI freeze and practice exclusion.');
 }
 if(require.main===module)test();
 module.exports={unpack};

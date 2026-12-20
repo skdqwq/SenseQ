@@ -40,6 +40,8 @@ for(const p of d.parts){
  const comp=page.find(r=>r.h.type==='COMPONENT'&&r.h.id===id);
  const x=JSON.parse(comp.b.attrs.DeviceName);assert.equal(x.uuid,rel.value);
  header.uuid=x.uuid;Object.assign(data.attributes,{Name:p.value,Value:p.value});
+ if(d.divider&&p.id==='U55')Object.assign(data.attributes,{'Manufacturer Part':p.value,Description:'Logical pin subset for simulation only'});
+ if(d.divider&&p.id.startsWith('R'))Object.assign(data.attributes,{Tolerance:'1%'});
  if(codes[p.id]){
   const [code,brand,pkg]=codes[p.id];
   Object.assign(data.attributes,{'Manufacturer Part':p.value,Manufacturer:brand});
@@ -48,7 +50,7 @@ for(const p of d.parts){
  const [cx,cy]=d.sch.place[p.id];
  for(const a of attrs.filter(r=>['Name','Designator'].includes(r.b.key))){
   const isValue=a.b.key==='Name',pass=/^[RC]/.test(p.id);
-  const h={U1:55,U2:75,J1:45,J2:75,J3:45}[p.id];
+  const h={U1:55,U2:75,J1:45,J2:75,J3:45,BT22:45,S30:22,U45:46,J28:42,U55:99}[p.id];
   if(pass)Object.assign(a.b,{x:cx+13,y:cy+(isValue?-8:8),align:'LEFT_MIDDLE'});
   else Object.assign(a.b,{x:cx,y:cy+(isValue?-h-13:h+13),align:'CENTER_MIDDLE'});
   Object.assign(a.b,{fontSize:11,fontWeight:!isValue});
@@ -72,7 +74,7 @@ for(const a of wires){
    dropped.add(b.id);again=true;
   }
  }
- let show={VIN5:[161,711],FB:[529,632],SDA:[224,372],SCL:[224,332]}[a.lab.value];
+ let show={VIN5:[161,711],FB:[529,632],SDA:[224,372],SCL:[224,332],SWITCHED:[530,671],MONITOR:[448,301]}[a.lab.value];
  Object.assign(a.lab,{x:show?.[0]??a.segs[0].startX,y:show?.[1]??a.segs[0].startY,valueVisible:!!show,align:'CENTER_MIDDLE',fontSize:10});
 }
 const final=keep.filter(({h,b},i)=>i<start||!(h.type==='WIRE'&&dropped.has(h.id)||h.type==='ATTR'&&dropped.has(b?.parentId)));
@@ -82,7 +84,11 @@ if(!page.some(o=>o.h.type==='CANVAS')){
  final.splice(start+2,0,{h:{type:'CANVAS',ticket:2,id:'CANVAS'},b:{originX:0,originY:0,yAxisDirection:'up'}});
 }
 const note=(x,y,value,size=11,bold=false)=>add('TEXT',{x,y,value,rotation:0,color:null,fontFamily:null,fontSize:size,fontWeight:bold,italic:false,underline:false,strikeout:false,align:'LEFT_MIDDLE',fillColor:null,zIndex:700,groupId:'',locked:false,yAxisDirection:'up'});
-if(d.domains){
+if(d.divider){
+ note(69,100,'SENSEQ    /    BATTERY SENSE AND POWER-DOWN',16,true);
+ note(69,70,'Logic diagram only. U55 shows selected pins of the LQFP48 device. Test conditions are defined separately.');
+ note(395,210,'R31 / R32   1%   |   Test node J28.1',10);
+}else if(d.domains){
  note(812,693,'POWER MODES',13,true);
  note(812,664,'RUN          VHOST  3.3 V   /   VSENS  3.3 V');
  note(812,638,'SLEEP      VHOST  3.3 V   /   VSENS  0 V');

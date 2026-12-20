@@ -16,14 +16,14 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.4'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.5'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','supply-test.cjs','divider-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }
@@ -61,6 +61,10 @@ for(const args of [[],['--config','examples/divider.json','--compare-design','ex
  call('senseq.cjs',['examples/divider.enet',target,'--try-divider','U55.11',...args],true);
  assert(!fs.existsSync(target));
 }
+const off=example('power-off','examples/power-off/SenseQ.enet','power-off');
+assert.equal(off.preflight.powerOffChecks[0].pairState,'positive');
+assert.equal(off.triage.measured,null);
+assert.match(fs.readFileSync(path.join(dir,'power-off.md'),'utf8'),/外部净电流/);
 const z=example('external','examples/okapi.enet');assert.equal(z.triage.items[0].profile,'PAC1934');
 const p=example('passive','examples/standby.cir','standby');
 const r={scope:p.triage.scope,key:p.triage.queue[0],origin:'simulation',sameBoundary:true,oneChange:true,i0:320,i1:319};
@@ -69,13 +73,13 @@ const obs=path.join(dir,'trial.json');fs.writeFileSync(obs,JSON.stringify(p));
 const observed=example('followup','examples/standby.cir','standby',['--observations',obs]);
 assert.equal(observed.triage.done.length,1);assert.equal(observed.triage.items.find(t=>t.key===observed.triage.queue[0]).probe.id,'R3');
 const image=require('./pin-map.js');
-for(const k of ['domain-host','domain-local','risk','nominal']){
+for(const k of ['domain-host','domain-local','risk','nominal','power-off']){
  const m=image.validated(require('./examples/'+k+'/pin-map.json')),s=image.project(m);
- assert.equal(s.pins.length,k.startsWith('domain')?27:34);
+ assert.equal(s.pins.length,k.startsWith('domain')?27:k==='power-off'?20:34);
  assert(s.pins.every(p=>p.x>=0&&p.x<=s.width&&p.y>=0&&p.y<=s.height));
  assert.throws(()=>image.validated({...m,png:'invalid'}));
 }
 const demo=path.join(dir,'demo.html');
 call('senseq.cjs',['--demo',demo]);
 assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
-console.log('PASS · 12 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);
+console.log('PASS · 13 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

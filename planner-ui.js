@@ -204,7 +204,8 @@ function PlannerUI(api){
        '<div class="sq-route">'+h([b.a,...b.via,b.b].join(' → '))+'</div>'+
        (taps?text('需核对掉电状态的引脚　'+h(taps)):'')+
        (q?text('按 '+h(V(v))+'、其余引脚高阻试算　<b>'+h(UA(q.ua))+'</b>，恒压 30 天约 '+h(num(q.mah,2))+' mAh。'):'')+
-       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id),...data.dividers.flatMap((d,i)=>d.id===b.id?[btn('plDivide','分压与采样 · '+d.pin,'linkbtn',i)]:[])):'')+'</div>');
+       (safe?actions(btn('plBattery','计算电池端电流','linkbtn',b.id),...data.dividers.flatMap((d,i)=>d.id===b.id?[btn('plDivide','分压与采样 · '+d.pin,'linkbtn',i)]:[]),
+         ...data.powerOffPaths.flatMap((q,i)=>q.source===b.id?[btn('plOff','关机复核 · '+q.pin,'linkbtn',i)]:[])):'')+'</div>');
    }
    const names={return:'地脚',cap:'容值',led:'指示灯',supply:'供电'};
    for(const t of data.checks){
@@ -435,6 +436,7 @@ function PlannerUI(api){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
    if(['plSupply','plApplySupply','plClearSupply'].includes(a))return supply.act(a,k);
    if(a.startsWith('plDiv'))return divider.act(a,k);
+   if(a.startsWith('plOff'))return divider.off.act(a,k);
    if(a==='plDesign')return showDialog('投板前复核',beforePanel(true));
    if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
    if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));

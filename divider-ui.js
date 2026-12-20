@@ -1,6 +1,7 @@
 'use strict';
 function DividerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,rows,more,ext,field,fields,pick,number,showDialog,read,change,compareDraft}=api;
+ const off=PowerOffUI(api);
  const pf=()=>read().result.preflight,all=()=>pf().dividers||[];
  const mv=v=>isnum(v)?num(v,3)+' mV':'未计算';
  const chain=(q,values=q.resistors.map(r=>r.value))=>values.length?values.every(r=>r===values[0])?
@@ -18,7 +19,7 @@ function DividerUI(api){
     '<small>'+h(chain(q))+'　·　源阻抗 '+ohm(q.rth)+(t?'　·　'+V(t.limits.sourceV)+' 下 '+UA(t.original.nominalUA):'')+'</small>'+
     (x?text('候选 '+h(chain(q,x.values))+' 约 <b>'+UA(x.nominalUA)+'</b>'+change+margin(x,t.limits)):t?.eligible?text('当前限制下未筛出等比候选。'):'')+
     (q.reference!=='common'?text('分压返回 '+short(q.returnNet,35)+'，采样参考 '+short(q.grounds.join('、')||'未知',42)+(t?.reference?'。此处假设采样时等电位。':'。需核对电位差。')):'')+
-    '</div><div class="actions">'+status(t,q)+btn('plDivide','分压与采样',i===0?'primary':'',i)+'</div></div>';
+    '</div><div class="actions">'+status(t,q)+btn('plDivide','分压与采样',i===0?'primary':'',i)+'</div></div>'+off.line(i);
   };
   return card('电池分压 · '+list.length+' 个节点',list.slice(0,2).map(row).join('')+
     (list.length>2?more('其余 '+(list.length-2)+' 个节点',list.slice(2).map((q,i)=>row(q,i+2)).join('')):'')+
@@ -142,5 +143,5 @@ function DividerUI(api){
    compareDraft(next,raw,'试算副本 · '+chain(q,trial.values),pf().batteries.length===1?d.sourceV:null);
   }else change(next);
  }
- return {panel,act};
+ return {panel,act,off};
 }

@@ -116,6 +116,29 @@ const Labbook=(()=>{
      }
     }
     if(pf.dividers?.length)lines.push('  - 仅考虑电阻及所填静态漏电误差。采样配置、实际参考地、器件输入限制和动态影响需另行核对。');
+    const off=node?require('./power-off.js'):PowerOff;
+    for(const q of pf.powerOffPaths||[]){
+     lines.push('- 关机复核　'+esc(off.describe(q)));
+     const t=pf.powerOffChecks[q.index];
+     if(!t){
+      lines.push('  - 接收端电源候选　'+esc(q.rails.map(n=>n.pin+' '+n.name).join('、'))+'。本地参考候选　'+esc(q.grounds.map(n=>n.pin+' '+n.name).join('、'))+'。');
+      continue;
+     }
+     const unit=(v,u)=>finite(v)?v+' '+u:'未填';
+     lines.push('  - '+esc(off.summary(t)),'  - '+esc(off.next(q,t)));
+     const phases=[t.first,...(t.after?[t.after]:[])];
+     for(const a of t.points)lines.push('  - '+esc(a.label+'（'+a.red+' − '+a.black+'）　'+phases.map(z=>unit(z[a.key],'V')).join(' → ')));
+     lines.push('  - '+esc('电阻公差 '+unit(t.tolerancePct,'%')+'，电压误差 '+unit(t.errorMV,'mV')+'，表输入 '+unit(t.meterMOhm,'MΩ')+
+      '，表内阻公差 '+unit(t.meterTolerancePct,'%')+'，外部净电流限额 '+unit(t.limitUA,'µA')+'。'));
+     if(t.after)lines.push('  - 同一设置下的单项变化　'+esc(t.change));
+     const verdict={over:'超出所填限额',within:'在所填限额内',boundary:'跨过限额',missing:'未判断'};
+     for(const [i,z] of phases.entries())if(z.external){
+      const v=x=>off.range(x,'µA',3);
+      lines.push('  - 第 '+(i+1)+' 组　上臂流入 '+v(z.feed)+'，下臂流出 '+v(z.back)+'，表负载 '+v(z.burden)+'，外部净电流 '+v(z.external)+'。'+verdict[z.limit]+'。');
+     }
+     lines.push(...t.notes.map(n=>'  - '+esc(n)),'  - 以上表示电位差，请勿通过仪器短接不同参考地。外部净电流仅代表节点合计。');
+     if(q.stm)lines.push('  - ['+esc(off.ref.label)+']('+off.ref.url+')');
+    }
     for(const t of pf.supplyPaths||[])if(t.index==null){
      lines.push('- 供电候选（未代入条件）　'+esc(supply.describe(t)),'  - 端点　'+esc(t.points.join(' · ')));
     }

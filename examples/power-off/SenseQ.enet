@@ -1,0 +1,498 @@
+{
+  "version": "2.0.0",
+  "projectId": "a34e3773cd28809762ad97f5d084e0ac19257aa5fa90c9ce841143098eef5bc7",
+  "components": {
+    "gge1": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Device": "53edd62a7f63f920",
+        "Footprint": "99f6353b024082d8",
+        "PCB Layer": "Default",
+        "Name": "CELL",
+        "Designator": "BT22",
+        "Symbol": "4249e74875b10319",
+        "Unique ID": "gge1",
+        "Relevance": "[]",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I2",
+        "Description": "",
+        "Value": "CELL",
+        "DeviceName": "CELL",
+        "FootprintName": "SQ_HDR_2"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "+",
+          "number": "1",
+          "net": "CELL_IN",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "-",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge2": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Device": "3bcff26f8c1dd343",
+        "Footprint": "99f6353b024082d8",
+        "PCB Layer": "Default",
+        "Name": "POWER SW",
+        "Designator": "S30",
+        "Symbol": "788046bec2a658ff",
+        "Unique ID": "gge2",
+        "Relevance": "[]",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I3",
+        "Description": "",
+        "Value": "POWER SW",
+        "DeviceName": "POWER SW",
+        "FootprintName": "SQ_HDR_2"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "A",
+          "number": "1",
+          "net": "CELL_IN",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "B",
+          "number": "2",
+          "net": "SWITCHED",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge3": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Device": "6303e73aaec1cfe1",
+        "Footprint": "5f02ae6461444fd6",
+        "PCB Layer": "Default",
+        "Name": "REGULATOR",
+        "Designator": "U45",
+        "Symbol": "9262ac74464987dc",
+        "Unique ID": "gge3",
+        "Relevance": "[]",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I4",
+        "Description": "",
+        "Value": "REGULATOR",
+        "DeviceName": "REGULATOR",
+        "FootprintName": "SQ_HDR_3"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "IN",
+          "number": "1",
+          "net": "SWITCHED",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "GND",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        },
+        "3": {
+          "name": "OUT",
+          "number": "3",
+          "net": "IO_RAIL",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "3"
+          }
+        }
+      }
+    },
+    "gge4": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Designator": "C71",
+        "Device": "61dab3a077269568",
+        "Footprint": "f11fd053052c204d",
+        "PCB Layer": "Default",
+        "Symbol": "84d5bcea93c1d8f2",
+        "Unique ID": "gge4",
+        "Relevance": "[]",
+        "Name": "100nF",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I5",
+        "Description": "",
+        "3D Model": "ac125912035d415993ca9572d50418b1",
+        "3D Model Title": "C0603_L1.6-W0.8-H0.8",
+        "3D Model Transform": "62.992,31.496,0,0,0,0,0,0,0",
+        "Value": "100nF",
+        "DeviceName": "100nF",
+        "FootprintName": "C0603"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "IO_RAIL",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge5": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Designator": "R31",
+        "Device": "20619c4fb1b7df7a",
+        "Footprint": "6fc3a9e2015d7e9d",
+        "PCB Layer": "Default",
+        "Symbol": "dd106a1f05582744",
+        "Unique ID": "gge5",
+        "Relevance": "[]",
+        "Name": "15K",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I6",
+        "Description": "",
+        "3D Model": "fc143cca1e79419f9cd78b61e9279f08",
+        "3D Model Title": "R0603",
+        "3D Model Transform": "31.8897,63.7794,0,90,0,0,0,0,0",
+        "Value": "15K",
+        "Tolerance": "1%",
+        "DeviceName": "15K",
+        "FootprintName": "R0603"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "CELL_IN",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "MONITOR",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge6": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Designator": "R32",
+        "Device": "23223d481a3fba0c",
+        "Footprint": "6fc3a9e2015d7e9d",
+        "PCB Layer": "Default",
+        "Symbol": "dd106a1f05582744",
+        "Unique ID": "gge6",
+        "Relevance": "[]",
+        "Name": "15K",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I7",
+        "Description": "",
+        "3D Model": "fc143cca1e79419f9cd78b61e9279f08",
+        "3D Model Title": "R0603",
+        "3D Model Transform": "31.8897,63.7794,0,90,0,0,0,0,0",
+        "Value": "15K",
+        "Tolerance": "1%",
+        "DeviceName": "15K",
+        "FootprintName": "R0603"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "1",
+          "number": "1",
+          "net": "MONITOR",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "2",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge7": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Device": "28ce3f88d9d9f743",
+        "Footprint": "99f6353b024082d8",
+        "PCB Layer": "Default",
+        "Name": "TEST",
+        "Designator": "J28",
+        "Symbol": "ce7c418ad37332b7",
+        "Unique ID": "gge7",
+        "Relevance": "[]",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I8",
+        "Description": "",
+        "Value": "TEST",
+        "DeviceName": "TEST",
+        "FootprintName": "SQ_HDR_2"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "1": {
+          "name": "TAP",
+          "number": "1",
+          "net": "MONITOR",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "1"
+          }
+        },
+        "2": {
+          "name": "REF",
+          "number": "2",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "2"
+          }
+        }
+      }
+    },
+    "gge8": {
+      "props": {
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+        "Device": "528a814219387b2e",
+        "Footprint": "fe134f1f18d477d9",
+        "PCB Layer": "Default",
+        "Name": "STM32F103CBT6",
+        "Designator": "U55",
+        "Symbol": "f2d769509183381d",
+        "Unique ID": "gge8",
+        "Relevance": "[]",
+        "Reuse Block": "",
+        "Group ID": "",
+        "Channel ID": "$1I9",
+        "Description": "Logical pin subset for simulation only",
+        "Value": "STM32F103CBT6",
+        "Manufacturer Part": "STM32F103CBT6",
+        "DeviceName": "STM32F103CBT6",
+        "FootprintName": "LQFP48_7X7_P0.50"
+      },
+      "altLibs": {
+        "devices": [],
+        "footprints": []
+      },
+      "pinInfoMap": {
+        "8": {
+          "name": "VSSA",
+          "number": "8",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "8"
+          }
+        },
+        "9": {
+          "name": "VDDA",
+          "number": "9",
+          "net": "IO_RAIL",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "9"
+          }
+        },
+        "11": {
+          "name": "PA1",
+          "number": "11",
+          "net": "MONITOR",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "11"
+          }
+        },
+        "23": {
+          "name": "VSS",
+          "number": "23",
+          "net": "GND",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "23"
+          }
+        },
+        "24": {
+          "name": "VDD",
+          "number": "24",
+          "net": "IO_RAIL",
+          "pinClass": "",
+          "pinDifferentialPairClass": "",
+          "props": {
+            "Pin Number": "24"
+          }
+        }
+      }
+    }
+  },
+  "designRule": {
+    "trackPhysics": {
+      "copperThickness1oz": {
+        "name": "copperThickness1oz",
+        "isDefault": true,
+        "unit": "mm",
+        "strokeValue": {
+          "common": {
+            "min": 0.127,
+            "max": 2.54,
+            "default": 0.254
+          }
+        }
+      },
+      "copperThickness2oz": {
+        "name": "copperThickness2oz",
+        "isDefault": false,
+        "unit": "mm",
+        "strokeValue": {
+          "common": {
+            "min": 0.203,
+            "max": 2.54,
+            "default": 0.254
+          }
+        }
+      }
+    },
+    "netRule": {
+      "CELL_IN": {
+        "net": "CELL_IN",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "GND": {
+        "net": "GND",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "SWITCHED": {
+        "net": "SWITCHED",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "IO_RAIL": {
+        "net": "IO_RAIL",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      },
+      "MONITOR": {
+        "net": "MONITOR",
+        "ruleMap": {
+          "TrackPhysics": ""
+        }
+      }
+    }
+  },
+  "differentialPair": {},
+  "netClass": {},
+  "equalLengthNetGroup": {},
+  "differentialPairGroups": {}
+}

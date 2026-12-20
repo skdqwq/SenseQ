@@ -1,0 +1,22 @@
+{
+  "powerOffChecks": [
+    {
+      "source": "BT22",
+      "pin": "U55.11",
+      "groundPin": "U55.23",
+      "railPin": "U55.24",
+      "origin": "scenario",
+      "sourceV": 4,
+      "tapV": 1.65,
+      "railV": 2.7,
+      "meterMOhm": 10,
+      "tolerancePct": 1,
+      "meterTolerancePct": 2,
+      "errorMV": 2,
+      "limitUA": 5,
+      "sameSetup": true,
+      "change": "教学假设，移除并在采样点的外部负载",
+      "after": {"sourceV": 4, "railV": 2.7, "tapV": 1.9985}
+    }
+  ]
+}

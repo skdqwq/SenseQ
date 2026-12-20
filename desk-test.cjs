@@ -82,6 +82,33 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await tab('plan');await act('plDivide');await act('plDivClear');await check();
   assert.doesNotMatch(await s(),/0\.85 mV/);
   await act('plDivide');assert.equal(await at('dvSource').inputValue(),'');await act('close');
+  await caseId('poweroff');await check();assert.match(await s(),/45\.248 至 47\.781/);
+  await act('plOff');await page.locator('#ofBox summary').first().click();
+  assert.equal(await page.locator('#ofMap [data-pin]').count(),10);
+  await page.locator('[data-act="plOffZoom"][data-key="U55.11"]').click();
+  assert.equal(await page.locator('#ofMap [data-pin]').count(),1);
+  assert.equal(await page.locator('#ofMap [data-pin="U55.11"]').count(),1);
+  await shot('power-off-spot');
+  await page.locator('[data-act="plOffZoom"][data-key=""]').click();
+  await page.locator('#ofBox summary').first().click();
+  assert.match(await at('ofPreview').innerText(),/45\.248 至 47\.781/);
+  await at('ofSame').uncheck();
+  assert(await at('ofSave').locator('button').isDisabled());
+  assert.doesNotMatch(await at('ofPreview').innerText(),/45\.248/);
+  await at('ofSame').check();await at('ofTapB').fill('1.65');assert.match(await at('ofPreview').innerText(),/无法分辨/);
+  await at('ofTapB').fill('1.9985');await act('plOffApply');await check();
+  const bound=await download('poweroff'),dataOff=JSON.parse(fs.readFileSync(bound));
+  assert.equal(dataOff.triage.measured,null);assert.equal(dataOff.preflight.powerOffChecks[0].origin,'scenario');
+  dataOff.preflight.powerOffChecks[0].deltaUA.lo=12345;
+  await page.reload();await load({name:'recheck.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dataOff))});
+  await check();assert.match(await s(),/45\.248 至 47\.781/);
+  await act('plOff');await at('ofOrigin').selectOption('entered');
+  for(const id of ['ofSource','ofReturn','ofRail','ofTap','ofSourceB','ofTapB','ofMeter','ofError','ofLimit'])assert.equal(await at(id).inputValue(),'');
+  assert(!await at('ofCompare').isChecked());assert.equal(await page.locator('[data-act=plOffZero]').count(),0);
+  assert(await at('ofSave').locator('button').isDisabled());
+  await act('plOffClear');await check();await act('plOff');await at('ofSource').fill('4');await act('plOffZero');
+  assert.match(await at('ofPreview').innerText(),/高于所选电源/);
+  await act('close');
   await page.reload();
   await caseId('timed');await tab('revision');await act('rvExample');
   await check();assert.match(await s(),/2 项风险或损耗降低/);
@@ -101,10 +128,14 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
   for(const width of [390,320,768,1280]){
     await page.setViewportSize({width,height:825});
-    for(const id of ['timed','core','okapi','host','local','feather','standby','supply','divider','risk','nominal','bias','mux','filter']){
+    for(const id of ['timed','core','okapi','host','local','feather','standby','supply','divider','poweroff','risk','nominal','bias','mux','filter']){
      await caseId(id);await check();
      if(id==='divider'){
       await act('plDivide');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
+     }
+     if(id==='poweroff'){
+      await act('plOff');await page.locator('#ofBox summary').first().click();
+      assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
      }
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'overflow '+id+' '+width);
      if(width===390&&['core','risk','standby'].includes(id))await shot('narrow-'+id);
@@ -115,6 +146,6 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
     await act('rvSpot');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('PASS. Offline UI, fourteen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
+  console.log('PASS. Offline UI, fifteen demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

@@ -10,10 +10,10 @@ function endpoints(raw){
 }
 const reports=[],pairs=[];
 console.log('run',path.basename(tmp));
-for(const name of ['domain-host','domain-local','risk','nominal']){
+for(const name of ['domain-host','domain-local','risk','nominal','power-off']){
  const folder=path.join(root,'examples',name,'SenseQ'),first=tree(folder);
  const prefix=path.join(tmp,name),domain=name.startsWith('domain');
- const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html','--config','examples/'+(domain?'domain':'conditions')+'.json','--locate','--markdown'];
+ const command=['senseq.cjs','examples/'+name+'/SenseQ/SenseQ.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html','--config','examples/'+(domain?'domain':name==='power-off'?name:'conditions')+'.json','--locate','--markdown'];
  const run=child.spawnSync(process.execPath,command,{cwd:root,encoding:'utf8',windowsHide:true,timeout:230000});
  assert.deepEqual(tree(folder),first,'原目录有变化');
  assert.equal(run.status,0,run.stderr||run.error?.message);
@@ -34,6 +34,15 @@ for(const name of ['domain-host','domain-local','risk','nominal']){
   assert.equal(d.triage.items[0].kind,name==='domain-host'?'pad':'setup');
  }
  if(name==='risk')assert.equal(d.triage.items[0].kind,'limit');
+ assert(d.drc.passed&&!d.drc.issues.length);
+ if(name==='power-off'){
+  const [q]=d.preflight.powerOffPaths,[t]=d.preflight.powerOffChecks;
+  assert.equal(marks.length,20);assert.equal(q.pin,'U55.11');assert.deepEqual(q.other,['J28.1']);
+  assert.deepEqual(q.targets[0].parts,['BT22','S30','U45','U55']);
+  assert.equal(t.first.limit,'over');assert.equal(t.after.limit,'within');assert.equal(t.pairState,'positive');
+  assert.equal(d.triage.measured,null);assert.equal(t.origin,'scenario');
+  assert(t.points.every(p=>marks.includes(p.red)&&marks.includes(p.black)));
+ }
  fs.writeFileSync(prefix+'.map.json',JSON.stringify(map)+'\n',{flag:'wx'});
  const report={case:name,command:['node',...command.map(t=>t.endsWith('.html')?'out/'+name+'.html':t)].join(' '),sourceSHA256:first,unchanged:true,version:d.drc.cli.version,mode:d.drc.cli.mode,pass:d.drc.passed,drcItems:d.drc.issues.length,pins:marks.length,
   page:map.pageName,width,height,alignedByPin:true,first:d.triage.items.find(t=>t.key===d.triage.queue[0]).title,focus:d.triage.items.find(t=>t.key===d.triage.queue[0]).points,rawMapSHA256:fileHash(prefix+'.map.json')};

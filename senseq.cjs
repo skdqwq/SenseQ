@@ -24,6 +24,7 @@ function builtins(){
    f('feather','电池采样支路','feather.enet',json('examples/feather.json'),'Adafruit HUZZAH32 · 公开工程的采样支路摘录'),
    f('supply','开关供电余量','supply.enet',json('examples/supply.json'),'简化教学网表 · 两种电池电压与假设效率 · 无实测'),
    f('divider','分压与 ADC 采样','divider.enet',json('examples/divider.json'),'简化教学网表 · 14 MHz 采样与分压误差 · 全部条件为假设'),
+   f('poweroff','关机后的采样电位','power-off/SenseQ.enet',json('examples/power-off.json'),'嘉立创原生教学工程 · 选取部分 MCU 引脚 · 两组电位为演练假设','power-off'),
    f('risk','稳压与传感器','risk/SenseQ.enet',sensor(),'嘉立创原生待审版 · TLV758P 与 BME280','risk'),
    f('nominal','稳压对照版','nominal/SenseQ.enet',sensor(),'嘉立创原生对照版 · 连接相同，3 个阻值不同','nominal'),
    f('bias','运放偏置公差','bias.enet',{rails:{VCC:8},resTol:1,sweepRail:'VCC'},'嘉立创《波形变换电路》局部重建 · 8 V 为假设'),
@@ -40,7 +41,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','divider-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','power-off.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','revision-ui.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -182,6 +183,12 @@ async function main(args){
  for(const b of result.preflight.batteries)console.log('电池端复核',require('./preflight.js').describe(b));
  for(const q of result.preflight.dividers)console.log('分压节点',require('./divider.js').describe(q));
  for(const t of result.preflight.dividerTrials)console.log('分压试算',require('./divider.js').constraints(t),require('./divider.js').summary(t),...t.caution);
+ const off=require('./power-off.js');
+ for(const q of result.preflight.powerOffPaths){
+  const t=result.preflight.powerOffChecks[q.index];
+  console.log('关机复核',off.describe(q));
+  if(t)console.log(off.summary(t),off.next(q,t),...t.notes);
+ }
  for(const q of result.preflight.supplyPaths)if(q.index==null)console.log('供电候选',require('./supply.js').describe(q));
  for(const q of result.preflight.checks.slice(0,12)){
   console.log('投板前复核',q.text);

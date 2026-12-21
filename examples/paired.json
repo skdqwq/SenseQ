@@ -1,0 +1,17 @@
+{
+  "isolation": {
+    "origin": "scenario",
+    "model": "single",
+    "from": "CELL_IN",
+    "ref": "GND",
+    "sourceV": 3.7,
+    "sourceErrorMV": 5,
+    "resTolerancePct": 1,
+    "meterMOhm": 10,
+    "meterTolerancePct": 1,
+    "meterErrorMV": 2,
+    "readings": [
+      {"point":"node:MONITOR","normalMV":1848.61,"mv":1828.46}
+    ]
+  }
+}

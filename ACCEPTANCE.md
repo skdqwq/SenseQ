@@ -4,11 +4,12 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
-| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[九工程记录](validation/native-2.10.0.json) | 已核对 9 个原生工程的 235 个引脚，原生检查均为 0 条，目录内容未变 |
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[九工程记录](validation/native-2.11.0.json) | 已核对 9 个原生工程的 235 个引脚，原生检查均为 0 条，目录内容未变 |
 | 文件夹直读与查线 | 按图页、符号与导线恢复网表，与原生导出按脚名、网络、位置对照 | [直读说明](PROJECT_FILES.md)、[对照记录](validation/project-files-2.6.0.json)、`node project-files-test.cjs` | 9 份示例 269 个引脚一致，未覆盖任意工程，直读没有原生 DRC |
 | 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 15 组 CLI 输入 |
 | 改版对比 | 同一个工况分别求解两版，验证缺件、断线或丢失模型时不会误报解决 | [说明](REVISION.md)、`node revision-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 两组原生改版和 42 组参数、网名变体回归通过。普通网表无原图坐标 |
 | 同电压网名 | 按实际连接区分两路标注相同的电源，查出输入的共用路径 | [原图与复现](INDICATORS.md)、`node rail-names-test.cjs` | 核对独立电压、改名、零欧、未装、电感、直连电阻和型号误配。共用输入不会合并输出 |
+| 同板高阻对照 | 只在高阻条件可确认时利用基准约束元件公差，复核无负载假设 | [原生工程与命令](PAIR.md)、[构造记录](validation/pair-2.11.0.json)、`node pair-test.cjs` | 同一批 1500 组模拟负载，能排除高阻的从 515 组增至 1359 组。另 1500 组空载对照均保留高阻，尚未实板统计 |
 | 未知负载位置和阻值 | 由电流和电压反推等效阻值，单解后独立复核，读数矛盾时尝试独立分支 | [方法](LOADS.md)、[构造试验](validation/load-2.10.0.json)、`node reproduce-load.cjs --native` | 400 组单处输入中有限次保证缩小的测量后 313 组唯一，最多再补一次为 332 组。160 组两处、144 组桥式试验。均为合成或计算数据 |
 | 未知负载状态下选测点 | 从工程提取支路，考虑表计负载和电阻误差，结合总电流与电压选下一针，发现矛盾读数 | [方法](ISOLATION.md)、[复算记录](validation/isolation-2.9.0.json)、`node isolation-test.cjs`、`node isolation-bench.cjs` | 2 个原生工程，216 个区间独立复算吻合，72 张桥式网表，144 个决策树对照。按键样例 8 个状态合计 8 次，逐触点 14 次，熟知公共点也只需 8 次。均为仿真 |
 | 指示灯分组 | 找出两种串联顺序、低电平驱动和同脚双灯，试算电阻电流区间与导通上限 | [计算方法](INDICATORS.md)、`node indicators-test.cjs`、`node indicators-ui-test.cjs` | 120 组电路、5760 组极限参数复算，9 种视窗。手录支路与整板测量分开处理 |
@@ -26,7 +27,7 @@
 | 公开仪表记录 | 大文件流式导入，单位确认，电量积分与等长时窗定位 | [七份真实采样与独立复算](METER_DATA.md)，`node verify-meters.cjs --saved` | 已复核 23,275,976 个点，七份都保留短脉冲告警，14585A 的秒、安培单位由使用者确认 |
 | 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |
 | 选配模型 | 同一版本同一输入，记录真实厂商、版本、命令、预期、原始输出和重新评分 | `node note-model.cjs --verify`，[样例、命令与证据](MODEL_TEST.md) | 四个本地模型中两家通过三题，另外两个版本有失败记录。十家云端接口模拟不参与计数 |
-| 交样与接收 | 从 `.enet` 精简字段，填写分开计量的读数，预览后导出，拖入 ZIP 或命令行直接锁定 | `node intake-test.cjs`、`node intake-ui-test.cjs`、`node verify-practice.cjs`、[交样方法](BLIND_TEST.md) | 15 份网表的电气结果和排查顺序一致，6 种视窗测试通过。网络名和器件属性仍需人工核对 |
+| 交样与接收 | 从 `.enet` 精简字段，填写分开计量的读数，预览后导出，拖入 ZIP 或命令行直接锁定 | `node intake-test.cjs`、`node intake-ui-test.cjs`、`node verify-practice.cjs`、[交样方法](BLIND_TEST.md) | 16 个网表工况的电气结果和排查顺序一致，6 种视窗测试通过。网络名和器件属性仍需人工核对 |
 | 实板盲测 | 至少 3 个已知故障，在揭晓根因前固定输入和前三项 | [本地记录器](BLIND_TEST.md)、`node field-test.cjs` | 首轮冻结、测量记录、结果复核和排除重复案例已验证。实际样机 0 / 3 |
 | 演示与提交 | 输入、操作、结果、异常处理、复现和限制均可见，README 和视频简介均含统一话题 | [逐步复现](docs/DEMO-2.7.md)、[视频检查记录](validation/video-2.7.json)、[中文字幕](docs/demo-2.7.srt) | 本地视频 165.52 秒、1080p，完整解码 4138 帧，核验 29 段配音和字幕。`node reproduce-demo.cjs` 与 `--native` 均通过七项复核。尚未发布视频或提交最终作品 |
 
@@ -47,4 +48,4 @@ node indicators-ui-test.cjs out/test-desk.html
 node isolation-ui-test.cjs out/test-desk.html
 ```
 
-第一个脚本复核 19 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。后续脚本依次验证交样 ZIP 往返、盲测记录、公开仪表波形、工程文件夹、待机预算、网名对照、指示灯分组与测点筛选。要测试七个完整原始文件，请按 [METER_DATA.md](METER_DATA.md) 增加仪表目录参数。
+第一个脚本复核 20 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。后续脚本依次验证交样 ZIP 往返、盲测记录、公开仪表波形、工程文件夹、待机预算、网名对照、指示灯分组与测点筛选。要测试七个完整原始文件，请按 [METER_DATA.md](METER_DATA.md) 增加仪表目录参数。

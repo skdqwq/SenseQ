@@ -80,11 +80,18 @@ const Isolation=(()=>{
    rules.push({key:'total',caption:'总电流（未接电压表）',value:v.totalUA,lo:v.totalUA-v.currentErrorUA-hi,hi:v.totalUA+v.currentErrorUA-lo});
   }else if(v.currentErrorUA!==undefined||v.otherUA!==undefined)throw Error('未给总电流，请一并移除电流误差及其他电流区间。');
   for(const r of list(v.readings===undefined?[]:v.readings,80,'电压读数')){
-   fields(r,['point','mv'],'电压读数');
+   fields(r,['point','mv','normalMV','normalConfirmed'],'电压读数');
    const p=point(r.point),x=number(r.mv,-1e6,1e6,'电压读数 mV');
    if(!p||seen.has(p.key))throw Error('读数对应的测点未知或重复，请核对测点编号。');
    seen.add(p.key);
-   rules.push({key:p.key,index:p.index,value:x,caption:p.red+' − '+p.black,lo:x-v.meterErrorMV,hi:x+v.meterErrorMV});
+   const rule={key:p.key,index:p.index,value:x,caption:p.red+' − '+p.black,lo:x-v.meterErrorMV,hi:x+v.meterErrorMV};
+   if(r.normalMV!==undefined){
+    if(v.model!=='single'||p.kind!=='node')throw Error('同板高阻基准仅支持未知阻值反推中的节点对参考端电压。');
+    rule.normalMV=number(r.normalMV,-1e6,1e6,'高阻基准 mV');
+    if(v.origin==='entered'&&r.normalConfirmed!==true)throw Error('请先确认基准时为高阻，且为同一块板、同一只表及量程。');
+   }
+   if(r.normalConfirmed!==undefined&&(r.normalMV===undefined||v.origin!=='entered'))throw Error('仅手录高阻基准时可确认同板条件。');
+   rules.push(rule);
   }
   for(const k of list(v.skip===undefined?[]:v.skip,80,'跳过的测点')){
    if(!point(k)||seen.has(k))throw Error('跳过的测点未知、重复或有读数，请先撤销该读数。');
@@ -150,11 +157,12 @@ const Isolation=(()=>{
   if(graph.otherCount)notes.push('需人工核对的非电阻端点包括 '+graph.other.join('、')+(graph.otherCount>graph.other.length?' 等 '+graph.otherCount+' 个':'')+'。');
   if(graph.aliases.length)notes.push('按已装零欧连接合并 '+graph.aliases.join('、')+'。');
   if(single)notes.unshift('每次只假设某一个中间网络多出一条到参考端的静态电阻通路。反推值是等效阻值，多处负载、外部驱动和非线性器件都可能造成误判。');
+  if(result.calibrated)notes.unshift((node?require('./isolation-pair.js'):IsolationPair).guidance());
   const {groups,...network}=graph;
   return {schema:1,origin:v.origin,caption:origins[v.origin],binding,limits,network,sites,...(single?{model:v.model}:{}),...result,
    status,skip:v.skip||[],choice,notes};
  }
- const interval=(x,unit='mV')=>fmt(x.lo,5)+' ～ '+fmt(x.hi,5)+' '+unit;
+ const interval=(x,unit='mV')=>fmt(Math.floor(x.lo*1e5)/1e5,5)+' ～ '+fmt(Math.ceil(x.hi*1e5)/1e5,5)+' '+unit;
  function describe(t){
   const g=t.network,c=t.choice,p=c.next;
   const head=t.caption+' · '+g.from+' 对 '+g.ref+' · '+t.count+' 种组合，余 '+t.remaining.length+' 种。';
@@ -184,6 +192,11 @@ const Isolation=(()=>{
  function optional(p){
   return '可选补测 '+p.label+'，红 '+p.red+'，黑 '+p.black+'。各候选在 '+interval(p.common)+' 内都可能出现。读数落在公共区间外才能直接排除部分候选，不能保证分开。';
  }
- return {run,prepare,describe,describeState,precision,interval,loadName,origins,detection,verify,optional};
+ function comparison(q){
+  const f=node?require('./isolation-load.js'):IsolationLoad;
+  const limit=v=>v>0?'低于 '+f.ohms(v):'无保证';
+  return q.site+'　红 '+q.red+'，黑 '+q.black+'。同一测点的保守检出条件，单独读数 '+limit(q.unpaired)+'，有同板高阻基准 '+limit(q.below)+'。';
+ }
+ return {run,prepare,describe,describeState,precision,interval,loadName,origins,detection,verify,optional,comparison};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Isolation;

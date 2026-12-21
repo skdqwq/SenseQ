@@ -26,6 +26,30 @@ const dir=fs.mkdtempSync(path.join((fs.mkdirSync('build',{recursive:true}),path.
    assert.deepEqual(bad,[],'overflow at '+width);
   };
   await p.goto(pathToFileURL(path.resolve(process.argv[2]||'offline/SenseQ.html')).href);
+  await go('paired');await seen('.iq-pair-summary','只用待查值余 2 种');await seen('.iq-match','464.74 kΩ');
+  for(const width of [320,390,768,1300]){
+   await fits(width);await loc('.iq-pair-summary').evaluate(x=>x.scrollIntoView({block:'center'}));
+   if(width===390||width===1300)await capture('pair-'+width);
+  }
+  await iq('Unpair','node:MONITOR');await seen('#iqPanel','无额外负载仍与当前条件相容');
+  await iq('Pair');assert.equal(await id('iqTestMV').inputValue(),'1828.46');
+  assert.equal(await id('iqNormalMV').inputValue(),'');
+  await fill('iqNormalMV',1848.61);
+  for(const w of [320,390,1300])await fits(w);
+  await capture('pair-input');await iq('PairApply');await seen('.iq-pair-summary','加入同板基准后可以排除');
+  const paired=await save('paired');assert.equal(paired.triage.measured,null);
+  paired.preflight.isolation.calibrated.with=21;
+  await p.reload();await load(paired);await seen('.iq-pair-summary','加入基准余 1 种');
+  await iq('Pair');await fill('iqNormalMV',1832);await iq('PairApply');await seen('.iq-pair-summary','仍与高阻相容');
+  await iq('Undo','node:MONITOR');assert.equal(await loc('.iq-pair-summary').count(),0);
+  await id('load').setInputFiles(path.resolve('examples/power-off/SenseQ.enet'));await seen('#title','SenseQ.enet');
+  await iq('Boundary');await id('iqFrom').selectOption('CELL_IN');await id('iqRef').selectOption('GND');await iq('Scan');
+  await id('iqModel').selectOption('single');await id('iqOrigin').selectOption('entered');await fill('iq_sourceV',3.7);
+  await id('iqOK').check();await iq('Begin');await iq('Pair');await fill('iqNormalMV',1848.61);await fill('iqTestMV',1828.46);
+  await iq('PairApply');await seen('#derror','同一块板');
+  await id('iqConfirmedNormal').check();await iq('PairApply');await seen('.iq-pair-summary','加入基准余 1 种');
+  const inputPair=await save('pair-manual-software-test');assert.equal(inputPair.settings.isolation.readings[0].normalConfirmed,true);
+  assert.equal(inputPair.triage.measured,null);assert.equal(inputPair.settings.isolation.origin,'entered');
   await go('twin');await seen('#iqPanel','16 种组合，余 2 种');await seen('#iqPanel','TP3.1');
   assert.equal(await loc('#iqMap [data-pin]').count(),2);
   for(const width of [320,360,600,920,1260]){

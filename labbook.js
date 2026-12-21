@@ -66,6 +66,11 @@ const Labbook=(()=>{
     if(t.model==='single'){
      lines.push('','### 单一额外负载的反推','','无额外负载的电阻网络输入电流为 '+iso.interval(t.baseline.load,'µA')+'。供电增量与局部负载电流分开计算。');
      for(const s of t.remaining)if(s.site)lines.push('- '+esc(s.label)+'。负载支路 '+iso.interval(s.tapUA,'µA')+'，供电端增加 '+iso.interval(s.sourceExtraUA,'µA')+'。');
+     if(t.calibrated){
+      const pair=node?require('./isolation-pair.js'):IsolationPair;
+      lines.push('','### 同板高阻对照','','只用待查值时相容 '+t.calibrated.without+' 种，加入高阻基准后余 '+t.calibrated.with+' 种。');
+      for(const r of t.calibrated.points)lines.push('- '+esc(pair.describe(r,iso.interval)));
+     }
      if(t.verify)lines.push('',esc(iso.verify(t.verify)));
      const optional=t.choice.optional||t.split?.choice?.optional;
      if(optional)lines.push('',esc(iso.optional(optional)));
@@ -77,6 +82,11 @@ const Labbook=(()=>{
      }
      lines.push('','以下按初始工况与无额外负载对照，仅表示可检出该变化。');
      for(const q of t.detection)lines.push('- '+esc(iso.detection(q)));
+     const useful=t.pairPlan.filter(q=>q.below>q.unpaired);
+     if(useful.length){
+      lines.push('',esc((node?require('./isolation-pair.js'):IsolationPair).guidance()));
+      for(const q of useful)lines.push('- '+esc(iso.comparison(q)));
+     }
     }else if(t.choice.blockedPairs)lines.push('',esc(iso.precision(t)));
     lines.push('',...t.notes.map(s=>'- '+esc(s)),'');
    }

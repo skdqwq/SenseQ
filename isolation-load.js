@@ -6,6 +6,7 @@
 const IsolationLoad=(()=>{
  const server=typeof require==='function',N=server?require('./isolation-network.js'):IsolationNetwork;
  const P=server?require('./isolation-policy.js'):IsolationPolicy;
+ const Pair=server?require('./isolation-pair.js'):IsolationPair;
  const empty=()=>({lo:Infinity,hi:-Infinity});
  const add=(q,x)=>{q.lo=Math.min(q.lo,x);q.hi=Math.max(q.hi,x)};
  const all=()=>[{lo:0,hi:Infinity}];
@@ -106,20 +107,28 @@ const IsolationLoad=(()=>{
  // Initial projected sets are exact for one reading in this passive model.
  // Repeated constraints use conservative outer ranges. A shared supply is
  // enforced and the unobserved resistor tolerances remain nuisance terms.
- function fit(t,rules,full,restrict,base){
+ function fit(t,rules,full,restrict,base,pair){
   if(t===base){
-   const source=restrict(base,rules,full);
+   const source=restrict(pair?.open||base,rules,full);
    return source&&{source};
   }
   let source=full,ranges=all();
   for(let i=0;i<4;i++){
    for(const q of rules){
     ranges=intersect(ranges,allowed(responses(t,q),q,source));
+    const measured=pair?.lookup(t,q);
+    if(measured&&ranges.length)ranges=intersect(ranges,allowed(measured,q,source));
     if(!ranges.length)return null;
    }
    const span=hull(ranges),s={mv:[]};
    for(const q of rules){
     const y=voltage(range(responses(t,q),span),full);
+    const measured=pair?.lookup(t,q);
+    if(measured){
+     const b=voltage(range(measured,span),full);
+     y.lo=Math.max(y.lo,b.lo);y.hi=Math.min(y.hi,b.hi);
+     if(y.lo>y.hi+eps)return null;
+    }
     if(q.key==='total')s.load=y;else s.mv[q.index]=y;
    }
    const v=restrict(s,rules,full);
@@ -141,13 +150,17 @@ const IsolationLoad=(()=>{
   if(box.hi===null)return box.lo===0?'阻值未收窄':'至少约 '+ohms(box.lo);
   return ohms(box.lo)+' ～ '+ohms(box.hi,true);
  }
+ function threshold(t,p,base,limits,full){
+  const open=base.mv[p.index];
+  const intervals=allowed(t.mv[p.index],{lo:open.lo-2*limits.meterErrorMV,hi:open.hi+2*limits.meterErrorMV},full);
+  return intervals[0]?.lo||0;
+ }
  function detect(t,g,base,limits,full,skip){
   let best=null;
   for(const p of g.points){
    if(skip.includes(p.key))continue;
    const open=base.mv[p.index];
-   const intervals=allowed(t.mv[p.index],{lo:open.lo-2*limits.meterErrorMV,hi:open.hi+2*limits.meterErrorMV},full);
-   const below=intervals[0]?.lo||0;
+   const below=threshold(t,p,base,limits,full);
    if(!best||below>best.below)best={site:t.site,key:p.key,red:p.red,black:p.black,below,
     reference:{lo:open.lo-limits.meterErrorMV,hi:open.hi+limits.meterErrorMV}};
   }
@@ -156,14 +169,20 @@ const IsolationLoad=(()=>{
  function analyze(g,sites,limits,full,rules,skip,helpers){
   const {restrict,coefficients}=helpers,{base,items,calculation}=profiles(g,sites,limits,full,coefficients);
   base.id='open';
-  const states=[base,...items],valid=(q,rs)=>fit(q,rs,full,restrict,base);
+  const pair=Pair.prepare(items,base,rules,full,limits,coefficients);
+  const states=[base,...items],valid=(q,rs)=>fit(q,rs,full,restrict,base,pair);
   const {keep,history,conflict}=P.filter(states,rules,valid);
+  let calibrated;
+  if(pair){
+   const previous=states.filter(t=>fit(t,rules,full,restrict,base));
+   calibrated={points:pair.points,without:previous.length,with:keep.length,unpairedOpen:previous.includes(base),pairedOpen:keep.includes(base)};
+  }
   function project(t,obs){
    const fit=valid(t,obs);if(!fit)return null;
    const {source,ranges}=fit;
    if(t===base){
     const at=x=>voltage(coefficients(x,full),source);
-    return {id:t.id,source,site:null,label:'无额外负载',load:at(t.load),openMV:t.openMV.map(at),mv:t.mv.map(at)};
+    return {id:t.id,source,site:null,label:'无额外负载',load:at(t.load),openMV:t.openMV.map(at),mv:(pair?.open||t).mv.map(at)};
    }
    const span=hull(ranges),at=s=>voltage(range(s,span),source);
    const resistance=ranges.map(b=>({lo:b.lo,hi:Number.isFinite(b.hi)?b.hi:null}));
@@ -178,6 +197,7 @@ const IsolationLoad=(()=>{
   const remaining=keep.map(t=>project(t,rules));
   const split=!keep.length?(server?require('./isolation-split.js'):IsolationSplit).analyze(g,items,base,limits,rules,skip,project):null;
   const detection=items.map(t=>detect(t,g,base,limits,full,skip)).filter(Boolean);
+  const pairPlan=items.map(t=>Pair.plan(t,g,base,limits,full,skip,threshold)).filter(Boolean);
   let verify=null;
   if(remaining.length===1&&remaining[0].site){
    const selected=items.find(t=>t.id===remaining[0].id),used=skip.concat(rules.map(t=>t.key));
@@ -189,7 +209,7 @@ const IsolationLoad=(()=>{
    }
   }
   const baseline={load:base.load,openMV:base.openMV,mv:base.mv};
-  return {remaining,history,conflict,detection,verify,split,baseline,count:states.length,solves:calculation.solves,maxResidual:calculation.maxResidual};
+  return {remaining,history,conflict,detection,pairPlan,...(calibrated?{calibrated}:{}),verify,split,baseline,count:states.length,solves:calculation.solves,maxResidual:calculation.maxResidual};
  }
  return {analyze,describe,allowed,ohms};
 })();

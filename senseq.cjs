@@ -18,6 +18,7 @@ function builtins(){
     book:{lab:true,waveBound:true}}),
    f('twin','同一电流，两条支路','twin/SQ02.enet',json('examples/twin.json'),'嘉立创 SQ02 · 总电流为假设输入，触点与总线状态未知','twin',{unknown:json('examples/unknown-load.json').isolation}),
    f('keys','三按键共用采样点','keys/SenseQ.enet',json('examples/keys.json'),'嘉立创原生教学工程 · 仅按电阻和仪表条件规划测点','keys'),
+   f('paired','同板高阻对照','power-off/SenseQ.enet',json('examples/paired.json'),'与关机采样共用原图 · 一组独立的 3.7 V 假设读数','power-off'),
    f('core','关机后仍耗电','coreink.enet',{},'M5Stack CoreInk · 公开图连接摘录 · 事后复盘',null,{field:ref+'issues/14#issuecomment-6675917707',pr:ref+'pull/16'}),
    f('okapi','外设的默认功耗','okapi.enet',{rails:{'3V3_CORE':3.3}},'NorthernWidget Okapi · 完整 EAGLE 逻辑连接 · 事后回归'),
    f('host','传感器断电','domain-host/SenseQ.enet',json('examples/domain.json'),'嘉立创原生对照 A · 上拉接常电域','domain-host'),
@@ -45,7 +46,7 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-load.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','current.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
  return local('desk.html').replace('/* STYLE */',()=>local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')).replace('/* DATA */',()=>safe(pack))
  .replace('/* CODE */',()=>scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script'));
 }
@@ -54,7 +55,7 @@ function out(filename,body){
 }
 async function main(args){
  if(!args.length||args.includes('--help')){
-  console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
+  console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--trial-pair 节点键 高阻基准mV 待查mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
   console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
@@ -63,10 +64,10 @@ async function main(args){
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
    const q=rest[i];
-   if(['--find-load','--trial-current','--trial-voltage'].includes(q)){
-    const count=q==='--find-load'?3:q==='--trial-current'?4:2,key=q.slice(2),values=rest.slice(i+1,i+count+1);
+   if(['--find-load','--trial-current','--trial-voltage','--trial-pair'].includes(q)){
+    const count=q==='--trial-current'?4:q==='--trial-voltage'?2:3,key=q.slice(2),values=rest.slice(i+1,i+count+1);
     if(values.length!==count||values.some(s=>!s.trim()||s.startsWith('--')))throw Error(q+' 需要 '+count+' 项条件。');
-    if(q==='--trial-voltage')(opt[key]??=[]).push(values);
+    if(q==='--trial-voltage'||q==='--trial-pair')(opt['trial-voltage']??=[]).push(values);
     else if(opt[key])throw Error(q+' 不能重复');else opt[key]=values;
     i+=count;continue;
    }
@@ -118,7 +119,7 @@ async function main(args){
    const [totalUA,currentErrorUA,lo,hi]=amp.map(numeric);
    Object.assign(conf.isolation,{totalUA,currentErrorUA,otherUA:{lo,hi}});
   }
-  if(volts)conf.isolation.readings=volts.map(([point,mv])=>({point,mv:numeric(mv)}));
+  if(volts)conf.isolation.readings=volts.map(([point,a,b])=>b===undefined?{point,mv:numeric(a)}:{point,normalMV:numeric(a),mv:numeric(b)});
  }
  if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
  let raw,drc=null,map,mapNotice,project;
@@ -231,6 +232,14 @@ async function main(args){
    console.log('无额外负载的输入电流',probe.interval(t.baseline.load,'µA'));
    for(const s of t.remaining)if(s.site)console.log(s.label,'· 供电端增量',probe.interval(s.sourceExtraUA,'µA'),'· 负载支路',probe.interval(s.tapUA,'µA'));
    if(t.remaining.some(q=>!q.site))for(const q of t.detection)console.log('相对无额外负载',probe.detection(q));
+   if(t.calibrated){
+    const paired=require('./isolation-pair.js');
+    console.log('同板高阻对照 · 仅待查值与加基准的候选数',t.calibrated.without,'→',t.calibrated.with);
+    for(const r of t.calibrated.points)console.log(paired.describe(r,probe.interval));
+    console.log(paired.guidance());
+   }else if(t.origin==='plan'){
+    for(const r of t.pairPlan)if(r.below>r.unpaired)console.log('同板基准',probe.comparison(r));
+   }
    if(t.verify)console.log('交叉复核',probe.verify(t.verify),'·',t.verify.key);
    const optional=t.choice.optional||t.split?.choice?.optional;
    if(optional)console.log(probe.optional(optional),'·',optional.key);

@@ -55,7 +55,7 @@ function IsolationUI(api){
    '<div class="iq-list">'+taps+'</div>'+fields(...params.map(([k,label,base])=>field('iq_'+k,label,v[k]??base)))+
    text('表计误差应含量程、读数百分比、字数与分辨率。电阻按元件、公差设置和此处下限三者的较大值计算。')+
    pick('iqOrigin','记录类型',options,options.some(q=>q[0]===v.origin)?v.origin:'plan')+
-   (manual?'<div id="iqConfirm">'+input('iqOK','已核对工程、测量边界、负载模型和仪表条件，手录时各次均为同一稳定状态。',false)+'</div>':'')+
+   (manual?'<div id="iqConfirm">'+input('iqOK','已核对工程、测量边界、负载模型和仪表条件，各次待查读数均为同一稳定状态。高阻基准另行确认。',false)+'</div>':'')+
    (oldData?note('重新建模将清空本轮测点读数及跳过记录。若需保留，请先导出记录。')+input('iqReplace','确认清空当前测点读数',false):'')+
    actions(click('Boundary','返回选边界'),click('Begin','计算测点','','primary'))+'</div>');
   const renderMode=()=>{
@@ -154,6 +154,41 @@ function IsolationUI(api){
    got+(t.verify?text(h(iso.verify(t.verify)))+actions(click('Other','补录交叉复核读数',t.verify.key)):'')+
    (limits?more('投板前能查出多弱的负载',text('按初始工况估算。低于该阻值时，此处的表显与无额外负载的范围分开。多个位置仍可能互相混淆。')+limits,isOpen):'')+'</div>';
  }
+ function pairing(t){
+  if(t.model!=='single')return '';
+  const a=t.calibrated,plan=t.origin==='plan',keys=t.network.points.filter(p=>p.kind==='node'&&!t.skip.includes(p.key));
+  const useful=t.pairPlan.filter(s=>s.below>s.unpaired);
+  if(!keys.length)return '';
+  const form=!plan?actions(click('Pair',a?'补充或修改高阻基准':'同板高阻对照')):'';
+  const result=a?'<div class="iq-pair-summary"><b>只用待查值余 '+a.without+' 种　→　加入基准余 '+a.with+' 种</b>'+
+    a.points.map(s=>'<div>'+text(h(IsolationPair.describe(s,q=>range(q,3)+' mV')))+click('Unpair','只移除该基准',s.key,'linkbtn')+'</div>').join('')+'</div>':'';
+  const table=useful.length?rows(['待查节点','红 − 黑','单次读数','同板对照'],
+   useful.map(q=>[h(q.site),h(q.red+' − '+q.black),q.unpaired?IsolationLoad.ohms(q.unpaired):'无保证',IsolationLoad.ohms(q.below)])):'';
+  return '<div class="iq-calibrate"><b>'+(a?'同板高阻对照':'电阻公差掩盖了微小变化？')+'</b>'+result+
+    text('若已知该板的高阻读数，可缩小预计范围。'+IsolationPair.guidance())+
+    (table?more('哪些节点值得保留基准',text('同一节点到参考端的对照。额外电阻低于表中阻值时，按初始误差可排除无额外负载。此处只比较同一测点。')+table,plan):'')+form+'</div>';
+ }
+ function pairForm(t,key){
+  const v=read().env.isolation;
+  if(t.model!=='single'||v.origin==='plan')throw Error('请先进入未知阻值的读数模式。');
+  const points=t.network.points.filter(p=>p.kind==='node'&&!t.skip.includes(p.key));
+  if(!points.length)throw Error('没有可用的节点对参考端测点。');
+  const current=v.readings||[],existing=points.find(p=>current.some(x=>x.point===p.key&&x.normalMV==null));
+  const first=key||existing?.key||points[0].key;
+  showDialog('同板高阻对照',tag('ask',t.caption)+text(IsolationPair.guidance())+choose(points,first)+
+    '<div id="iqReference"></div>'+fields(field('iqNormalMV','高阻时 / mV'),field('iqTestMV','待查时 / mV'))+
+    text('分别填写同一红笔减黑笔的电压。基准时各待查端均无额外负载，待查值与本轮其他读数保持同一稳定工况。输入已有测点会更新这一笔。')+
+    (v.origin==='entered'?input('iqConfirmedNormal','已核对基准为高阻，同板同表同量程，元件和接线未变，两次供电均在规定范围。',false):'')+
+    actions(click('PairApply','对照两次读数','','primary')));
+  const sync=()=>{
+   const p=points.find(x=>x.key===$('iqPoint').value),prev=current.find(x=>x.point===p.key);
+   $('iqNormalMV').value=prev?.normalMV??'';$('iqTestMV').value=prev?.mv??'';
+   if($('iqConfirmedNormal'))$('iqConfirmedNormal').checked=false;
+   const b=t.baseline.mv[p.index],e=t.limits.meterErrorMV;
+   $('iqReference').textContent='高阻预计表显 '+range({lo:b.lo-e,hi:b.hi+e},3)+' mV';
+  };
+  $('iqPoint').addEventListener('change',sync);sync();
+ }
  function splitReport(t){
   const z=t.split;
   if(!z)return '';
@@ -188,7 +223,7 @@ function IsolationUI(api){
   const alternate=read().item.id==='twin'&&read().item.unknown?actions(click('Alternate',single?'切换到触点状态演练':'试一试未知阻值反推','','linkbtn')):'';
   return '<section id="iqPanel" class="card iq-panel"><div class="between"><h2>'+(single?'反推额外耗电的位置和阻值':'下一处测哪里')+'</h2>'+tag(bad?'danger':'ask',t.caption)+'</div>'+
    '<div class="iq-path">'+h(g.from+' 对 '+g.ref)+'　·　'+(t.split?'单点假设已排除，分支假设余 '+t.split.remaining.length+' 种':t.count+' 种组合，余 '+t.remaining.length+' 种')+'</div>'+
-   (warn?note(warn):'')+history(t)+body+splitReport(t)+errors+form+follow+loadReport(t)+ops+alternate+
+   (warn?note(warn):'')+history(t)+(t.calibrated?pairing(t):'')+body+splitReport(t)+errors+form+follow+loadReport(t)+ops+(!t.calibrated?pairing(t):'')+alternate+
    text('只看选定电阻和假设负载，其他中间节点按高阻。理想低态只用于计算。请勿短接。')+
    inspect(t)+actions(click('Clear','退出本轮测点筛选','','linkbtn'))+'</section>';
  }
@@ -214,6 +249,15 @@ function IsolationUI(api){
     return apply(v.model==='single'?item.env.isolation:item.unknown);
    }
    case 'plIsoSkip':return apply({...v,skip:[...(v.skip||[]),k]});
+   case 'plIsoPair':return pairForm(t,k);
+   case 'plIsoPairApply':{
+    const point=$('iqPoint').value,q={point,normalMV:number('iqNormalMV'),mv:number('iqTestMV')};
+    if(q.normalMV==null||q.mv==null)throw Error('高阻基准和待查电压都需要填写。');
+    if(v.origin==='entered')q.normalConfirmed=$('iqConfirmedNormal').checked;
+    const old=v.readings||[],next=old.some(r=>r.point===point)?old.map(r=>r.point===point?q:r):[...old,q];
+    return apply({...v,readings:next});
+   }
+   case 'plIsoUnpair':return apply({...v,readings:v.readings.map(q=>q.point===k?{point:q.point,mv:q.mv}:q)});
    case 'plIsoUndo':
     if(k==='total'){delete v.totalUA;delete v.currentErrorUA;delete v.otherUA}
     else {v.readings=(v.readings||[]).filter(q=>q.point!==k);v.skip=(v.skip||[]).filter(x=>x!==k)}

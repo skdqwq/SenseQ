@@ -98,7 +98,17 @@ for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','
   assert(byEditor.detection.every(t=>marks.includes(t.red)&&marks.includes(t.black)));
   assert.equal(byEditor.detection.length,name==='twin'?4:name==='power-off'?1:2);
   report.loadPlan={origin:'plan',boundary,binding:byEditor.binding,rawNetFolderMatch:true,allPinsOnPage:true,
+    paired:byEditor.pairPlan.map(({site,key,red,black,unpaired,below})=>({site,key,red,black,singleBelowOhm:unpaired,pairedBelowOhm:below})),
     points:byEditor.detection.map(({site,key,red,black,below})=>({site,key,red,black,belowOhm:below}))};
+  for(const p of report.loadPlan.paired)assert(marks.includes(p.red)&&marks.includes(p.black));
+  if(name==='power-off'){
+   const exercise=require('./examples/paired.json'),recalc=raw=>engine.run(raw,exercise,app).preflight.isolation;
+   const t=recalc(d.session.raw);
+   assert.deepEqual(t,recalc(input));assert.deepEqual(t,recalc(local.raw));
+   assert.equal(t.calibrated.without,2);assert.equal(t.calibrated.with,1);
+   report.highImpedanceComparison={origin:t.origin,conditions:'examples/paired.json',rawNetFolderMatch:true,
+    comparison:t.calibrated,remaining:t.remaining.map(x=>x.label)};
+  }
  }
  reports.push(report);
  console.log(name,run.stdout.trim().split('\n').filter(t=>t.includes('原生检查')||t.includes('原理图定位')),report.first);

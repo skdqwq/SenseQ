@@ -1,0 +1,120 @@
+{
+  "method": "Same-board synthetic DC tests, no physical measurements",
+  "seed": 294717,
+  "example": {
+    "input": "examples/power-off/SenseQ.enet",
+    "mode": "No current data",
+    "readings": [
+      {
+        "point": "node:MONITOR",
+        "normalMV": 1848.61,
+        "mv": 1828.46
+      }
+    ],
+    "injectedOhm": 680000,
+    "plan": {
+      "site": "MONITOR",
+      "key": "node:MONITOR",
+      "red": "J28.1",
+      "black": "J28.2",
+      "unpaired": 297106.7170331181,
+      "below": 753520.9703114148,
+      "reference": {
+        "lo": 1825.6405622740774,
+        "hi": 1871.6367946799498
+      }
+    },
+    "result": {
+      "points": [
+        {
+          "key": "node:MONITOR",
+          "caption": "J28.1 − J28.2",
+          "normalMV": 1848.61,
+          "value": 1828.46,
+          "before": {
+            "lo": 1825.6405621740773,
+            "hi": 1871.63679477995
+          },
+          "after": {
+            "lo": 1839.6258971364373,
+            "hi": 1857.618417079973
+          },
+          "unpairedOpen": true,
+          "pairedOpen": false
+        }
+      ],
+      "without": 2,
+      "with": 1,
+      "unpairedOpen": true,
+      "pairedOpen": false
+    },
+    "bounds": [
+      {
+        "lo": 464747.51968601084,
+        "hi": 1240862.4963671153
+      }
+    ]
+  },
+  "corners": {
+    "checks": 1024,
+    "openControls": 128,
+    "belowGuarantee": 640,
+    "falseExclusions": 0
+  },
+  "sweep": {
+    "cases": 1500,
+    "without": 515,
+    "paired": 1359,
+    "openControls": 1500,
+    "openRejected": 0,
+    "truthExcluded": 0,
+    "bins": [
+      {
+        "minOhm": 250000,
+        "maxOhm": 500000,
+        "trials": 300,
+        "before": 276,
+        "after": 300
+      },
+      {
+        "minOhm": 500000,
+        "maxOhm": 750000,
+        "trials": 300,
+        "before": 135,
+        "after": 300
+      },
+      {
+        "minOhm": 750000,
+        "maxOhm": 1000000,
+        "trials": 300,
+        "before": 64,
+        "after": 300
+      },
+      {
+        "minOhm": 1000000,
+        "maxOhm": 1250000,
+        "trials": 300,
+        "before": 26,
+        "after": 270
+      },
+      {
+        "minOhm": 1250000,
+        "maxOhm": 1500000,
+        "trials": 300,
+        "before": 14,
+        "after": 189
+      }
+    ]
+  },
+  "bridges": {
+    "cases": 200,
+    "observations": 300,
+    "onlyOne": 127,
+    "normalControls": 100,
+    "truthExcluded": 0
+  },
+  "independent": {
+    "pairedReadings": 2,
+    "splitCases": 4
+  }
+}

@@ -34,6 +34,11 @@ label.iq-tick input{width:17px;height:17px;flex:none;margin:0;accent-color:var(-
 .iq-load .fields{flex:1 1 240px;min-width:0;margin:4px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
 .iq-load label{min-width:0}
 #iqMap svg{max-height:310px;display:block;width:100%}
+.iq-calibrate{margin-top:14px;border:1px solid #b4ccc6;padding:14px;border-radius:12px;background:#f5fbf9;overflow-wrap:anywhere}
+.iq-calibrate>p{font-size:.91rem}.iq-calibrate details{background:white}
+.iq-pair-summary{margin:10px 0;padding:11px 14px;border-radius:8px;background:white;color:#164b49}
+.iq-pair-summary p{margin:6px 0}.iq-pair-summary>div+div{border-top:1px solid #d1e2de;margin-top:10px;padding-top:4px}
+#iqReference{padding:8px 12px;margin:8px 0;background:#e8f2ef;border-radius:8px;color:#185150}
 @media(max-width:520px){
  .iq-hero,.iq-ends{gap:8px}.iq-hero{padding:12px}.iq-hero strong,.iq-match strong{font-size:1.05rem}
  .iq-panel .table table{white-space:normal;min-width:0}

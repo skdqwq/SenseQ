@@ -16,14 +16,14 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.10'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.11'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','pair-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }
@@ -36,8 +36,18 @@ const multiple=example('two-loads',loadNet,null,[...inversion,'--trial-current',
 assert.equal(multiple.preflight.isolation.split.remaining.length,1);assert.equal(multiple.triage.measured,null);
 assert.match(fs.readFileSync(path.join(dir,'two-loads.md'),'utf8'),/独立支路分别复核/);
 const design=example('load-plan','examples/feather.enet',null,['--find-load','VBAT','GND','3.7']);
+const meterInput='examples/power-off/SenseQ.enet',pairFlags=['--find-load','CELL_IN','GND','3.7'];
+const paired=example('high-z-reference',meterInput,'paired'),pairCLI=example('pair-cli',meterInput,null,[...pairFlags,'--trial-pair','node:MONITOR','1848.61','1828.46']);
+assert.deepEqual(pairCLI.preflight.isolation,paired.preflight.isolation);
+assert.equal(pairCLI.preflight.isolation.calibrated.without,2);
+assert.equal(pairCLI.preflight.isolation.calibrated.with,1);
+assert.equal(pairCLI.triage.measured,null);
+assert.match(fs.readFileSync(path.join(dir,'high-z-reference.md'),'utf8'),/加入高阻基准后余 1 种/);
 assert.equal(design.preflight.isolation.detection.length,1);assert.equal(design.preflight.isolation.origin,'plan');
 for(const args of [['--find-load','DUT','GND'],[...inversion,'--trial-current','10','0','0'],
+ ['--trial-pair','node:SCL','3297','2559'],[...inversion,'--trial-pair','node:SCL','3297'],
+ [...inversion,'--trial-pair','drop:R4','0','1'],[...inversion,'--trial-pair','node:SCL','4550','1'],
+ [...inversion,'--trial-voltage','node:SCL','2559','--trial-pair','node:SCL','3297','2559'],
  ['--trial-voltage','drop:R1','1'],[...inversion,'--config','examples/twin.json'],
  [...inversion,'--trial-voltage','node:SCL','N/A'],[...inversion,'--trial-current','12','1','3','1']]){
  const dest=path.join(dir,'bad-load.html');call('senseq.cjs',[loadNet,dest,...args],true);assert(!fs.existsSync(dest));
@@ -111,4 +121,4 @@ for(const k of ['domain-host','domain-local','risk','nominal','power-off','indic
 const demo=path.join(dir,'demo.html');
 call('senseq.cjs',['--demo',demo]);
 assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
-console.log('PASS · 21 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);
+console.log('PASS · 23 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

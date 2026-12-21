@@ -30,7 +30,8 @@ function test(){
    assert.deepEqual(S.summary(a),S.summary(b));
    assert.deepEqual(T.run(a,env).queue,T.run(b,env).queue);cases++;
  }
- assert.equal(cases,15);
+ assert.equal(cases,16);
+ assert.deepEqual(pack.examples.find(q=>q.id==='paired').raw,pack.examples.find(q=>q.id==='poweroff').raw);
  assert(pack.examples.some(q=>q.id==='rails'&&q.raw?.components));
  assert(pack.examples.some(q=>q.id==='indicators'&&q.raw?.components));
  const demo=structuredClone(pack.examples.find(e=>e.id==='supply').raw),sw=demo.components.S12.props;
@@ -105,7 +106,7 @@ function test(){
  call(['senseq.cjs',f('B01.enet'),f('bad.html'),'--freeze'],true);
  call(['senseq.cjs',f('renamed.zip'),f('bad.html'),'--freeze','--observations',f('trial.json')],true);
  assert(!fs.existsSync(f('bad.html'))&&!fs.existsSync(f('bad-first')));
- console.log('PASS · '+cases+' netlists preserve electrical results and queue, ZIP integrity, field filtering, SI units, CLI freeze and practice exclusion.');
+ console.log('PASS · '+cases+' netlist scenarios preserve electrical results and queue, ZIP integrity, field filtering, SI units, CLI freeze and practice exclusion.');
 }
 if(require.main===module)test();
 module.exports={unpack};

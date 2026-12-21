@@ -11,6 +11,7 @@
  const ticks=name=>Array.from(document.querySelectorAll('#form input[name="'+name+'"]:checked'),x=>x.value);
  const set=(id,s)=>{$(id).innerHTML=s};
  const origin={plan:'仅推演',scenario:'演练 · 假设读数',entered:'手录 · 待独立核对'};
+ const delta=createAssemblyComparisonUI({h,$,set,btn,option,unit,num,check,ticks,openDialog,warn,origin,calculate,notice});
  const hints={start:2171,jumper:3296,collision:3194.6};
  let circuitMode=false;
  let source,b,c,r,point,side=1,zoom=false,caseId='',custom=pack.custom,showAll=false,undo=[],timer=0,ticket=0,dialogFn=null;
@@ -75,8 +76,9 @@
   const sch=source.sch,signal=sch&&!sch.passed?'原理图检查未通过。'+sch.issues.map(t=>t.rule+' 涉及 '+t.count+' 项').join('，')+'。请核对器件与封装。':'';
   const warnings=[signal,source.pcb&&!b.map.ok?b.map.reason:''];
   if(r&&IsolationNetwork.boundaryNote(r.boundary))warnings.push(IsolationNetwork.boundaryNote(r.boundary));
+  if(r?.comparisons.some(t=>t.capture?.otherChanges.length))warnings.push('有未核实的数字通道切换。若同时改变了其他负载，请暂停定位并指定应全程不变的引脚。');
   if(r?.devices.length&&c.passiveConfirmed!==true)warnings.push('中间节点连接 '+r.devices.join('、')+'。仅推演其高阻稳态。输出在驱动或信号在变化时，请用波形排查。');
-  if(r?.supply.length)warnings.push('电源还接有 '+r.supply.join('、')+'。未知其他电流范围时请留空总电流。');
+  if(r?.supply.length)warnings.push('电源还接有 '+r.supply.join('、')+'。其他负载总量未知时可用往返对照，须能限制它的变化。');
   warn(warnings.filter(Boolean).join(' '));
   set('boundary','<b>'+h(source.name)+'</b><small>'+(r?h(c.from)+' → '+h(c.ref)+'　'+c.sourceV+' V　·　'+c.meterMOhm+' MΩ　·　± '+c.meterErrorMV+' mV':'请确认电源网络与仪表条件')+'</small>');
   $('originNote').hidden=!source.note;$('originNote').textContent=source.note||'';
@@ -90,11 +92,12 @@
    return;
   }
   const shown=T.pool(r),main=shown[0],a=T.action(r);
-  const history=r.history.length?'清单候选　'+r.count+' → '+r.remaining.length:r.count+' 种装配假设';
-  const more=r.inverse.estimates.length?'已反推 '+r.inverse.estimates.length+' 个阻值范围':r.compatible?'按图装配仍相容':'按图装配已排除';
+  const history=r.history.length?'相容解释　'+r.pool.length+' 种':r.count+' 种装配假设';
+  const more=r.inverse.estimates.length?'含 '+r.inverse.estimates.length+' 个反推阻值区间':r.compatible?'按图装配仍相容':'按图装配已排除';
   set('summary','<div><span class="tag '+c.origin+'">'+origin[c.origin]+'</span><h1 id="verdict">'+h(T.verdict(r))+'</h1><p>'+
-    (r.status==='suspect'?h(T.change(main))+'　·　仅为优先复核对象':r.history.length?h(r.history.map(t=>t.value+(t.key.endsWith('/total')?' µA':' mV')).join('　·　')):'尚未录入读数，所有范围均为计算值')+
+    (r.status==='suspect'&&!T.unchecked(r).length?h(T.change(main))+'　·　仅为优先复核对象':r.history.length?h(r.history.map(t=>(t.key.startsWith('delta/')?'Δ ':'')+T.fmt(t.value,6)+' '+T.unitFor(t)).join('　·　')):'尚未录入读数，所有范围均为计算值')+
     '</p></div><div class="score"><b>'+history+'</b><small>'+more+'</small></div>');
+  delta.summary(r,c);
   const wanted=T.restoreList(r);
   set('wanted',wanted.length?'<strong>按图应装</strong>'+wanted.map(t=>'<span title="'+h(t.mpn||t.pack)+'">'+h(t.label)+'</span>').join('')+'<small>以实物核对为准</small>':'');
   $('wanted').hidden=!wanted.length;
@@ -104,7 +107,7 @@
   const map=b.map,pair=ProbeMap.locate(map,point);
   set('maphead','<div><h2>表笔定位</h2><small>'+(circuitMode?'按网表定位':map.matched+' 个引脚与 PCB 对齐')+'</small></div>'+
    (map.ok?'<div class="actions mini">'+btn('circuit','电路','',circuitMode?'on':'')+btn('front','顶面','',!circuitMode&&side===1?'on':'')+btn('back','底面','',!circuitMode&&side===2?'on':'')+(pair&&!circuitMode?btn('zoom',zoom?'全图':'聚焦'):'')+'</div>':''));
-  const focus=r.sameParts;
+  const focus=T.unchecked(r).length?[]:r.choice.delta?.device&&!point?[r.choice.delta.device]:r.sameParts;
   set('map',circuitMode?AssemblyMap.circuit(b,r,point):AssemblyMap.draw(map,point,side,zoom,focus));
   let tip=map.ok?(side===1?'顶面视角':'底面视角 · 左右镜像')+' · 点焊盘查脚号 · 仅为位置示意':'未载入实际 PCB 坐标';
   if(pair&&[pair.red,pair.black].some(t=>t.layer!==12&&t.layer!==side))tip='有焊盘在另一面，请切换视角核对';
@@ -113,6 +116,7 @@
   const probe=(x,name,net,title,cls)=>'<div class="probe '+cls+'"><i>'+(cls==='red'?'+':'−')+'</i><div><small>'+title+' · '+h(x?.net||net)+'</small><b>'+h(name)+'</b>'+
    (x?'<span> X '+x.x+'　Y '+x.y+' mil</span>':'')+'</div></div>';
   set('probes',point?probe(pair?.red,point.red,point.from,'红笔','red')+probe(pair?.black,point.black,point.to,'黑笔','black'):
+   r.choice.delta?'<p><b>'+h(T.deltaTitle(r.choice.delta))+'</b>　仅标出待核实的状态。三次电流均在同一供电边界测量，不要跨接电流档。</p>':
    '<p>选择可测点后显示红黑表笔脚号。电气连接示意不包含走线与外形。</p>');
  }
  function plot(p){
@@ -157,11 +161,12 @@
    !point&&a.kind==='current'&&!disabled?btn('current','补录总电流',a.condition,'primary'):'';
   const heading=manual?'手动选择的测点':a.title;
   set('action','<div class="row"><h2>'+h(heading)+'</h2>'+(manual&&a.point?btn('recommended','返回推荐测点','','link'):'')+'</div>'+
-   '<p class="lead">'+h(other)+'</p>'+extra+chooser+
+   '<p class="lead">'+h(other)+'</p>'+delta.action(r,c,a,manual)+extra+chooser+
    (point?plot(point):'')+value+example+
    (disabled?'<p>推演不接收读数。可在测量条件里切到演练，或开始手录。</p>':'')+
    '<div class="actions secondary">'+(point?btn('skip','这个点测不到',point.key):'')+
-   (!disabled&&a.kind!=='current'?btn('current','录入总电流',point?.condition??0):'')+
+   (!disabled&&a.kind!=='current'&&(a.kind!=='delta'||manual||!r.choice.current)?btn('current','录入总电流',point?.condition??0):'')+
+   (!disabled&&r.comparisonOptions.length&&(a.kind!=='delta'||manual)?btn('compare','往返电流对照'):'')+
    (undo.length?btn('undo','撤销上一步'):'')+'</div><div id="error" role="alert" hidden></div>');
  }
  function renderHistory(){
@@ -178,9 +183,9 @@
    return '<div class="group"><div class="row"><b>'+h(m.label)+'</b><small>按图电阻电流 '+T.range(r.normal.loads[i],'µA')+'</small></div>'+
     (rows||'<small>暂无读数</small>')+(skipped?'<div class="actions">'+skipped+'</div>':'')+'</div>';
   }).join('');
-  const conflict=r.catalogConflict.length&&!r.pool.length?'<p class="error">以下读数已经足以排除离散清单内的全部假设　'+h(r.catalogConflict.map(x=>x.caption+' '+x.value+(x.key.endsWith('/total')?' µA':' mV')).join('，'))+'</p>':'';
+  const conflict=r.catalogConflict.length&&!r.pool.length?'<p class="error">以下读数已经足以排除离散清单内的全部假设　'+h(r.catalogConflict.map(x=>x.caption+' '+T.fmt(x.value,6)+' '+T.unitFor(x)).join('，'))+'</p>':'';
   set('history','<div class="row"><div><h2>读数与筛查经过</h2><small>按工况依次复算离散候选，箭头显示筛查前后的数量</small></div><div class="actions">'+
-   btn('export','保存记录')+btn('report','导出报告')+btn('reset','重新开始')+'</div></div>'+groups+conflict);
+   btn('export','保存记录')+btn('report','导出报告')+btn('reset','重新开始')+'</div></div>'+groups+delta.history(r)+conflict);
  }
  function renderPool(){
   const rows=T.pool(r),some=showAll?rows:rows.slice(0,6),n=r.inverse.estimates.length;
@@ -294,7 +299,8 @@
  }
  function edit(act,key){
   const x=clone(c),i=key.indexOf('/'),k=key.slice(i+1),t=x.conditions[Number(key.slice(0,i))];
-  if(act==='skip')(t.skip??=[]).push(k);
+  if(key.startsWith('delta/')){x.comparisons.splice(Number(k),1);if(!x.comparisons.length)delete x.comparisons}
+  else if(act==='skip')(t.skip??=[]).push(k);
   else if(act==='unskip')t.skip=t.skip.filter(n=>n!==k);
   else if(k==='total'){delete t.totalUA;delete t.currentErrorUA;delete t.otherUA}
   else t.readings=t.readings.filter(q=>q.point!==k);
@@ -306,6 +312,7 @@
    '<h3>用自己的工程</h3><p>可导入嘉立创 JLCEDA 网表 .enet，或选包含 .eprj3 和 sch 子目录的工程文件夹。浏览器直读不运行原生检查和 PCB 定位。要取得新工程的真实焊盘，请在源码目录运行</p><code>node senseq.cjs --assembly 工程.eprj3 反查.html</code>'+
    '<h3>手录与复测</h3><p>核对电压、误差、表内阻、位号和所有计划工况，选择开始手录。手录会清空演练数据。只选已知接参考端的节点。不可把电流档跨接在两个电压测点上，也不要把工具列出的中间节点直接短路。</p>'+
    '<p>阻值反推只覆盖一只电阻发生变化的情况。电压和电流须分别测量。开路时悬空节点不会作为可靠证据。区间重叠、双重故障、主动驱动或瞬态可能导致无法定位。</p>'+
+   '<h3>其他负载电流未知时</h3><p>选择 SQ02 总线演练，点“录入往返电流或 CSV”。依次核实 A、B、恢复到 A 三个状态。可填三次读数，或导入带 D0 至 D7 同步标记的 CSV。测试时只改一项，确认其他负载最大变化有独立依据。两次 A 接近不代表中间没有唤醒。没把握时请留空，保留多种解释。</p>'+
    '<h3>记录与隐私</h3><p>记录 JSON 保存测量条件、来源与读数，恢复时要求同一工程并重新求解。报告是可读的文本。项目和数据都留在本机，分享前请自行检查文件内容。</p>',null);
  }
 
@@ -403,6 +410,8 @@
     if(act==='zoom')zoom=!zoom;else side=act==='back'?2:1;
     return renderMap();
    }
+   if(act==='vary')return delta.vary(b,c,r);
+   if(act==='compare')return delta.dialog(b,c,r,caseId==='twin'&&c.origin==='scenario'&&r.comparisonOptions.some(t=>t.site==='RET_SCL'&&t.a===1&&t.b===0)?pack.traceDemo:null);
    if(act==='current')return addCurrent(key);
    if(act==='change'){
     const append=ok=>{
@@ -422,7 +431,7 @@
    if(['skip','remove','unskip'].includes(act))return edit(act,key);
    if(act==='reset')return leave(()=>{
     if(caseId!=='local'&&c.origin==='scenario')return select(caseId);
-    const x=clone(c);x.conditions=x.conditions.map(v=>({low:v.low}));calculate(x,false);
+    const x=clone(c);delete x.comparisons;x.conditions=x.conditions.map(v=>({low:v.low}));calculate(x,false);
    });
    if(act==='export')return download('SenseQ-'+c.origin+'-'+r.binding+'.json',JSON.stringify(T.record(b,c,r),null,2),'application/json');
    if(act==='report')return download('SenseQ-'+c.origin+'-装配反查.txt','\uFEFF'+T.text(b,c,r,source.name,source.sch),'text/plain');

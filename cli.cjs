@@ -9,9 +9,27 @@ function call(...args){
  if(r.status!==0||!x.ok)throw Error('嘉立创 EDA 命令失败 '+JSON.stringify(x.error).slice(0,380));
  return x.value;
 }
+// Some clients implicitly leave ONLINE when asked to open a disk project.
+// Never use an open command to detect the mode or to change it.
+function requireLocalMode(mode){
+ if(mode==='OFFLINE'||mode==='HALF_OFFLINE')return;
+ if(mode==='ONLINE'){
+  const error=Error('嘉立创 EDA 为全在线模式。为保持 ONLINE，未打开本地工程。可直读 .eprj3（去掉 --locate、--pcb）或使用导出的 .enet。未运行原生检查。');
+  error.code='SENSEQ_ONLINE';throw error;
+ }
+ throw Error('未确认客户端允许本地工程，已停止打开。可使用 --project-files 直读或导入 .enet。');
+}
+// Check before staging large project files. Recheck immediately before
+// opening a copy as the operator may have switched modes meanwhile.
+function preflightLocal(){
+ const d=call('doctor');
+ if(!d.connected||!d.versionMatch)throw Error('未连接匹配的嘉立创客户端，可用 --project-files 直接读取 .eprj3。');
+ requireLocalMode(call('mode','query').mode);
+}
 function isolated(file,act){
  const d=call('doctor'),mode=call('mode','query').mode;
  if(!d.connected||!d.versionMatch)throw Error('请先打开并核对本机嘉立创 EDA 专业版');
+ if(file)requireLocalMode(mode);
  if(!file&&mode==='OFFLINE')throw Error('全离线模式没有可用的在线系统库');
  const args=file?['--path',posix(file)]:[];
  const s=call('open',...args,'--headless','true');
@@ -27,4 +45,4 @@ function isolated(file,act){
   if(close.status!=='closed')throw Error('需核实本工具创建的后台会话已关闭');
  }
 }
-module.exports={isolated,posix,call};
+module.exports={isolated,posix,call,preflightLocal};

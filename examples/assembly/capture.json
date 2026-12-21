@@ -1,0 +1,14 @@
+{
+  "a": 1,
+  "b": 0,
+  "site": "RET_SCL",
+  "errorUA": 1,
+  "driftUA": 2,
+  "trace": {
+    "channel": "D0",
+    "bLevel": 1,
+    "trimMS": 2,
+    "maxGapMS": 1.2,
+    "maxSpanUA": 0.8
+  }
+}

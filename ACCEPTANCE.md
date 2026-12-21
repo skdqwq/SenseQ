@@ -4,10 +4,12 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
+| 背景电流未知 | 同板往返三读数联合核对。能拦截恢复偏差和其他指定引脚同时改变 | [使用方法与算法](DIFFERENTIAL.md)、`node verify-delta.cjs`、[独立模拟记录](validation/delta-2.17.0.json) | 1000 组随机网络均保留注入解释，598 组唯一，402 组多解。300 组特意构造为相近分压的输入中，给出背景绝对范围时唯一 23 组，另给出 2 µA 变化上限时唯一 300 组。均为模拟 |
+| 保持全在线模式 | ONLINE 时普通 .eprj3 转文件直读，原生专用选项在打开前停止 | `node online-mode-test.cjs`、[运行方式](README.md#连接嘉立创-eda-专业版) | 本机测试了原生客户端全在线模式下的文件直读、干扰拒绝和显式原生选项。前后模式一致，未创建新会话。目录直读没有原生 DRC |
 | 整包起购与渠道编号 | 先核对工程净用量，再对照商城起购量与实际车内数量。不得只凭名称认定渠道料 | [使用和限制](PROCUREMENT.md)、`node procurement-test.cjs --show` | 22 行构造测试覆盖分批查询、千件起购与单件渠道、少配、未收录、型号冲突、金额与离线回放。真实购物车和账号资料未随库发布 |
 | 装配反查 | 同电流的对调案例定位到两只电阻。读数重叠时保留歧义，建议下一工况 | [原始输入与复现](ASSEMBLY.md)、`node assembly-test.cjs`、`node verify-assembly.cjs`、[逐项模拟记录](validation/assembly-benchmark.json) | 1000 组随机桥式网络中，523 组得到唯一正确解释，477 组保留多解。SQ01 的 78 个标称模拟场景中，同样定位 73 个目标，电压读数由最佳固定顺序的 169 次减至 102 次。未做实物计时 |
 | 焊盘核对 | 位号、脚号和网络完整对应，PCB DRC 通过且无飞线，才启用实板定位 | `node verify-assembly-native.cjs`、[原生焊盘记录](validation/assembly-pads.json) | SQ01、SQ02、SQ03 自制示例分别核对 29、32、42 个电气焊盘。三种输入的电路信息一致，源文件未改动。网表单独输入时仅显示电路路径 |
-| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[十工程记录](validation/native-2.16.0.json) | 已核对 10 个原生工程的 277 个引脚，原生检查均为 0 条，目录内容未变 |
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[十工程记录](validation/native-2.17.0.json) | 已核对 10 个原生工程的 277 个引脚，原生检查均为 0 条，目录内容未变 |
 | 文件夹直读与查线 | 按图页、符号与导线恢复网表，与原生导出按脚名、网络、位置对照 | [直读说明](PROJECT_FILES.md)、[对照记录](validation/project-files-2.6.0.json)、`node project-files-test.cjs` | 9 份示例 269 个引脚一致，未覆盖任意工程，直读没有原生 DRC |
 | 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 25 组 CLI 输入 |
 | 改版对比 | 同一个工况分别求解两版，验证缺件、断线或丢失模型时不会误报解决 | [说明](REVISION.md)、`node revision-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 两组原生改版和 42 组参数、网名变体回归通过。普通网表无原图坐标 |
@@ -49,6 +51,7 @@ node planner-test.cjs out/test-desk.html
 node notes-ui-test.cjs out/test-desk.html
 node intake-ui-test.cjs
 node assembly-ui-test.cjs offline/Assembly.html
+node assembly-delta-ui-test.cjs offline/Assembly.html
 node field-ui-test.cjs
 node meter-ui-test.cjs out/test-desk.html
 node bursts-ui-test.cjs out/test-desk.html

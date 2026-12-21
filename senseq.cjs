@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const Sense=require('./analysis.js'),read=require('./circuit-io.js'),{source}=require('./review.cjs');
+const Sense=require('./analysis.js'),read=require('./circuit-io.js'),{autoSource:source}=require('./review.cjs');
 const W=require('./current.js'),M=require('./power-modes.js'),Timing=require('./timing.js'),Triage=require('./triage.js'),Labbook=require('./labbook.js');
 const local=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const json=f=>JSON.parse(local(f));
@@ -72,9 +72,9 @@ async function main(args){
  if(args[0]==='--assembly')return require('./assembly-check.cjs').main(args.slice(1));
  if(!args.length||args.includes('--help')){
   console.log('node senseq.cjs --procurement --list 合购表.csv --replay 商城快照.json [--cart 购物车核对.csv]  或  --procurement --help');
-  console.log('node senseq.cjs --assembly 工程.eprj3 反查.html [--config 条件.json]  或  --assembly --demo 演练.html');
+  console.log('node senseq.cjs --assembly 工程.eprj3 反查.html [--config 条件.json]  或  --assembly --demo 演练.html\n可追加 --aba-csv 同步电流.csv --aba-options 采样映射.json 对照背景电流未知的两种工况');
   console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--trial-pair 节点键 高阻基准mV 待查mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
-  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--logic D0 位号.脚号 high|low] [--edge-us 数值] [--gates-csv] [--join-ms 2] [--bursts-csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--logic 将原文件数字通道绑定到当前工程引脚，可重复。只分析前段。--edge-us 为边沿两侧保留微秒数，默认一个典型采样间隔。--gates-csv 单独导出各路整窗积分。\n--join-ms 指定短间隔合并上限，0 表示不合并。--bursts-csv 导出每组超出低段均值的电量。两项均需 --current。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
+  console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--logic D0 位号.脚号 high|low] [--edge-us 数值] [--gates-csv] [--join-ms 2] [--bursts-csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n客户端全在线时，普通 .eprj3 自动走文件直读，显式 --locate 会在打开工程前停止。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--logic 将原文件数字通道绑定到当前工程引脚，可重复。只分析前段。--edge-us 为边沿两侧保留微秒数，默认一个典型采样间隔。--gates-csv 单独导出各路整窗积分。\n--join-ms 指定短间隔合并上限，0 表示不合并。--bursts-csv 导出每组超出低段均值的电量。两项均需 --current。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;
  }
  const [input,dest,...rest]=args,opt={};
  if(!dest||!/[.]html$/i.test(dest))throw Error('请指定新的输出文件名，扩展名为 .html');
@@ -154,7 +154,7 @@ async function main(args){
   if(volts)conf.isolation.readings=volts.map(([point,a,b])=>b===undefined?{point,mv:numeric(a)}:{point,normalMV:numeric(a),mv:numeric(b)});
  }
  if(conf.mux)throw Error('组合案例请在演示页使用。外部工程模式只读取提供的网表。');
- let raw,drc=null,map,mapNotice,project;
+ let raw,drc=null,map,mapNotice,project,modeNotice;
  const direct=opt['project-files'];
  if(direct&&(!/\.eprj3$/i.test(input)||opt.locate||/\.eprj2$/i.test(opt['compare-design']||'')))throw Error('--project-files 需要 .eprj3 入口，不能配合 --locate 或 .eprj2');
  const readSource=(file,page,locate)=>direct&&/\.eprj3$/i.test(file)?require('./project-reader.cjs').readProject(file,page):source(path.resolve(file),page,locate);
@@ -163,8 +163,9 @@ async function main(args){
  else if(/\.(?:cir|sp|spice|ckt|net)$/i.test(input)){
    if(fs.statSync(input).size>8*1024*1024)throw Error('SPICE 超出 8 MiB');
    raw=read.parse(fs.readFileSync(input,'utf8'),input);
- }else({raw,drc,map,mapNotice,project}=readSource(input,opt.page,!!opt.locate));
+ }else({raw,drc,map,mapNotice,project,modeNotice}=readSource(input,opt.page,!!opt.locate));
  const notes=project?require('./project-files.js').notes(project):[];
+ if(modeNotice)notes.unshift(modeNotice);
  if(mapNotice)notes.push('原理图预览不可用。'+mapNotice);
  if(opt.lcsc){
    if(raw.format==='SPICE')throw Error('SPICE 文本没有立创编号');

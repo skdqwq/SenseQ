@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const Review=require('./engine.js'),{render}=require('./build.cjs'),{isolated}=require('./cli.cjs'),{query}=require('./lookups.cjs');
+const Review=require('./engine.js'),{render}=require('./build.cjs'),{isolated,preflightLocal}=require('./cli.cjs'),{query}=require('./lookups.cjs');
 const {Manuals}=require('./handbooks.js');
 const isFileSize=(p,n)=>fs.statSync(p).isFile()&&fs.statSync(p).size<=n*1048576;
 function json(p){
@@ -12,6 +12,7 @@ function source(file,page,locate=false,layout=null){
  if(suffix==='.enet'||suffix==='.json')return {raw:json(file),drc:null};
  if(!['.eprj3','.eprj2'].includes(suffix))throw Error('支持 .enet、同结构 .json、.eprj3、.eprj2。');
  if(fs.lstatSync(file).isSymbolicLink()||!isFileSize(file,300))throw Error('仅支持本机常规工程文件。');
+ preflightLocal();
  const srcDir=path.dirname(file),isV3=suffix==='.eprj3';
  const work=fs.realpathSync(__dirname),temp=fs.mkdtempSync(path.join(work,'review-run-'));
  const target=path.join(temp,'project'),copy=path.join(target,path.basename(file));
@@ -37,6 +38,18 @@ function source(file,page,locate=false,layout=null){
   }else console.error('未移除路径异常的临时目录。');
  }
 }
+// User-facing entry points may use the local schematic reader. Explicit
+// native verification never accepts a substitution for DRC or coordinates.
+function autoSource(file,page,locate=false,layout=null){
+ try{return source(file,page,locate,layout)}
+ catch(error){
+  if(error.code!=='SENSEQ_ONLINE'||locate||layout?.pcb!==undefined||!/\.eprj3$/i.test(file))throw error;
+  const data=require('./project-reader.cjs').readProject(file,page);
+  const notice='已保持嘉立创 EDA 全在线模式（ONLINE）。从工程目录读取基础原理图，本次未运行原生 DRC、飞线检查或 PCB 焊盘定位。';
+  console.warn(notice);
+  return {...data,modeNotice:notice,notes:[notice,...data.notes]};
+ }
+}
 function conditions(file){
  const c=file?json(file):{};
  if(!c||typeof c!=='object'||Array.isArray(c))throw Error('条件需要 JSON 对象');
@@ -59,8 +72,8 @@ async function main(args){
  if(!/\.html$/i.test(dest))throw Error('请将输出文件名设为 .html');
  const report=dest.replace(/\.html$/i,'.json');
  if(fs.existsSync(dest)||fs.existsSync(report))throw Error('为保护已有文件，请选用新的输出名称。');
- const c=conditions(opts.config),{raw,drc}=source(path.resolve(src),opts.page);
- const notes=[],preset=require('./catalog.json');
+ const c=conditions(opts.config),{raw,drc,notes:readNotes=[]}=autoSource(path.resolve(src),opts.page);
+ const notes=[...readNotes],preset=require('./catalog.json');
  let catalog=[...preset],codes=[];
  if(opts.lcsc){
    codes=[...new Set(Review.itemList(raw).map(q=>q.sku).filter(s=>/^C[1-9]\d{1,10}$/.test(s)))];
@@ -93,4 +106,4 @@ async function main(args){
  console.log('已导出',dest,report);
 }
 if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={source,conditions,main};
+module.exports={source,autoSource,conditions,main};

@@ -2,6 +2,8 @@
 
 装好第一块板，休眠电流符合预计，分压点却异常。此时装配 BOM 可以完全正确。SenseQ 把同一块板上的测量条件、总电流和测点电压放在一起，先排除和读数矛盾的装法，再告诉你接下来测哪两个脚。如果几种装法仍无法区分，报告会保留它们。
 
+**2.17 新增**　不知道其余负载的绝对电流时，可按[往返电流对照](DIFFERENTIAL.md)给出其最大变化。支持手录 A、B、A 三笔同边界电流，或读取带同步标记的仪表 CSV。可绑定应保持不变的其他引脚。
+
 ## 从一对电阻开始
 
 完整下载源码，双击 [offline/Assembly.html](offline/Assembly.html)。页面打开时的读数来自[演练配置](examples/assembly/start.json)。示例使用真实的自制嘉立创工程，电流和电压是模拟输入。
@@ -21,7 +23,8 @@
 | [unknown](examples/assembly/unknown.json) | 错拿了清单以外的阻值怎么办 | 240.77 µA 与 1568 mV 把 R3 约束在 6.690 至 6.902 kΩ。6.8 kΩ 是其中一个可能值 |
 | [jumper](examples/assembly/jumper.json) | 漏焊和跳帽接触异常怎样分开 | 10 µA 与 3297 mV 留下三种解释。JP1.1 再读 3296 mV 支持未拉低。若为 0 mV，R3 开路和高阻仍难分开 |
 | [collision](examples/assembly/collision.json) | 现有工况下电压区间重叠怎么办 | 保留前面的读数，再改变 JP1 的状态。不同工况共用同一装配假设 |
-| [twin](examples/assembly/twin.json) | SQ02 的总线电压能否单独确定错料 | 还需要同一供电边界的电流和其他负载范围。假设其余 0 至 4 µA，总电流 303 ±1 µA，才指向 R2 和 R3 |
+| [twin](examples/assembly/twin.json) | SQ02 的总线电压能否单独确定错料 | 可另测同边界总电流并提供其他负载范围。假设其余 0 至 4 µA，总电流 303 ±1 µA，指向 R2 和 R3。还可换用往返对照 |
+| [background](examples/assembly/background.json) | 其他负载的大小不确定怎么办 | 三次读数和其他负载允许的变化一起核对。把 2 µA 改成 220 µA 后多保留一个解释 |
 | [dynamic](examples/assembly/dynamic.json) | SQ03 定时器工作时能否直接套用静态反查 | 只给出高阻假设和风险提示。可改用[同步波形](SYNC.md)分析工作中的周期负载 |
 
 ## 用自己的嘉立创工程
@@ -36,7 +39,7 @@ node senseq.cjs --assembly examples/assembly/SQ01/SQ01.eprj3 out/native.html --c
 ```
 
 - 前三条可离线复算。导入网表或直接读取完整 `.eprj3` 工程文件夹时，按脚号和网络绘制电路路径。请保留工程内相邻的 `sch` 与 `pcb` 子目录。
-- 最后一条通过已安装且连接正常的嘉立创 EDA 专业版 CLI，在独立副本上读取原理图与 PCB。多图页或多板可用 `--page 图页UUID` 和 `--pcb 板UUID` 明确选择。原生读取和环境设置见 [README](README.md)。`--project-files` 与 `--pcb` 不能同时使用。
+- 最后一条在半离线或全离线模式下通过已安装且连接正常的嘉立创 EDA 专业版 CLI，在独立副本上读取原理图与 PCB。多图页或多板可用 `--page 图页UUID` 和 `--pcb 板UUID` 明确选择。全在线模式下默认直读原理图文件，保持 ONLINE，不运行原生检查。显式 `--pcb` 和 `.eprj2` 会提前停止。原生读取和环境设置见 [README](README.md)。`--project-files` 与 `--pcb` 不能同时使用。
 - 给出 `--config` 会额外生成同名 TXT 和 JSON。JSON 中保留本次条件、分析过程和结果。用 `--config out/probe.json` 可从同一版本的输入复算。页面中的“保存记录”只保留配置和工程关联信息，打开原工程后选择“恢复记录”。两条路径都会重新运行求解器。手录记录与焊盘版本不符时会拒绝混用。
 - 生成的 HTML 含工程数据，离线页面无需访问网络。发送给别人前请检查网表、型号、网络名、板图和读数是否可以公开。工程关联标记用于发现误用，无法证明手录读数来自仪器。
 

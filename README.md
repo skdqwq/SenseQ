@@ -4,11 +4,17 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.16.0 开发版
+嘉立创 EDA 工具生态赛道 · CLI · 2.17.0 开发版
 
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [往返对照](DIFFERENTIAL.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
+
+## 怎么测一条支路，还不用拆掉其他负载
+
+在 [装配反查页](offline/Assembly.html) 选 **SQ02　总线电压不足以定位**。SCL 上的 2657 mV 同时符合三种装法。点“录入往返电流或 CSV → 试填三次电流 → 记录并复算”。当其他负载的变化有独立依据限制在 2 µA 以内时，650 → 942.4 → 650.6 µA 把范围缩到 R2 与 R3 对调。把允许变化调大到 220 µA，会重新留下第二种解释。
+
+再试“第二路稳定”和“第二路也切换”。两份记录里的电流一模一样，后者的 U1.5 却在第 12 ms 改变了状态，工具会请你先核对这个干扰。工程来自自制嘉立创原理图和 PCB，读数均为模拟输入。见[两份 CSV、计算条件与独立对照](DIFFERENTIAL.md)。
 
 ## 总电流正常，能发现两只电阻焊反了吗
 
@@ -161,6 +167,8 @@ CoreInk 公开原图的连接摘录应出现 U1.41 → R22 → U2.20 以及 USB_
 
 ## 连接嘉立创 EDA 专业版
 
+**保持全在线模式**　当客户端报告 ONLINE，普通 `.eprj3` 分析和装配反查会直接读工程文件夹，保留全在线模式。指定 `--project-files` 可完全跳过客户端。两种直读方式都不运行原生 DRC 和飞线检查，也不获取新 PCB 的焊盘坐标。客户端已打开的云端工程可先导出 JLCEDA 格式的 `.enet`。
+
 没有客户端时，下列命令可从本地目录直读基础原理图，再与已有导出逐脚核对。直读不会运行原生 DRC。多单元、层次模块、总线或其他装配变体请用原生导出。
 
 ```sh
@@ -169,7 +177,7 @@ node project-check.cjs examples/power-off/SenseQ/SenseQ.eprj3 --netlist examples
 node project-files-test.cjs
 ```
 
-安装并启动支持 CLI 的专业版，保留完整工程目录和 `sch` 子目录。Windows 上默认按 PATH 查找 `lceda-pro.exe`，可用环境变量 `JLCEDA_BIN` 指定本机可执行文件。确认 `lceda-pro doctor` 的连接和版本匹配后执行下列命令。
+以下两条命令需要已处于半离线或全离线的嘉立创专业版。为避免打开本地文件改变运行模式，ONLINE 下的原生专用命令、`--locate`、`--pcb` 和 `.eprj2` 会提前停止。请保留完整工程目录和 `sch` 子目录。Windows 上默认按 PATH 查找 `lceda-pro.exe`，可用环境变量 `JLCEDA_BIN` 指定本机可执行文件。确认 `lceda-pro doctor` 的连接和版本匹配后执行下列命令。
 
 ```sh
 node senseq.cjs examples/domain-host/SenseQ/SenseQ.eprj3 out/native.html --config examples/domain.json --locate --markdown
@@ -178,7 +186,7 @@ node verify-native.cjs
 
 程序在独立会话中打开副本，等候原理图稳定，导出 JLCEDA 网表和原生检查，再关闭自己的会话。`--locate` 请求渲染所选图页，并按位号和脚号关联坐标。多页可用 `--page 图页UUID` 选择图页。受客户端版本或图页结构限制时，以报告中的实际读取范围为准。没有 EDA 的环境可用导出的 `.enet` 离线复核。
 
-[十份原生回归](validation/native-2.16.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
+[十份原生回归](validation/native-2.17.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
 
 ## 用自己的板子
 

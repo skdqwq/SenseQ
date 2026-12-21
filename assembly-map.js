@@ -30,7 +30,10 @@ const AssemblyMap=(()=>{
      const dx=at[0].x-at[1].x,dy=at[0].y-at[1].y;
      const len=Math.min(Math.hypot(dx,dy)*scale*.58,84);
      if(len>22)back.push('<rect x="'+num(x-len/2)+'" y="'+num(y-8.5)+'" rx="3" width="'+num(len)+'" height="17" transform="rotate('+num((front?-1:1)*Math.atan2(dy,dx)*180/Math.PI)+' '+x+' '+y+')" class="body '+(suspect?'suspect':'')+'"/>');
-    }else back.push(drawLine(at[0],at[1],'pairLead'));
+    }else{
+     if(suspect)back.push(drawLine(at[0],at[1],'switchFocus'));
+     back.push(drawLine(at[0],at[1],'pairLead'));
+    }
    }
    if(tiny&&!active&&!suspect)continue;
    const inBody=isR&&at.length===2&&Math.abs(at[0].x-at[1].x)*scale>58;
@@ -57,7 +60,7 @@ const AssemblyMap=(()=>{
     '<circle class="outer" r="15"/><circle class="inner" r="13"/><path d="M'+(d*9)+' '+(s*11)+'L'+dx+' '+dy+'"/>'+
     '<g transform="translate('+dx+' '+dy+')"><circle r="12"/><text y="5">'+(i?'−':'+')+'</text></g></g>');
   });
-  return '<svg viewBox="0 0 620 398" role="img" aria-label="'+h((front?'顶面视角':'底面视角，已左右镜像')+(pair?'，红笔 '+pair.red.key+'，黑笔 '+pair.black.key:''))+'">'+
+  return '<svg viewBox="0 0 620 398" role="img" aria-label="'+h((front?'顶面视角':'底面视角，已左右镜像')+(pair?'，红笔 '+pair.red.key+'，黑笔 '+pair.black.key:'')+(known.size?'，重点 '+[...known].join('、'):''))+'">'+
    '<defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#345458"/></pattern></defs><rect width="620" height="398" fill="url(#dots)"/>'+
    '<path class="bracket" d="M14 30V14H30M590 14H606V30M606 368V384H590M30 384H14V368"/>'+
    back.join('')+pads.join('')+labels.join('')+markers.join('')+'</svg>';
@@ -70,7 +73,7 @@ const AssemblyMap=(()=>{
   const node=n=>ix.net(n),high=node(r.from),low=node(r.ref);
   const available=r.points.filter(t=>t.condition===cond);
   const points=new Map(available.filter(t=>t.kind==='node').map(t=>[t.a,t]));
-  const read=k=>k===p?.a?'hot':k===p?.b?'cold':'';
+  const read=k=>k===p?.a?'hot':k===p?.b?'cold':!p&&r.choice.delta&&k===node(r.choice.delta.site)?'switched':'';
   const mark=k=>k===p?.a?'＋ '+p.red:k===p?.b?'− '+p.black:'';
   const name=k=>k===high?r.from:k===low?r.ref:points.get(k)?.from||ix.names.get(k)?.[0]||k;
   const cut=(s,n=16)=>String(s).length>n?String(s).slice(0,n-1)+'…':s;

@@ -6,6 +6,8 @@ const Assembly=(()=>{
  const N=node?require('./isolation-network.js'):IsolationNetwork,P=node?require('./isolation-policy.js'):IsolationPolicy;
  const I=node?require('./isolation.js'):Isolation,IO=node?require('./circuit-io.js'):CircuitIO;
  const E=node?require('./engine.js'):Review,M=node?require('./probe-map.js'):ProbeMap;
+ const Trace=node?require('./assembly-trace.js'):AssemblyTrace;
+ const D=node?require('./assembly-delta.js'):AssemblyDelta;
  const {fingerprint}=node?require('./network.js'):Network;
  const {fields,number,list,instruments,constraints}=I.input;
  const modes={swap:'两只对调',stock:'同封装错拿',decade:'十倍错值',open:'漏装或开路',contact:'低态未接通'};
@@ -127,16 +129,16 @@ const Assembly=(()=>{
   });
   function predict(row,condition){
    const low=new Set(condition.sites.filter(t=>t.net!==row.contact).map(t=>t.id));
-   const load={lo:0,hi:0},mv=[],openMV=[];
+   const load={lo:0,hi:0},mv=[],openMV=[],blocks=[];
    for(const {group,evaluate} of groups){
-    const q=evaluate(row,low);
+    const q=evaluate(row,low);blocks.push(q.load);
     load.lo+=q.load.lo;load.hi+=q.load.hi;
     for(const p of group.points){
      mv[p.index]=q.mv[p.index]??null;
      openMV[p.index]=q.openMV[p.index]??null;
     }
    }
-   return {load,mv,openMV};
+   return {load,mv,openMV,blocks};
   }
   return {predict,stats};
  }
@@ -156,10 +158,10 @@ const Assembly=(()=>{
    function sample(ohm){
     if(memo.has(ohm))return memo.get(ohm);
     if(++tests>5200)throw Error('连续阻值反查超过计算上限，请缩小位号范围。');
-    const x={mv:[],openMV:[],loads:[]};
+    const x={mv:[],openMV:[],loads:[],blocks:[]};
     for(const c of conditions){
      const q=predict({edits:[{id,ohm,actual:true}]},c);
-     x.mv.push(...q.mv);x.openMV.push(...q.openMV);x.loads.push(q.load);
+     x.mv.push(...q.mv);x.openMV.push(...q.openMV);x.loads.push(q.load);x.blocks.push(q.blocks);
     }
     memo.set(ohm,x);return x;
    }
@@ -167,6 +169,9 @@ const Assembly=(()=>{
    function edge(lo,hi,left){
     const x=sample(lo),y=sample(hi);
     for(const q of rules){
+     // A difference of two linear-fractional readings need not be
+     // monotone. Enclose each block first, then intersect all A/B/A data.
+     if(q.kind==='delta'){if(!D.fit(q,x,limits,y).ok)return null;continue}
      const a=read(x,q),b=read(y,q);
      if(Math.max(a.hi,b.hi)<q.lo-1e-7||Math.min(a.lo,b.lo)>q.hi+1e-7)return null;
     }
@@ -180,9 +185,39 @@ const Assembly=(()=>{
    const mv=hull(x.mv,y.mv),openMV=hull(x.openMV,y.openMV),loads=hull(x.loads,y.loads);
    const display=mv.map(p=>({lo:p.lo-limits.meterErrorMV-1e-7,hi:p.hi+limits.meterErrorMV+1e-7}));
    estimates.push({id:'unknown:'+id,kind:'unknown',ref:id,before:design.ohm,ohm:{lo,hi},
-    label:id+' 实际阻值存疑',lowLimit:lo===.1,highLimit:hi===1e8,loads,mv,openMV,display});
+    label:id+' 实际阻值存疑',lowLimit:lo===.1,highLimit:hi===1e8,loads,mv,openMV,display,blocks:x.blocks.map((q,i)=>D.groupHull(q,y.blocks[i]))});
   }
   return {estimates,tests};
+ }
+ function merge(keep,estimates){
+  const bounded=new Set(estimates.map(t=>t.ref));
+  return keep.filter(s=>!(['stock','decade','extra'].includes(s.kind)&&bounded.has(s.edits[0].id))).concat(estimates);
+ }
+ // Recompute the missing comparison independently. A discrete count alone
+ // can hide the disappearance of two off-list resistance intervals.
+ function compareLast(q,expanded,rules,pool,context){
+  const {scope,model,conditions,limits,infer}=context;
+  const prior=rules.filter(rule=>rule!==q),previous=expanded.filter(s=>prior.every(rule=>rule.test(s)));
+  let estimates=[];
+  if(infer&&!previous.includes(expanded[0])){
+   const isolated=solver(model.g,limits);
+   try{estimates=inferValues(scope,model,conditions,isolated.predict,prior,limits).estimates}
+   catch(error){
+    if(!/计算上限/.test(error.message))throw error;
+    return {skipped:true,reason:'去掉末组对照后的独立复算超出预算，未报告变化门槛。'};
+   }
+  }
+  const before=merge(previous,estimates);
+  const entries=before.map(s=>{
+   const {physical}=D.bounds(q,s,limits);
+   // When the nominal case first becomes infeasible, the inverse pass
+   // starts and may subsume a discrete value. Never call that an exclusion.
+   const same=pool.some(t=>t.id===s.id);
+   const merged=!same&&['stock','decade','extra'].includes(s.kind)&&pool.some(t=>t.kind==='unknown'&&t.ref===s.edits[0]?.id&&q.test(s));
+   return {id:s.id,label:s.label,physical,retained:same||merged,driftFloorUA:D.threshold(q,s,limits)};
+  });
+  const added=pool.filter(s=>!entries.some(t=>s.id===t.id)).map(s=>s.label);
+  return {before:entries.length,after:pool.length,entries,added};
  }
  function guide(rows,normal,points,seen,conditions,g){
   const floats=points.filter(p=>rows.some(s=>!s.mv[p.index]));
@@ -285,7 +320,7 @@ const Assembly=(()=>{
  }
  function run(b,v){
   fields(v,['origin','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV',
-   'conditions','infer','scope','tests','extraOhm','confirmed','binding','passiveConfirmed'],'装配反查条件');
+   'conditions','comparisons','infer','scope','tests','extraOhm','confirmed','binding','passiveConfirmed'],'装配反查条件');
   if(typeof v.origin!=='string'||!Object.hasOwn(I.origins,v.origin))throw Error('请选择 plan、scenario 或 entered。');
   if(v.infer!==undefined&&typeof v.infer!=='boolean')throw Error('infer 应为布尔值。');
   const {limits}=instruments(v),model=path(b,v.from,v.ref),{g,returns,resistors,devices,supply}=model;
@@ -316,7 +351,9 @@ const Assembly=(()=>{
    const ohm=boundary.chosen.reduce((a,t)=>a+t.ohm,0),ua=limits.sourceV/ohm*1e6;
    boundary.series={ohm,ua,mah30:ua*720/1000};
   }
-  if(rules.length>80)throw Error('单次排查最多接受 80 项读数。');
+  const comparisons=D.read(v,conditions,g,limits,b);
+  rules.push(...comparisons);
+  if(rules.length+2*comparisons.length>80)throw Error('单次排查最多接受 80 项读数。');
   const {rows,tests,scope,extra,missingPack}=candidates(v,model,conditions);
   if(points.length*rows.length>50000||points.length*rows.length**2>7500000)throw Error('工况与候选组合过多，请缩小位号、工况或排查范围。');
   const binding='assembly1-'+fingerprint([b.id,g.from,g.ref,g.edges,g.points,conditions.map(s=>s.low),limits,scope,tests,extra,v.infer!==false]);
@@ -327,17 +364,18 @@ const Assembly=(()=>{
   }else if(v.confirmed!==undefined||v.binding!==undefined||v.passiveConfirmed!==undefined)throw Error('仅手录模式可提供确认和 binding。');
   const {predict,stats}=solver(g,limits);
   const expanded=rows.map(row=>{
-   const mv=[],openMV=[],loads=[];
+   const mv=[],openMV=[],loads=[],blocks=[];
    for(const condition of conditions){
     const q=predict(row,condition);
-    loads.push(q.load);mv.push(...q.mv);openMV.push(...q.openMV);
+    loads.push(q.load);blocks.push(q.blocks);mv.push(...q.mv);openMV.push(...q.openMV);
    }
    const display=mv.map(x=>x&&({lo:x.lo-limits.meterErrorMV-1e-7,hi:x.hi+limits.meterErrorMV+1e-7}));
-   return {...row,loads,mv,openMV,display};
+   return {...row,loads,mv,openMV,display,blocks};
   });
   // Independent outer bounds for separate readings, including possible
   // source drift. Matching several windows is necessary, never sufficient.
   for(const q of rules)q.test=s=>{
+   if(q.kind==='delta')return D.fit(q,s,limits).ok;
    const r=q.kind==='current'?s.loads[q.condition]:s.mv[q.index];
    return !r||r.hi>=q.lo-1e-7&&r.lo<=q.hi+1e-7;
   };
@@ -347,6 +385,10 @@ const Assembly=(()=>{
   // as-designed board. The current interval includes the separately bounded
   // background. A floating open is never reported as a measured zero.
   for(const [i,q] of rules.entries()){
+   if(q.kind==='delta'){
+    const {ok:consistent,predicted}=D.fit(q,normal,limits);
+    Object.assign(history[i],{predicted,consistent,unit:'µA'});continue;
+   }
    const k=v.conditions[q.condition],s=normal.loads[q.condition];
    const predicted=q.kind==='current'?{lo:s.lo+k.otherUA.lo-k.currentErrorUA,hi:s.hi+k.otherUA.hi+k.currentErrorUA}:normal.display[q.index];
    Object.assign(history[i],{predicted,consistent:q.test(normal),unit:q.kind==='current'?'µA':'mV'});
@@ -354,17 +396,31 @@ const Assembly=(()=>{
   const inverse=v.infer!==false&&!compatible?inferValues(scope,model,conditions,predict,rules,limits):{estimates:[],tests:0};
   // Merge discrete substitutions at an already bounded reference, keeping the
   // explicit matches in "remaining" for inspection. Opens stay separate.
-  const bounded=new Set(inverse.estimates.map(t=>t.ref));
-  const pool=keep.filter(s=>!(['stock','decade','extra'].includes(s.kind)&&bounded.has(s.edits[0].id))).concat(inverse.estimates);
+  const pool=merge(keep,inverse.estimates);
   const {choice,status,floating}=guide(pool,normal,points,seen,conditions,g);
   const targets=pool.map(s=>s.ref?[s.ref]:s.edits?.map(e=>e.id).sort()||[]);
   const sameParts=targets.length&&targets[0].length&&targets.every(x=>JSON.stringify(x)===JSON.stringify(targets[0]))?targets[0]:[];
   alternatives(pool,model,conditions,rules,choice,predict,limits,tests,v.conditions);
+  const offers=D.options(conditions,g,returns,comparisons);
+  if(pool.length>1&&!choice.next&&!choice.change){
+   const best=D.suggest(offers,pool,model,limits,predict);
+   if(best)choice.delta=best;
+  }
+  const evidence=comparisons.map(q=>{
+   const {test,...data}=q;
+   return {...data,normal:D.fit(q,normal,limits),matches:pool.map(s=>({id:s.id,label:s.label,...D.fit(q,s,limits)}))};
+  });
+  if(evidence.length)evidence.at(-1).audit=compareLast(comparisons.at(-1),expanded,rules,pool,
+   {scope,model,conditions,limits,infer:v.infer!==false});
+  // Internal group envelopes are cheap to reproduce, not part of records.
+  for(const s of [...expanded,...inverse.estimates])delete s.blocks;
   const notes=['仅比较按图装配和一次装配偏差。吻合只表示读数相容，不证明故障或合格。',
    '仅算所选电阻路径的稳态直流。电流读数须移开电压表。每次电压读数只接一只表，其余未选节点按高阻处理。'];
   if(advice)notes.unshift(advice);
+  if(comparisons.length)notes.push('往返对照的 A、B、A 三笔电流共用同一装配假设。其余负载为非负，任意两次变化须在独立给定的范围内。回到 A 能检查部分漂移，不能证明 B 期间的其他负载没变。');
+  if(comparisons.some(t=>t.capture?.otherChanges.length))notes.unshift('另有未核实的数字通道发生变化。若涉及其他负载或唤醒，请暂停定位，核对波形并指定应保持不变的静默引脚。');
   if(devices.length)notes.push('中间节点连接 '+devices.join('、')+'。有输出驱动、钳位、漏电或未稳定时不适用。');
-  if(supply.length)notes.push('供电还连接 '+supply.join('、')+'。其余电流须有独立上下界，未知时不填总电流。');
+  if(supply.length)notes.push('供电还连接 '+supply.join('、')+'。单笔电流需已知其余电流范围。往返对照只需已知其他负载最大变化。');
   if(g.aliases.length)notes.push('零欧按已接通处理，未筛查其开路 '+g.aliases.join('、')+'。');
   if(missingPack.length)notes.push('封装名缺失，未做同封装互换或错拿筛查 '+missingPack.join('、')+'。');
   if(inverse.tests)notes.push('按图不符，另逐个反推单一实际阻值。仅给 0.1 Ω 至 100 MΩ 内的保守外界，区间内可能有空隙。');
@@ -375,6 +431,7 @@ const Assembly=(()=>{
   return {schema:1,origin:v.origin,caption:I.origins[v.origin],binding,boardId:b.id,from:g.from,ref:g.ref,
    limits,resistors,scope,tests,extraOhm:extra,returns,devices,supply,boundary,conditions:states,points,
    count:rows.length,history,catalogConflict:conflict,status,normal,compatible,remaining:keep,choice,inverse,
+   comparisons:evidence,comparisonOptions:offers,
    pool:pool.map(s=>s.id),sameParts,
    floating,notes,stats};
  }
@@ -386,12 +443,33 @@ const Assembly=(()=>{
   const next=structuredClone(c);next.conditions.push({low:change.low.slice()});
   if(c.origin==='entered'){
    if(confirm!==true)throw Error('追加前请确认同一块板、仪表和稳态。');
-   const {binding,confirmed,passiveConfirmed,...plain}=next;
+   const {binding,confirmed,passiveConfirmed,comparisons,...plain}=next;
    const plan={...plain,origin:'plan',conditions:next.conditions.map(t=>({low:t.low}))};
    next.binding=run(b,plan).binding;
   }
   run(b,next);return next;
  }
- return {board,path,run,modes,appendCondition};
+ function addComparison(b,c,pair,readings){
+  const current=run(b,c);
+  const offer=current.comparisonOptions.find(t=>t.site===pair.site&&(t.a===pair.a&&t.b===pair.b||t.a===pair.b&&t.b===pair.a));
+  if(!offer)throw Error('请重新选择此工程中只改变一个低态的两组工况。');
+  const next=structuredClone(c);
+  if(offer.addLow){
+   next.conditions.push({low:offer.addLow.slice()});
+   if(c.origin==='entered'){
+    const {binding,confirmed,passiveConfirmed,comparisons,...plain}=next;
+    next.binding=run(b,{...plain,origin:'plan',conditions:next.conditions.map(t=>({low:t.low}))}).binding;
+   }
+  }
+  (next.comparisons??=[]).push({...readings,a:pair.a,b:pair.b});
+  run(b,next);return next;
+ }
+ function addTrace(b,c,text,options){
+  fields(options,['a','b','site','errorUA','driftUA','confirmed','trace'],'采样映射');
+  const {site,errorUA,driftUA,confirmed,trace}=options;
+  const values=Trace.extract(text,trace,c.origin,site,{board:b,from:c.from,ref:c.ref});
+  return addComparison(b,c,options,{...values,errorUA,driftUA,...(confirmed===undefined?{}:{confirmed})});
+ }
+ return {board,path,run,modes,appendCondition,addComparison,addTrace};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Assembly;

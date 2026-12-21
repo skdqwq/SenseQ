@@ -19,6 +19,7 @@ const AssemblyReport=(()=>{
   t.edits.map(x=>x.id+' '+ohm(x.before)+' → '+ohm(x.ohm)).join('，'):t.contact?'该网络在全部相关工况下均未拉低':'按网表标称值与公差计算';
  const short=t=>t.kind==='unknown'?t.ref+' 约 '+band(t):t.label;
  function restoreList(r){
+  if(unchecked(r).length)return [];
   const targets=r.sameParts;
   return r.resistors.filter(z=>targets.includes(z.id)).map(z=>({
    id:z.id,ohm:z.ohm,sku:z.sku,mpn:z.mpn,pack:z.pack,label:[z.id,ohm(z.ohm),z.sku||z.pack].filter(Boolean).join('　')
@@ -30,18 +31,66 @@ const AssemblyReport=(()=>{
   const series=q.series?'　合计 '+ohm(q.series.ohm)+'，标称 '+fmt(q.series.ua)+' µA，恒压 30 天约 '+fmt(q.series.mah30,2)+' mAh。':'';
   return part+q.from+' → '+q.chosen.map(x=>x.id).join(' → ')+' → '+q.ref+'。'+series;
  }
+ const unchecked=r=>[...new Set(r.comparisons.flatMap(t=>t.capture?.otherChanges||[]))];
  function verdict(r){
+  if(unchecked(r).length)return '先核对 '+unchecked(r).join('、')+' 的额外变化';
   if(r.status==='conflict')return '这组读数无法同时解释';
   if(r.status==='nominal')return '已检查的假设里，只有按图装配相容';
   if(r.status==='suspect')return '优先核对 '+short(pool(r)[0]);
   if(r.sameParts.length)return '先核对 '+r.sameParts.join('、')+'，仍有 '+r.pool.length+' 种解释';
   if(!r.history.length)return r.devices.length?'先确认这些节点能否视为稳态高阻':r.choice.next?'先选一个能缩小范围的测点':'先核对可用的测量条件';
-  if(r.compatible&&r.history.every(t=>t.unit==='µA')&&r.choice.next)
+  if(r.compatible&&!r.comparisons.length&&r.history.every(t=>t.unit==='µA')&&r.choice.next)
    return '总电流在按图范围内，继续测 '+r.choice.next.label;
   return '仍有 '+r.pool.length+' 种解释'+(r.compatible?'，包括按图装配':'，按图装配已排除');
  }
  const pin=p=>'红笔 '+p.red+'（'+p.from+'） · 黑笔 '+p.black+'（'+p.to+'）';
+ const unitFor=x=>x.key.endsWith('/total')||x.key.startsWith('delta/')?'µA':'mV';
+ const deltaLine=t=>'A₁ '+fmt(t.beforeUA,6)+' → B '+fmt(t.duringUA,6)+' → A₂ '+fmt(t.afterUA,6)+' µA　·　变化 '+fmt(t.value,6)+' µA';
+ const deltaTitle=t=>[t.device,t.site].filter(Boolean).join(' · ');
+ function deltaAdvice(t){
+  const limit=Math.floor(t.radiusBelowUA*1e4)/1e4;
+  return '只改变 '+deltaTitle(t)+'。A 为'+t.labelA+'，B 为'+t.labelB+'，随后恢复 A。若两倍单次电流误差加其余负载最大变化小于 '+fmt(limit,4)+' µA，当前 '+t.bands.length+' 种解释按变化量最多剩 '+t.worst+' 种。';
+ }
+ function traceLines(t){
+  const v=t.options;
+  return [(t.synthetic?'合成波形':'用户导入的波形')+' · '+v.channel+' = '+v.bLevel+' 对应 B · '+t.points+' 点 · '+fmt(t.durationMS,6)+' ms · 最大间隔 '+fmt(t.maxGapMS,6)+' ms',
+   ...t.guardPins.map(g=>'静默通道 '+g.channel+' → '+g.pin+'（'+g.net+'） · 全记录采样均为 '+g.level+(g.pad?' · 焊盘 X '+g.pad.x+'、Y '+g.pad.y+' mil':' · 仅按网表核对')),
+   ...(t.otherChanges.length?['还有 '+t.otherChanges.join('、')+' 发生变化，未作为静默条件核对。请先确认与其他负载的关系。']:[]),
+   '三段首尾各避开 '+v.trimMS+' ms · 间隔限制 '+v.maxGapMS+' ms · 段内峰峰值限制 '+v.maxSpanUA+' µA',
+   ...t.windows.map((w,i)=>['A₁','B','A₂'][i]+'　'+fmt(w.fromMS,6)+' 至 '+fmt(w.toMS,6)+' ms　·　'+(w.last-w.first+1)+' 个采样间隔　·　均值 '+fmt(w.meanUA,6)+' µA　·　峰峰值 '+fmt(w.maxUA-w.minUA,6)+' µA'),
+   '本记录可按采样摘要复算，未保存原始 CSV。确认原始数据时请重新导入。'];
+ }
+ function auditIntro(a){
+  if(!a)return '';
+  if(a.skipped)return a.reason;
+  return '末组对照前后，含清单外阻值的解释数 '+a.before+' → '+a.after+(a.added.length?'，新增反推 '+a.added.join('、'):'')+'。';
+ }
+ function auditReason(s){
+  if(s.retained)return '保留';
+  if(s.driftFloorUA===null)return '电流或其他约束不符，仅放宽背景变化仍无法解释';
+  if(!s.driftFloorUA)return '联合复算不符，未得到有效变化下限';
+  return '其他负载至少变化 '+s.driftFloorUA+' µA 才可能解释';
+ }
+ function auditLines(a){
+  if(!a)return [];
+  if(a.skipped)return [a.reason];
+  return [auditIntro(a),...a.entries.map(s=>s.label+'　'+range(s.physical,'µA',3)+'　'+auditReason(s)),
+   '下限按保守区间估算。达到下限仍须重新计算。其他负载在 B 期间的变化要独立核实。'];
+ }
+ function deltaDetails(t){
+  const lines=['单次表误差 ± '+t.errorUA+' µA · 其余负载最大变化 '+t.driftUA+' µA · 两次 A 相差 '+fmt(t.restoreUA,5)+' µA',
+   '变化取 B 减两次 A 的均值。筛查使用三个原读数。按图变化范围 '+range(t.normal.predicted,'µA',3)+'，三笔联合'+(t.normal.ok?'相容':'不相容')+'。'];
+  if(t.matches.length===1){
+   const q=t.matches[0];
+   lines.push(q.label+' · 电阻电流变化 '+range(q.physical,'µA',3)+' · 其余负载可能在 '+range(q.background,'µA',3)+' 内。');
+  }
+  if(t.audit)lines.push(...auditLines(t.audit));
+  if(t.capture)lines.push(...traceLines(t.capture));
+  return lines;
+ }
  function action(r){
+  if(unchecked(r).length)return {kind:'unverified',title:'先确认只有一个变量改变',
+   text:'未指定为静默通道的 '+unchecked(r).join('、')+' 也有变化。请核对是否影响其他负载。下方仅列出假设成立时的解释，请勿据此直接返修。'};
   const {next,verify,current,change}=r.choice;
   if(next)return {kind:'probe',title:'测 '+next.red+' 对 '+next.black+' 的电压',point:next,
    text:next.conditionLabel+'。在给定误差内，下一笔最多剩 '+next.worst+' 种解释。'};
@@ -50,6 +99,7 @@ const AssemblyReport=(()=>{
   if(change)return {kind:'change',title:'当前工况已难以区分',
    text:'可推演改变 '+change.id+' 的状态。新工况为'+change.label+'。'+
     (change.kind==='voltage'?'再比较 '+change.red+' 与 '+change.black+'。':(change.needsTighter?'现有电流误差过大。':'')+'重新核对背景电流。若两倍表误差与背景宽度之和小于 '+fmt(Math.floor(change.gapUA*1e5)/1e5,5)+' µA，单独测电流最多剩 '+change.worst+' 种。')+'请先核实跳帽用途。'};
+  if(r.choice.delta)return {kind:'delta',title:'背景未知时，比较两种工况',text:deltaAdvice(r.choice.delta)};
   if(current)return {kind:'current',title:'补一笔同边界电流',condition:current.condition,
    text:current.label+'。'+(current.needsTighter?'按之前的误差无法保证分开。':'')+'若两倍电流表绝对误差加其余电流区间宽度小于 '+fmt(Math.floor(current.gapUA*1e5)/1e5,5)+' µA，一笔最多剩 '+current.worst+' 种。须已知其他电流范围，移开电压表后单独测量。'};
   if(r.status==='conflict')return {kind:'conflict',title:'先回查读数与条件',text:'核对 mV 和 µA、表笔方向、开关状态及其他负载。多处错料和主动驱动也可能使全部单故障候选失配。'};
@@ -76,6 +126,8 @@ const AssemblyReport=(()=>{
    '',headline,a.title,a.text];
   if(a.point)out.push(pin(a.point));
   if(r.choice.change){const q=r.choice.change;out.push('切换后的预计范围',...q.bands.map(t=>t.label+'　'+range(t.range,q.kind==='voltage'?'mV':'µA')))}
+  if(r.comparisons.some(t=>t.capture?.otherChanges.length))out.push('注意另有数字通道切换。先确认是否影响其他负载，再使用定位结果。');
+  if(r.choice.delta)out.push('预计电阻电流变化，不含表误差和其余负载变化',...r.choice.delta.bands.map(t=>t.label+'　'+range(t.range,'µA',3)));
   if(r.boundary.chosen)out.push('固定电阻回路之一　'+route(r.boundary));
   const wanted=restoreList(r);
   if(wanted.length)out.push('','原工程用料 · 需与实物核对',...wanted.map(z=>[z.label,z.mpn,z.pack!==z.sku&&z.sku?z.pack:''].filter(Boolean).join('　')));
@@ -92,15 +144,16 @@ const AssemblyReport=(()=>{
    }
    if(k.skip?.length)out.push('不可测 '+k.skip.join('、'));
   }
+  for(const t of r.comparisons)out.push('',t.caption,deltaLine(t),...deltaDetails(t));
   out.push('','离散筛选经过 · 初始 '+r.count);
-  for(const t of r.history)out.push(t.caption+'　'+t.value+' '+t.unit+'　按图 '+range(t.predicted,t.unit)+'　'+(t.consistent?'相容':'超出范围')+'　'+t.before+' → '+t.after);
-  if(r.catalogConflict.length)out.push('与全部离散候选冲突的一组读数　'+r.catalogConflict.map(t=>t.caption+' '+t.value+(t.key.endsWith('/total')?' µA':' mV')).join('，'));
+  for(const t of r.history)out.push(t.caption+'　'+fmt(t.value,6)+' '+t.unit+'　按图 '+range(t.predicted,t.unit)+'　'+(t.consistent?'相容':'不相容')+'　'+t.before+' → '+t.after);
+  if(r.catalogConflict.length)out.push('与全部离散候选冲突的一组读数　'+r.catalogConflict.map(t=>t.caption+' '+fmt(t.value,6)+' '+unitFor(t)).join('，'));
   out.push('','当前解释 · 同一位号的单只错值合并为反推区间');
   for(const t of pool(r))out.push(t.label+'　'+change(t)+(a.point?'　预计表显 '+range(t.display[a.point.index]):''));
   if(!r.pool.length)out.push('无相容解释。');
   out.push('','边界与局限',...r.notes,'','仅在本机复算。手录或演练数据不代表独立实物验证。');
   return out.join('\n')+'\n';
  }
- return {fmt,range,ohm,band,all,pool,change,short,restoreList,route,verdict,pin,action,record,restore,text};
+ return {unchecked,auditIntro,auditReason,unitFor,deltaLine,deltaTitle,deltaAdvice,deltaDetails,traceLines,fmt,range,ohm,band,all,pool,change,short,restoreList,route,verdict,pin,action,record,restore,text};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=AssemblyReport;

@@ -104,6 +104,8 @@ select{flex:1;max-width:100%;padding-right:26px;text-overflow:ellipsis}
 #map .hole{fill:#10282f}
 #map .pad{cursor:crosshair}
 #map .pad:hover .rim{stroke:#a0f9cf;stroke-width:4}
+.links .switched,.links .switched small{color:#ffda78}
+#map .switchFocus{stroke:#ffca55;stroke-width:31;stroke-linecap:round}
 #map .pairLead{stroke:#557877;stroke-width:13;stroke-linecap:round}
 #map .lead{stroke:#a6c5be;stroke-width:2}
 #map .body{fill:#355356;stroke:#84aba5}
@@ -176,7 +178,11 @@ dialog::backdrop{background:#0d242973}
 #dcontent{padding:20px 23px;display:flex;flex-direction:column;gap:13px}
 #dcontent p{line-height:1.75}
 #dcontent code{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:var(--pale)}
-#derr{margin:0 22px 14px}
+#derr{margin:0 22px 14px;position:sticky;bottom:66px;z-index:6;box-shadow:0 3px 14px #6524131a}
+#abaChart svg{display:block;width:100%;border-radius:9px;background:#102f36}
+#abaChart small{display:block;margin-top:5px}
+#abaPreview p{font-size:13px}
+#abaPreview p+p{margin-top:2px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .checks{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
 .tick{font-size:14px;align-items:center;gap:5px;cursor:pointer}
@@ -188,6 +194,52 @@ dialog::backdrop{background:#0d242973}
 hr{border:0;border-top:1px solid var(--rule)}
 #active:empty{display:none}
 #passive{padding-top:10px}
+.guard-area{padding:11px 13px;border:1px solid var(--rule);border-radius:9px}
+.one-guard{display:grid;grid-template-columns:.7fr 1.5fr .6fr auto;gap:7px;align-items:end;margin-top:12px}
+.one-guard input,.one-guard select{min-width:0;width:100%;padding:6px}
+.one-guard button.link{min-height:39px}
+@media(max-width:450px){
+ .one-guard{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .one-guard .field:nth-child(2){grid-row:1;grid-column:1/-1}
+ .one-guard button.link{grid-column:1/-1;min-height:27px}
+}
+.aba-form,#abaCsv{display:flex;flex-direction:column;gap:13px}
+.aba-values,#abaSequence{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#abaSequence>div{background:var(--pale);font-size:13px;padding:10px 12px;border-radius:7px}
+#abaSequence>div:nth-child(2){background:var(--mint)}
+#abaSequence b{font-weight:650;padding-right:9px;color:var(--green)}
+.try-aba,#abaPreview{padding:12px;background:#eef8f3;border-radius:9px;font-size:14px}
+.aba-form button:not(.link){font-size:14px}
+#deltaSummary{background:#fff;border:1px solid #d6e5e1;border-left:4px solid var(--green);border-radius:10px;margin-bottom:16px;padding:14px 20px}
+.delta-row{display:grid;grid-template-columns:1fr 1fr .9fr 2fr;gap:21px;align-items:center}
+.delta-row b{color:var(--green);font-size:23px;display:block}
+.delta-row em{font-size:14px;font-style:normal}
+.delta-row p{font-size:14px;color:var(--ink)}
+.delta-log details,.delta-log small,#deltaSummary details{margin-left:0}
+.delta-log details p,#deltaSummary details p{margin-top:4px}
+.delta-forecast{padding:12px 16px;border-radius:9px;background:var(--pale)}
+.delta-forecast .row{font-size:14px;gap:4px;padding:7px 0 4px}
+.delta-forecast .row+.row{margin-top:4px;border-top:1px solid var(--rule)}
+.delta-forecast b{color:var(--green)}
+@media(max-width:820px){
+ .delta-row{grid-template-columns:repeat(3,1fr);gap:8px}
+ .delta-row>div:last-child{grid-column:1/-1}
+ .delta-row b{font-size:18px}
+ #deltaSummary{padding:12px 14px}
+}
+@media(max-width:520px){
+ .aba-values,#abaSequence{gap:8px}
+ #abaSequence>div{padding:7px 8px}
+ #abaSequence b{display:block}
+ .aba-values label>span:first-child{font-size:12px}
+ .aba-values .numeric input{padding:7px 7px 19px}
+ .aba-values .numeric small{right:7px;top:auto;bottom:1px;transform:none;font-size:11px}
+ .delta-row>div:first-child{grid-column:1/-1}
+ .delta-row{grid-template-columns:1.3fr 1fr}
+ .delta-row>div:first-child b{display:inline;margin-left:9px}
+ .delta-row small{font-size:12px}
+ .delta-forecast .row{font-size:13px}
+}
 @media(max-width:1020px){
  .card{padding:16px}.columns{gap:12px}
  #setup .field{width:286px}
@@ -238,6 +290,9 @@ hr{border:0;border-top:1px solid var(--rule)}
  .secondary{gap:5px}
  .secondary button{font-size:12px;padding:5px 8px}
  .dfoot,.dhead{padding:10px 15px}
+ .dhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .dhead h2{font-size:17px}
+ .dhead button{padding:4px 8px}
 }
 @media print{
  body{background:white}button,header .actions,.reading,.try,dialog,#toast,.choose,.secondary{display:none!important}
@@ -263,6 +318,7 @@ hr{border:0;border-top:1px solid var(--rule)}
  <div id="blank" hidden></div>
  <div id="results" hidden>
   <section id="summary" class="row"></section>
+  <section id="deltaSummary" hidden></section>
   <div id="wanted" hidden></div>
   <div class="columns">
    <section class="card" id="mapcard">
@@ -282,7 +338,7 @@ hr{border:0;border-top:1px solid var(--rule)}
 <dialog id="dialog"><div class="row dhead"><h2 id="dtitle"></h2><button type="button" data-act="close" aria-label="关闭">关闭 ×</button></div>
  <form id="form"><div id="dcontent"></div><div id="derr" role="alert" hidden></div><div class="dfoot actions"><button type="button" data-act="close">取消</button><button type="submit" class="primary" id="apply">应用</button></div></form></dialog>
 <output id="toast" role="status" hidden></output>
-<script id="pack" type="application/json">{"version":"2.16.0","refs":{"tlv758p":{"id":"tlv758p","rev":"SBVS351D","pages":37,"sha256":"fd20da7ab07b8549229aee77d6d05d9d40a90c9a05b498dad4b24c23ba3ee765","rows":{"adjust":{"page":16,"nums":[0.55]},"mapping":{"page":3,"nums":[]},"limits":{"page":5,"nums":[1.5,6,0.55,5.5]},"caps":{"page":5,"nums":[1,1,220]},"effective":{"page":5,"nums":[0.47]},"bias":{"page":6,"nums":[0.1]}}},"bme280":{"id":"bme280","rev":"BST-BME280-DS001-23","pages":60,"sha256":"a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89","rows":{"range":{"page":2,"nums":[1.71,3.6,1.2,3.6]},"abs":{"page":13,"nums":[4.25,0.3]},"pinout":{"page":38,"nums":[]},"mode":{"page":33,"nums":[2]},"address":{"page":32,"nums":[]}}},"tl072":{"id":"tl072","rev":"SLOS080W","pages":89,"sha256":"fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a","rows":{"pair":{"page":5,"nums":[]},"oprange":{"page":11,"nums":[4.5,40,4,0.1]},"grade":{"page":34,"nums":[]}}},"slva689":{"id":"slva689","rev":"SLVA689A","pages":6,"sha256":"84da7d3745364e881a72914ca609e93132c356dcc0a0461de483fa27a8669e7b","rows":{"rc":{"page":3,"nums":[0.8473]},"rise":{"page":3,"nums":[1000,300,120]},"sink":{"page":3,"nums":[3,2,0.4]}}}},"store":[{"code":"C92489","mpn":"BME280","vendor":"Bosch(博世)","pkg":"LGA-8(2.5x2.5)","datasheet":"https://item.szlcsc.com/datasheet/BME280/93682.html","state":"exact"},{"code":"C2877852","mpn":"TLV75801PDBVR","vendor":"TI(德州仪器)","pkg":"SOT-23-5","datasheet":"https://www.ti.com/cn/lit/ds/symlink/tlv758p.pdf","state":"exact"},{"code":"C8734","mpn":"STM32F103C8T6","vendor":"ST(意法半导体)","pkg":"LQFP-48(7x7)","datasheet":"https://item.szlcsc.com/datasheet/STM32F103C8T6/9243.html","state":"exact"},{"code":"C82942","mpn":"ME6211C33M5G-N","vendor":"MICRONE(南京微盟)","pkg":"SOT-23-5","datasheet":"https://item.szlcsc.com/datasheet/ME6211C33M5G-N/84106.html","state":"exact"},{"code":"C6186","mpn":"AMS1117-3.3","vendor":"Advanced Monolithic Systems","pkg":"SOT-223","datasheet":"https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html","state":"exact"},{"code":"C7950","mpn":"LM358DR2G","vendor":"onsemi(安森美)","pkg":"SOIC-8","datasheet":"https://item.szlcsc.com/datasheet/LM358DR2G/8427.html","state":"exact"},{"code":"C24112","mpn":"MPU-6050","vendor":"TDK InvenSense(应美盛)","pkg":"QFN-24-EP(4x4)","datasheet":"https://item.szlcsc.com/datasheet/MPU-6050/24852.html","state":"exact"},{"code":"C10092","mpn":"SN74HC595DR","vendor":"TI(德州仪器)","pkg":"SOIC-16","datasheet":"https://www.ti.com/cn/lit/ds/symlink/sn74hc595.pdf","state":"exact"},{"code":"C97521","mpn":"W25Q128JVSIQ","vendor":"Winbond(华邦)","pkg":"SOIC-8-208mil","datasheet":"https://item.szlcsc.com/datasheet/W25Q128JVSIQ/98729.html","state":"exact"},{"code":"C2040","mpn":"RP2040","vendor":"Raspberry Pi(树莓派)","pkg":"LQFN-56(7x7)","datasheet":"https://item.szlcsc.com/datasheet/RP2040/2392.html","state":"exact"},{"code":"C46682558","state":"missing","matches":0},{"code":"C190862","mpn":"W25Q128JVPIQ","vendor":"Winbond(华邦)","pkg":"WSON-8-EP(5x6)","datasheet":"https://item.szlcsc.com/datasheet/W25Q128JVPIQ/213201.html","state":"exact"},{"code":"C7236","mpn":"TL072CP","vendor":"TI(德州仪器)","pkg":"PDIP-8","datasheet":"https://www.ti.com/cn/lit/ds/symlink/tl072.pdf","state":"exact"},{"code":"C7593","mpn":"NE555DR","vendor":"TI(德州仪器)","pkg":"SOIC-8","datasheet":"https://www.ti.com/cn/lit/ds/symlink/sa555.pdf","state":"exact"},{"code":"C430621","mpn":"DB301V-5.0-2P-BU-P","vendor":"DORABO(地博电气)","pkg":"插件,P=5mm","datasheet":"https://item.szlcsc.com/datasheet/DB301V-5.0-2P-BU-P/426266.html","state":"exact"}],"boards":[{"id":"SQ01","name":"SQ01 · 三支路分压板","raw":{"version":"2.0.0","projectId":"9e8c49fe3b163d8380fe1a174e1bff8e20978cf4551c46890764e0bcbbe4816b","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"9dcf407cfb2b451b","Footprint":"eb63186d887a6113","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"a04fe8d9dc472352","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"e4b314a1b852f3ee","Footprint":"e51746bf52245cf0","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"21d2922b7054d9be","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"1fccde72d80d4bca","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"783dd1f15cd592cf","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"dd504c69c76196a1","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"e5ad02e591681400","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge6","Relevance":"[]","Name":"7.5k","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"7.5k","DeviceName":"7.5k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"73123b6d0945b70b","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_A","Designator":"TP3","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge7","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"TAP_A","DeviceName":"TAP_A","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"035ec96b3217c9ba","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge8","Relevance":"[]","Name":"3.9k","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"3.9k","DeviceName":"3.9k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"014c819a227984cc","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP1","Symbol":"a9086b277a68f628","Unique ID":"gge9","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"d4e3a978c065d963","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge10","Relevance":"[]","Name":"33k","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"33k","DeviceName":"33k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"960108480b6aef5b","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_B","Designator":"TP4","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge11","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"TAP_B","DeviceName":"TAP_B","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"5b0a255db72e4c24","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"22k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"22k","DeviceName":"22k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"016314b362c8f8c2","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP2","Symbol":"a9086b277a68f628","Unique ID":"gge13","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R6","Device":"b55e06e2c7811de9","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge14","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"baa807196886eb1a","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_C","Designator":"TP5","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"TAP_C","DeviceName":"TAP_C","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge16":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R7","Device":"882674c6f17780ad","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge16","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I17","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge17":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"feabab7b8ecfa8d8","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP3","Symbol":"a9086b277a68f628","Unique ID":"gge17","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I18","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"TAP_A":{"net":"TAP_A","ruleMap":{"TrackPhysics":""}},"RET_A":{"net":"RET_A","ruleMap":{"TrackPhysics":""}},"TAP_B":{"net":"TAP_B","ruleMap":{"TrackPhysics":""}},"RET_B":{"net":"RET_B","ruleMap":{"TrackPhysics":""}},"TAP_C":{"net":"TAP_C","ruleMap":{"TrackPhysics":""}},"RET_C":{"net":"RET_C","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":1950,"y":995,"side":1},{"id":"JP2","x":1950,"y":690,"side":1},{"id":"JP3","x":1950,"y":385,"side":1},{"id":"R1","x":500,"y":1280,"side":1},{"id":"R2","x":500,"y":995,"side":1},{"id":"R3","x":1340,"y":995,"side":1},{"id":"R4","x":500,"y":690,"side":1},{"id":"R5","x":1340,"y":690,"side":1},{"id":"R6","x":500,"y":385,"side":1},{"id":"R7","x":1340,"y":385,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":920,"y":995,"side":1},{"id":"TP4","x":920,"y":690,"side":1},{"id":"TP5","x":920,"y":385,"side":1}],"pads":[{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"RET_A","x":1900,"y":995,"layer":12},{"id":"JP1","no":"2","net":"GND","x":2000,"y":995,"layer":12},{"id":"JP2","no":"1","net":"RET_B","x":1900,"y":690,"layer":12},{"id":"JP2","no":"2","net":"GND","x":2000,"y":690,"layer":12},{"id":"JP3","no":"1","net":"RET_C","x":1900,"y":385,"layer":12},{"id":"JP3","no":"2","net":"GND","x":2000,"y":385,"layer":12},{"id":"R1","no":"1","net":"DUT","x":300,"y":1280,"layer":12},{"id":"R1","no":"2","net":"GND","x":700,"y":1280,"layer":12},{"id":"R2","no":"1","net":"DUT","x":300,"y":995,"layer":12},{"id":"R2","no":"2","net":"TAP_A","x":700,"y":995,"layer":12},{"id":"R3","no":"1","net":"TAP_A","x":1140,"y":995,"layer":12},{"id":"R3","no":"2","net":"RET_A","x":1540,"y":995,"layer":12},{"id":"R4","no":"1","net":"DUT","x":300,"y":690,"layer":12},{"id":"R4","no":"2","net":"TAP_B","x":700,"y":690,"layer":12},{"id":"R5","no":"1","net":"TAP_B","x":1140,"y":690,"layer":12},{"id":"R5","no":"2","net":"RET_B","x":1540,"y":690,"layer":12},{"id":"R6","no":"1","net":"DUT","x":300,"y":385,"layer":12},{"id":"R6","no":"2","net":"TAP_C","x":700,"y":385,"layer":12},{"id":"R7","no":"1","net":"TAP_C","x":1140,"y":385,"layer":12},{"id":"R7","no":"2","net":"RET_C","x":1540,"y":385,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"TAP_A","x":920,"y":995,"layer":12},{"id":"TP4","no":"1","net":"TAP_B","x":920,"y":690,"layer":12},{"id":"TP5","no":"1","net":"TAP_C","x":920,"y":385,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}},{"id":"SQ02","name":"SQ02 · 双线总线板","raw":{"version":"2.0.0","projectId":"27ed89f92ba9a76a075215a1acb3c67dc78d51d8afc2f48ff6858dcd143a1103","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"13122c10447fc743","Footprint":"c65656ebe67b1e11","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"3225c85b0994f585","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"5faa212e9acd5030","Footprint":"a2aec010a15567d5","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"56f426394393ccea","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"9c59b8c31326a8e5","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"88e24be5e5ec169b","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"50d19206a277b565","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"88e24be5e5ec169b","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"f570a88f8b07a189","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"07e18016ad3e94dd","Footprint":"968841d6cc02c85e","PCB Layer":"Default","Name":"AT24C02C-PUM","Designator":"U1","Symbol":"5e36e2f5bf6e42f9","Unique ID":"gge6","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"AT24C02C-PUM","DeviceName":"AT24C02C-PUM","FootprintName":"SQ_PDIP8_7P62"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"A0","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"A1","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"A2","number":"3","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}},"4":{"name":"GND","number":"4","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"4"}},"5":{"name":"SDA","number":"5","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"5"}},"6":{"name":"SCL","number":"6","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"6"}},"7":{"name":"WP","number":"7","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"7"}},"8":{"name":"VCC","number":"8","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"8"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C1","Device":"59dd239c6214d9e6","Footprint":"9e2c247f530d8b3f","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge7","Relevance":"[]","Name":"100nF","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"100nF","DeviceName":"100nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"08efb4730c46f56c","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge8","Relevance":"[]","Name":"9.1k","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"9.1k","DeviceName":"9.1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"6f2265caefcf3bd9","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge9","Relevance":"[]","Name":"2.2k","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"2.2k","DeviceName":"2.2k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"e986eaed038534f2","Footprint":"5004acb95adbcbbf","PCB Layer":"Default","Name":"SHUNT","Designator":"JP1","Symbol":"f30150b2b46b4206","Unique ID":"gge10","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"64498d13e98e9f48","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"SCL","Designator":"TP3","Symbol":"88e24be5e5ec169b","Unique ID":"gge11","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"SCL","DeviceName":"SCL","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"6f5331fe185c3c41","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"9.1k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"9.1k","DeviceName":"9.1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"1e1c56408f68b9a8","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge13","Relevance":"[]","Name":"2.2k","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"2.2k","DeviceName":"2.2k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"2af0b79f3babe444","Footprint":"5004acb95adbcbbf","PCB Layer":"Default","Name":"SHUNT","Designator":"JP2","Symbol":"f30150b2b46b4206","Unique ID":"gge14","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"6603eb7717fe6ab2","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"SDA","Designator":"TP4","Symbol":"88e24be5e5ec169b","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"SDA","DeviceName":"SDA","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"SCL":{"net":"SCL","ruleMap":{"TrackPhysics":""}},"SDA":{"net":"SDA","ruleMap":{"TrackPhysics":""}},"RET_SCL":{"net":"RET_SCL","ruleMap":{"TrackPhysics":""}},"RET_SDA":{"net":"RET_SDA","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"C1","x":580,"y":1090,"side":1},{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":2150,"y":875,"side":1},{"id":"JP2","x":2150,"y":350,"side":1},{"id":"R1","x":500,"y":1280,"side":1},{"id":"R2","x":1230,"y":1140,"side":1},{"id":"R3","x":1700,"y":875,"side":1},{"id":"R4","x":1230,"y":615,"side":1},{"id":"R5","x":1700,"y":350,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":1220,"y":875,"side":1},{"id":"TP4","x":1220,"y":350,"side":1},{"id":"U1","x":480,"y":760,"side":1}],"pads":[{"id":"C1","no":"1","net":"GND","x":530,"y":1090,"layer":12},{"id":"C1","no":"2","net":"DUT","x":630,"y":1090,"layer":12},{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"RET_SCL","x":2100,"y":875,"layer":12},{"id":"JP1","no":"2","net":"GND","x":2200,"y":875,"layer":12},{"id":"JP2","no":"1","net":"RET_SDA","x":2100,"y":350,"layer":12},{"id":"JP2","no":"2","net":"GND","x":2200,"y":350,"layer":12},{"id":"R1","no":"1","net":"DUT","x":300,"y":1280,"layer":12},{"id":"R1","no":"2","net":"GND","x":700,"y":1280,"layer":12},{"id":"R2","no":"1","net":"DUT","x":1030,"y":1140,"layer":12},{"id":"R2","no":"2","net":"SCL","x":1430,"y":1140,"layer":12},{"id":"R3","no":"1","net":"SCL","x":1500,"y":875,"layer":12},{"id":"R3","no":"2","net":"RET_SCL","x":1900,"y":875,"layer":12},{"id":"R4","no":"1","net":"DUT","x":1030,"y":615,"layer":12},{"id":"R4","no":"2","net":"SDA","x":1430,"y":615,"layer":12},{"id":"R5","no":"1","net":"SDA","x":1500,"y":350,"layer":12},{"id":"R5","no":"2","net":"RET_SDA","x":1900,"y":350,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"SCL","x":1220,"y":875,"layer":12},{"id":"TP4","no":"1","net":"SDA","x":1220,"y":350,"layer":12},{"id":"U1","no":"1","net":"GND","x":330,"y":910,"layer":12},{"id":"U1","no":"2","net":"GND","x":330,"y":810,"layer":12},{"id":"U1","no":"3","net":"GND","x":330,"y":710,"layer":12},{"id":"U1","no":"4","net":"GND","x":330,"y":610,"layer":12},{"id":"U1","no":"5","net":"SDA","x":630,"y":610,"layer":12},{"id":"U1","no":"6","net":"SCL","x":630,"y":710,"layer":12},{"id":"U1","no":"7","net":"DUT","x":630,"y":810,"layer":12},{"id":"U1","no":"8","net":"DUT","x":630,"y":910,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}},{"id":"SQ03","name":"SQ03 · 定时脉冲板","raw":{"version":"2.0.0","projectId":"37c275399e0efe293b992ff013aeadf8a58bf641e499f70da833df74f7441ded","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"ceac168890eb8ed8","Footprint":"bd8b0e71efc1e722","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"a8a4349c37d1066e","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"299f5416952cf1b4","Footprint":"1d2d7490cf25586e","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"afa788f86a1be40d","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"0ad38447059bdc5c","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"efb1680581f701a7","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"442347a793598ada","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"efb1680581f701a7","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"4de511b8187ee0c3","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"a366023d8a83eb4a","Footprint":"a7861b81a4e44668","PCB Layer":"Default","Name":"TLC555CP","Designator":"U1","Symbol":"80374c773fc4a45d","Unique ID":"gge6","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"TLC555CP","DeviceName":"TLC555CP","FootprintName":"SQ_PDIP8_7P62"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"GND","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"TRIG","number":"2","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"OUT","number":"3","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}},"4":{"name":"RESET","number":"4","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"4"}},"5":{"name":"CONT","number":"5","net":"CONT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"5"}},"6":{"name":"THRES","number":"6","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"6"}},"7":{"name":"DISCH","number":"7","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"7"}},"8":{"name":"VDD","number":"8","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"8"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C1","Device":"884836d209071159","Footprint":"83defa502cccd48e","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge7","Relevance":"[]","Name":"100nF","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"100nF","DeviceName":"100nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C2","Device":"77d6ef1d028c5d8c","Footprint":"2b8b52ffa1c24ad9","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge8","Relevance":"[]","Name":"1uF","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"1uF","DeviceName":"1uF","FootprintName":"SQ_FILM_P5"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C3","Device":"808516a31b5ef84a","Footprint":"83defa502cccd48e","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge9","Relevance":"[]","Name":"10nF","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"10nF","DeviceName":"10nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"CONT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C4","Device":"8e0a2b96c3ebf300","Footprint":"2b8b52ffa1c24ad9","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge10","Relevance":"[]","Name":"1uF","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"1uF","DeviceName":"1uF","FootprintName":"SQ_FILM_P5"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"d082a4003891ef9d","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge11","Relevance":"[]","Name":"1M","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"1M","DeviceName":"1M","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"21cf711dfb7b5f9c","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"107k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"107k","DeviceName":"107k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"76d07b137efa96ac","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"OUT","Designator":"TP3","Symbol":"efb1680581f701a7","Unique ID":"gge13","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"OUT","DeviceName":"OUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"38d9559ebfa67833","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge14","Relevance":"[]","Name":"4.7k","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"4.7k","DeviceName":"4.7k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DRIVE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"d41f5f56a256693e","Footprint":"61db1652e5a91c95","PCB Layer":"Default","Name":"MODE","Designator":"JP1","Symbol":"3aec2cf0a122b21e","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"MODE","DeviceName":"MODE","FootprintName":"SQ_MODE_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"A","number":"1","net":"DRIVE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"W","number":"2","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"B","number":"3","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}}}},"gge16":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"3887224ec601f00e","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge16","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I17","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge17":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"96396bf3241906b4","Footprint":"b3a37aff508d6558","PCB Layer":"Default","Name":"AO3401A","Designator":"Q1","Symbol":"d0fe967a1d1d4327","Unique ID":"gge17","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I18","Description":"","Value":"AO3401A","DeviceName":"AO3401A","FootprintName":"SQ_FET_SOT23_GSD"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"G","number":"1","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"S","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"D","number":"3","net":"LOAD","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}}}},"gge18":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"ae02186b15ea7577","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"DUT","Designator":"TP4","Symbol":"efb1680581f701a7","Unique ID":"gge18","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I19","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge19":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R6","Device":"0a8209fa1e6165e7","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge19","Relevance":"[]","Name":"1k","Reuse Block":"","Group ID":"","Channel ID":"$1I20","Description":"","Value":"1k","DeviceName":"1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"LOAD","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"DIS":{"net":"DIS","ruleMap":{"TrackPhysics":""}},"RC":{"net":"RC","ruleMap":{"TrackPhysics":""}},"OUT":{"net":"OUT","ruleMap":{"TrackPhysics":""}},"CONT":{"net":"CONT","ruleMap":{"TrackPhysics":""}},"DRIVE":{"net":"DRIVE","ruleMap":{"TrackPhysics":""}},"GATE":{"net":"GATE","ruleMap":{"TrackPhysics":""}},"LOAD":{"net":"LOAD","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"C1","x":630,"y":1150,"side":1},{"id":"C2","x":581.6,"y":1340,"side":1},{"id":"C3","x":730,"y":505,"side":1},{"id":"C4","x":1068.4,"y":620,"side":1},{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":1400,"y":310,"side":1},{"id":"Q1","x":1800,"y":770,"side":1},{"id":"R1","x":1930,"y":1290,"side":1},{"id":"R2","x":1170,"y":1130,"side":1},{"id":"R3","x":1170,"y":870,"side":1},{"id":"R4","x":570,"y":310,"side":1},{"id":"R5","x":1930,"y":1050,"side":1},{"id":"R6","x":1940,"y":470,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":200,"y":460,"side":1},{"id":"TP4","x":1550,"y":600,"side":1},{"id":"U1","x":530,"y":840,"side":1}],"pads":[{"id":"C1","no":"1","net":"GND","x":580,"y":1150,"layer":12},{"id":"C1","no":"2","net":"VIN","x":680,"y":1150,"layer":12},{"id":"C2","no":"1","net":"GND","x":483.2,"y":1340,"layer":12},{"id":"C2","no":"2","net":"VIN","x":680,"y":1340,"layer":12},{"id":"C3","no":"1","net":"CONT","x":680,"y":505,"layer":12},{"id":"C3","no":"2","net":"GND","x":780,"y":505,"layer":12},{"id":"C4","no":"1","net":"RC","x":970,"y":620,"layer":12},{"id":"C4","no":"2","net":"GND","x":1166.8,"y":620,"layer":12},{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"DRIVE","x":1300,"y":310,"layer":12},{"id":"JP1","no":"2","net":"GATE","x":1400,"y":310,"layer":12},{"id":"JP1","no":"3","net":"GND","x":1500,"y":310,"layer":12},{"id":"Q1","no":"1","net":"GATE","x":1752.8,"y":807.4,"layer":1},{"id":"Q1","no":"2","net":"DUT","x":1752.8,"y":732.6,"layer":1},{"id":"Q1","no":"3","net":"LOAD","x":1847.2,"y":770,"layer":1},{"id":"R1","no":"1","net":"DUT","x":1730,"y":1290,"layer":12},{"id":"R1","no":"2","net":"GND","x":2130,"y":1290,"layer":12},{"id":"R2","no":"1","net":"VIN","x":970,"y":1130,"layer":12},{"id":"R2","no":"2","net":"DIS","x":1370,"y":1130,"layer":12},{"id":"R3","no":"1","net":"RC","x":970,"y":870,"layer":12},{"id":"R3","no":"2","net":"DIS","x":1370,"y":870,"layer":12},{"id":"R4","no":"1","net":"OUT","x":370,"y":310,"layer":12},{"id":"R4","no":"2","net":"DRIVE","x":770,"y":310,"layer":12},{"id":"R5","no":"1","net":"VIN","x":1730,"y":1050,"layer":12},{"id":"R5","no":"2","net":"GATE","x":2130,"y":1050,"layer":12},{"id":"R6","no":"1","net":"LOAD","x":1740,"y":470,"layer":12},{"id":"R6","no":"2","net":"GND","x":2140,"y":470,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"OUT","x":200,"y":460,"layer":12},{"id":"TP4","no":"1","net":"DUT","x":1550,"y":600,"layer":12},{"id":"U1","no":"1","net":"GND","x":380,"y":990,"layer":12},{"id":"U1","no":"2","net":"RC","x":380,"y":890,"layer":12},{"id":"U1","no":"3","net":"OUT","x":380,"y":790,"layer":12},{"id":"U1","no":"4","net":"VIN","x":380,"y":690,"layer":12},{"id":"U1","no":"5","net":"CONT","x":680,"y":690,"layer":12},{"id":"U1","no":"6","net":"RC","x":680,"y":790,"layer":12},{"id":"U1","no":"7","net":"DIS","x":680,"y":890,"layer":12},{"id":"U1","no":"8","net":"VIN","x":680,"y":990,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}}],"cases":[{"id":"start","label":"电流正常，下一笔测哪里","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0}}]}},{"id":"swap","label":"同样电流，分压异常","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":2171}]}]}},{"id":"unknown","label":"装了清单外的电阻","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":240.77,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":1568}]}]}},{"id":"jumper","label":"漏焊还是跳帽没接通","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":10,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":3297}]}]}},{"id":"nominal","label":"A 支路正常后怎么查","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":1129}]}]}},{"id":"collision","label":"两种装法读数重叠","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A","RET_B","RET_C"],"totalUA":526.38,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":38.5}]}]}},{"id":"twin","label":"总线电压不足以定位","board":1,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_SCL"],"readings":[{"point":"node:SCL","mv":2657}]}]}},{"id":"dynamic","label":"动态节点能否静态反推","board":2,"config":{"origin":"plan","from":"VIN","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":[]}]}}],"custom":null}</script>
+<script id="pack" type="application/json">{"version":"2.17.0","refs":{"tlv758p":{"id":"tlv758p","rev":"SBVS351D","pages":37,"sha256":"fd20da7ab07b8549229aee77d6d05d9d40a90c9a05b498dad4b24c23ba3ee765","rows":{"adjust":{"page":16,"nums":[0.55]},"mapping":{"page":3,"nums":[]},"limits":{"page":5,"nums":[1.5,6,0.55,5.5]},"caps":{"page":5,"nums":[1,1,220]},"effective":{"page":5,"nums":[0.47]},"bias":{"page":6,"nums":[0.1]}}},"bme280":{"id":"bme280","rev":"BST-BME280-DS001-23","pages":60,"sha256":"a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89","rows":{"range":{"page":2,"nums":[1.71,3.6,1.2,3.6]},"abs":{"page":13,"nums":[4.25,0.3]},"pinout":{"page":38,"nums":[]},"mode":{"page":33,"nums":[2]},"address":{"page":32,"nums":[]}}},"tl072":{"id":"tl072","rev":"SLOS080W","pages":89,"sha256":"fe3d275e497ff4d08cb4f3e5e32f762ae8bd12fd6065e085ad69916265a58f9a","rows":{"pair":{"page":5,"nums":[]},"oprange":{"page":11,"nums":[4.5,40,4,0.1]},"grade":{"page":34,"nums":[]}}},"slva689":{"id":"slva689","rev":"SLVA689A","pages":6,"sha256":"84da7d3745364e881a72914ca609e93132c356dcc0a0461de483fa27a8669e7b","rows":{"rc":{"page":3,"nums":[0.8473]},"rise":{"page":3,"nums":[1000,300,120]},"sink":{"page":3,"nums":[3,2,0.4]}}}},"store":[{"code":"C92489","mpn":"BME280","vendor":"Bosch(博世)","pkg":"LGA-8(2.5x2.5)","datasheet":"https://item.szlcsc.com/datasheet/BME280/93682.html","state":"exact"},{"code":"C2877852","mpn":"TLV75801PDBVR","vendor":"TI(德州仪器)","pkg":"SOT-23-5","datasheet":"https://www.ti.com/cn/lit/ds/symlink/tlv758p.pdf","state":"exact"},{"code":"C8734","mpn":"STM32F103C8T6","vendor":"ST(意法半导体)","pkg":"LQFP-48(7x7)","datasheet":"https://item.szlcsc.com/datasheet/STM32F103C8T6/9243.html","state":"exact"},{"code":"C82942","mpn":"ME6211C33M5G-N","vendor":"MICRONE(南京微盟)","pkg":"SOT-23-5","datasheet":"https://item.szlcsc.com/datasheet/ME6211C33M5G-N/84106.html","state":"exact"},{"code":"C6186","mpn":"AMS1117-3.3","vendor":"Advanced Monolithic Systems","pkg":"SOT-223","datasheet":"https://item.szlcsc.com/datasheet/AMS1117-3.3/6652.html","state":"exact"},{"code":"C7950","mpn":"LM358DR2G","vendor":"onsemi(安森美)","pkg":"SOIC-8","datasheet":"https://item.szlcsc.com/datasheet/LM358DR2G/8427.html","state":"exact"},{"code":"C24112","mpn":"MPU-6050","vendor":"TDK InvenSense(应美盛)","pkg":"QFN-24-EP(4x4)","datasheet":"https://item.szlcsc.com/datasheet/MPU-6050/24852.html","state":"exact"},{"code":"C10092","mpn":"SN74HC595DR","vendor":"TI(德州仪器)","pkg":"SOIC-16","datasheet":"https://www.ti.com/cn/lit/ds/symlink/sn74hc595.pdf","state":"exact"},{"code":"C97521","mpn":"W25Q128JVSIQ","vendor":"Winbond(华邦)","pkg":"SOIC-8-208mil","datasheet":"https://item.szlcsc.com/datasheet/W25Q128JVSIQ/98729.html","state":"exact"},{"code":"C2040","mpn":"RP2040","vendor":"Raspberry Pi(树莓派)","pkg":"LQFN-56(7x7)","datasheet":"https://item.szlcsc.com/datasheet/RP2040/2392.html","state":"exact"},{"code":"C46682558","state":"missing","matches":0},{"code":"C190862","mpn":"W25Q128JVPIQ","vendor":"Winbond(华邦)","pkg":"WSON-8-EP(5x6)","datasheet":"https://item.szlcsc.com/datasheet/W25Q128JVPIQ/213201.html","state":"exact"},{"code":"C7236","mpn":"TL072CP","vendor":"TI(德州仪器)","pkg":"PDIP-8","datasheet":"https://www.ti.com/cn/lit/ds/symlink/tl072.pdf","state":"exact"},{"code":"C7593","mpn":"NE555DR","vendor":"TI(德州仪器)","pkg":"SOIC-8","datasheet":"https://www.ti.com/cn/lit/ds/symlink/sa555.pdf","state":"exact"},{"code":"C430621","mpn":"DB301V-5.0-2P-BU-P","vendor":"DORABO(地博电气)","pkg":"插件,P=5mm","datasheet":"https://item.szlcsc.com/datasheet/DB301V-5.0-2P-BU-P/426266.html","state":"exact"}],"boards":[{"id":"SQ01","name":"SQ01 · 三支路分压板","raw":{"version":"2.0.0","projectId":"9e8c49fe3b163d8380fe1a174e1bff8e20978cf4551c46890764e0bcbbe4816b","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"9dcf407cfb2b451b","Footprint":"eb63186d887a6113","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"a04fe8d9dc472352","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"e4b314a1b852f3ee","Footprint":"e51746bf52245cf0","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"21d2922b7054d9be","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"1fccde72d80d4bca","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"783dd1f15cd592cf","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"dd504c69c76196a1","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"e5ad02e591681400","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge6","Relevance":"[]","Name":"7.5k","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"7.5k","DeviceName":"7.5k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"73123b6d0945b70b","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_A","Designator":"TP3","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge7","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"TAP_A","DeviceName":"TAP_A","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"035ec96b3217c9ba","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge8","Relevance":"[]","Name":"3.9k","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"3.9k","DeviceName":"3.9k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"014c819a227984cc","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP1","Symbol":"a9086b277a68f628","Unique ID":"gge9","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_A","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"d4e3a978c065d963","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge10","Relevance":"[]","Name":"33k","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"33k","DeviceName":"33k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"960108480b6aef5b","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_B","Designator":"TP4","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge11","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"TAP_B","DeviceName":"TAP_B","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"5b0a255db72e4c24","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"22k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"22k","DeviceName":"22k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"016314b362c8f8c2","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP2","Symbol":"a9086b277a68f628","Unique ID":"gge13","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_B","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R6","Device":"b55e06e2c7811de9","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge14","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"baa807196886eb1a","Footprint":"7d3d224239be83a2","PCB Layer":"Default","Name":"TAP_C","Designator":"TP5","Symbol":"9fba6dc4b8f81eff","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"TAP_C","DeviceName":"TAP_C","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge16":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R7","Device":"882674c6f17780ad","Footprint":"1c17a1a3b33056c5","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge16","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I17","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"TAP_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge17":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"feabab7b8ecfa8d8","Footprint":"1aca325cc9a2867d","PCB Layer":"Default","Name":"SHUNT","Designator":"JP3","Symbol":"a9086b277a68f628","Unique ID":"gge17","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I18","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_C","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"TAP_A":{"net":"TAP_A","ruleMap":{"TrackPhysics":""}},"RET_A":{"net":"RET_A","ruleMap":{"TrackPhysics":""}},"TAP_B":{"net":"TAP_B","ruleMap":{"TrackPhysics":""}},"RET_B":{"net":"RET_B","ruleMap":{"TrackPhysics":""}},"TAP_C":{"net":"TAP_C","ruleMap":{"TrackPhysics":""}},"RET_C":{"net":"RET_C","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":1950,"y":995,"side":1},{"id":"JP2","x":1950,"y":690,"side":1},{"id":"JP3","x":1950,"y":385,"side":1},{"id":"R1","x":500,"y":1280,"side":1},{"id":"R2","x":500,"y":995,"side":1},{"id":"R3","x":1340,"y":995,"side":1},{"id":"R4","x":500,"y":690,"side":1},{"id":"R5","x":1340,"y":690,"side":1},{"id":"R6","x":500,"y":385,"side":1},{"id":"R7","x":1340,"y":385,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":920,"y":995,"side":1},{"id":"TP4","x":920,"y":690,"side":1},{"id":"TP5","x":920,"y":385,"side":1}],"pads":[{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"RET_A","x":1900,"y":995,"layer":12},{"id":"JP1","no":"2","net":"GND","x":2000,"y":995,"layer":12},{"id":"JP2","no":"1","net":"RET_B","x":1900,"y":690,"layer":12},{"id":"JP2","no":"2","net":"GND","x":2000,"y":690,"layer":12},{"id":"JP3","no":"1","net":"RET_C","x":1900,"y":385,"layer":12},{"id":"JP3","no":"2","net":"GND","x":2000,"y":385,"layer":12},{"id":"R1","no":"1","net":"DUT","x":300,"y":1280,"layer":12},{"id":"R1","no":"2","net":"GND","x":700,"y":1280,"layer":12},{"id":"R2","no":"1","net":"DUT","x":300,"y":995,"layer":12},{"id":"R2","no":"2","net":"TAP_A","x":700,"y":995,"layer":12},{"id":"R3","no":"1","net":"TAP_A","x":1140,"y":995,"layer":12},{"id":"R3","no":"2","net":"RET_A","x":1540,"y":995,"layer":12},{"id":"R4","no":"1","net":"DUT","x":300,"y":690,"layer":12},{"id":"R4","no":"2","net":"TAP_B","x":700,"y":690,"layer":12},{"id":"R5","no":"1","net":"TAP_B","x":1140,"y":690,"layer":12},{"id":"R5","no":"2","net":"RET_B","x":1540,"y":690,"layer":12},{"id":"R6","no":"1","net":"DUT","x":300,"y":385,"layer":12},{"id":"R6","no":"2","net":"TAP_C","x":700,"y":385,"layer":12},{"id":"R7","no":"1","net":"TAP_C","x":1140,"y":385,"layer":12},{"id":"R7","no":"2","net":"RET_C","x":1540,"y":385,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"TAP_A","x":920,"y":995,"layer":12},{"id":"TP4","no":"1","net":"TAP_B","x":920,"y":690,"layer":12},{"id":"TP5","no":"1","net":"TAP_C","x":920,"y":385,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}},{"id":"SQ02","name":"SQ02 · 双线总线板","raw":{"version":"2.0.0","projectId":"27ed89f92ba9a76a075215a1acb3c67dc78d51d8afc2f48ff6858dcd143a1103","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"13122c10447fc743","Footprint":"c65656ebe67b1e11","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"3225c85b0994f585","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"5faa212e9acd5030","Footprint":"a2aec010a15567d5","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"56f426394393ccea","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"9c59b8c31326a8e5","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"88e24be5e5ec169b","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"50d19206a277b565","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"88e24be5e5ec169b","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"f570a88f8b07a189","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"07e18016ad3e94dd","Footprint":"968841d6cc02c85e","PCB Layer":"Default","Name":"AT24C02C-PUM","Designator":"U1","Symbol":"5e36e2f5bf6e42f9","Unique ID":"gge6","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"AT24C02C-PUM","DeviceName":"AT24C02C-PUM","FootprintName":"SQ_PDIP8_7P62"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"A0","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"A1","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"A2","number":"3","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}},"4":{"name":"GND","number":"4","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"4"}},"5":{"name":"SDA","number":"5","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"5"}},"6":{"name":"SCL","number":"6","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"6"}},"7":{"name":"WP","number":"7","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"7"}},"8":{"name":"VCC","number":"8","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"8"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C1","Device":"59dd239c6214d9e6","Footprint":"9e2c247f530d8b3f","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge7","Relevance":"[]","Name":"100nF","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"100nF","DeviceName":"100nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"08efb4730c46f56c","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge8","Relevance":"[]","Name":"9.1k","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"9.1k","DeviceName":"9.1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"6f2265caefcf3bd9","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge9","Relevance":"[]","Name":"2.2k","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"2.2k","DeviceName":"2.2k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"e986eaed038534f2","Footprint":"5004acb95adbcbbf","PCB Layer":"Default","Name":"SHUNT","Designator":"JP1","Symbol":"f30150b2b46b4206","Unique ID":"gge10","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"64498d13e98e9f48","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"SCL","Designator":"TP3","Symbol":"88e24be5e5ec169b","Unique ID":"gge11","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"SCL","DeviceName":"SCL","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"SCL","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"6f5331fe185c3c41","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"9.1k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"9.1k","DeviceName":"9.1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"1e1c56408f68b9a8","Footprint":"18bd8c910e569832","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge13","Relevance":"[]","Name":"2.2k","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"2.2k","DeviceName":"2.2k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"RET_SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"2af0b79f3babe444","Footprint":"5004acb95adbcbbf","PCB Layer":"Default","Name":"SHUNT","Designator":"JP2","Symbol":"f30150b2b46b4206","Unique ID":"gge14","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"SHUNT","DeviceName":"SHUNT","FootprintName":"SQ_SHUNT_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"L","number":"1","net":"RET_SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"R","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"6603eb7717fe6ab2","Footprint":"85eacd309ff65a6d","PCB Layer":"Default","Name":"SDA","Designator":"TP4","Symbol":"88e24be5e5ec169b","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"SDA","DeviceName":"SDA","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"SDA","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"SCL":{"net":"SCL","ruleMap":{"TrackPhysics":""}},"SDA":{"net":"SDA","ruleMap":{"TrackPhysics":""}},"RET_SCL":{"net":"RET_SCL","ruleMap":{"TrackPhysics":""}},"RET_SDA":{"net":"RET_SDA","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"C1","x":580,"y":1090,"side":1},{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":2150,"y":875,"side":1},{"id":"JP2","x":2150,"y":350,"side":1},{"id":"R1","x":500,"y":1280,"side":1},{"id":"R2","x":1230,"y":1140,"side":1},{"id":"R3","x":1700,"y":875,"side":1},{"id":"R4","x":1230,"y":615,"side":1},{"id":"R5","x":1700,"y":350,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":1220,"y":875,"side":1},{"id":"TP4","x":1220,"y":350,"side":1},{"id":"U1","x":480,"y":760,"side":1}],"pads":[{"id":"C1","no":"1","net":"GND","x":530,"y":1090,"layer":12},{"id":"C1","no":"2","net":"DUT","x":630,"y":1090,"layer":12},{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"RET_SCL","x":2100,"y":875,"layer":12},{"id":"JP1","no":"2","net":"GND","x":2200,"y":875,"layer":12},{"id":"JP2","no":"1","net":"RET_SDA","x":2100,"y":350,"layer":12},{"id":"JP2","no":"2","net":"GND","x":2200,"y":350,"layer":12},{"id":"R1","no":"1","net":"DUT","x":300,"y":1280,"layer":12},{"id":"R1","no":"2","net":"GND","x":700,"y":1280,"layer":12},{"id":"R2","no":"1","net":"DUT","x":1030,"y":1140,"layer":12},{"id":"R2","no":"2","net":"SCL","x":1430,"y":1140,"layer":12},{"id":"R3","no":"1","net":"SCL","x":1500,"y":875,"layer":12},{"id":"R3","no":"2","net":"RET_SCL","x":1900,"y":875,"layer":12},{"id":"R4","no":"1","net":"DUT","x":1030,"y":615,"layer":12},{"id":"R4","no":"2","net":"SDA","x":1430,"y":615,"layer":12},{"id":"R5","no":"1","net":"SDA","x":1500,"y":350,"layer":12},{"id":"R5","no":"2","net":"RET_SDA","x":1900,"y":350,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"SCL","x":1220,"y":875,"layer":12},{"id":"TP4","no":"1","net":"SDA","x":1220,"y":350,"layer":12},{"id":"U1","no":"1","net":"GND","x":330,"y":910,"layer":12},{"id":"U1","no":"2","net":"GND","x":330,"y":810,"layer":12},{"id":"U1","no":"3","net":"GND","x":330,"y":710,"layer":12},{"id":"U1","no":"4","net":"GND","x":330,"y":610,"layer":12},{"id":"U1","no":"5","net":"SDA","x":630,"y":610,"layer":12},{"id":"U1","no":"6","net":"SCL","x":630,"y":710,"layer":12},{"id":"U1","no":"7","net":"DUT","x":630,"y":810,"layer":12},{"id":"U1","no":"8","net":"DUT","x":630,"y":910,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}},{"id":"SQ03","name":"SQ03 · 定时脉冲板","raw":{"version":"2.0.0","projectId":"37c275399e0efe293b992ff013aeadf8a58bf641e499f70da833df74f7441ded","components":{"gge1":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"ceac168890eb8ed8","Footprint":"bd8b0e71efc1e722","PCB Layer":"Default","Name":"3V3 IN","Designator":"J1","Symbol":"a8a4349c37d1066e","Unique ID":"gge1","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I2","Description":"","Value":"3V3 IN","DeviceName":"3V3 IN","FootprintName":"SQ_DC_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"GND","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge2":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"299f5416952cf1b4","Footprint":"1d2d7490cf25586e","PCB Layer":"Default","Name":"I METER","Designator":"J2","Symbol":"afa788f86a1be40d","Unique ID":"gge2","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I3","Description":"","Value":"I METER","DeviceName":"I METER","FootprintName":"SQ_METER_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"IN","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"OUT","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge3":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"0ad38447059bdc5c","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"DUT","Designator":"TP1","Symbol":"efb1680581f701a7","Unique ID":"gge3","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I4","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge4":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"442347a793598ada","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"GND","Designator":"TP2","Symbol":"efb1680581f701a7","Unique ID":"gge4","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I5","Description":"","Value":"GND","DeviceName":"GND","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge5":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R1","Device":"4de511b8187ee0c3","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge5","Relevance":"[]","Name":"330k","Reuse Block":"","Group ID":"","Channel ID":"$1I6","Description":"","Value":"330k","DeviceName":"330k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge6":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"a366023d8a83eb4a","Footprint":"a7861b81a4e44668","PCB Layer":"Default","Name":"TLC555CP","Designator":"U1","Symbol":"80374c773fc4a45d","Unique ID":"gge6","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I7","Description":"","Value":"TLC555CP","DeviceName":"TLC555CP","FootprintName":"SQ_PDIP8_7P62"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"GND","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"TRIG","number":"2","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"OUT","number":"3","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}},"4":{"name":"RESET","number":"4","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"4"}},"5":{"name":"CONT","number":"5","net":"CONT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"5"}},"6":{"name":"THRES","number":"6","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"6"}},"7":{"name":"DISCH","number":"7","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"7"}},"8":{"name":"VDD","number":"8","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"8"}}}},"gge7":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C1","Device":"884836d209071159","Footprint":"83defa502cccd48e","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge7","Relevance":"[]","Name":"100nF","Reuse Block":"","Group ID":"","Channel ID":"$1I8","Description":"","Value":"100nF","DeviceName":"100nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge8":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C2","Device":"77d6ef1d028c5d8c","Footprint":"2b8b52ffa1c24ad9","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge8","Relevance":"[]","Name":"1uF","Reuse Block":"","Group ID":"","Channel ID":"$1I9","Description":"","Value":"1uF","DeviceName":"1uF","FootprintName":"SQ_FILM_P5"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge9":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C3","Device":"808516a31b5ef84a","Footprint":"83defa502cccd48e","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge9","Relevance":"[]","Name":"10nF","Reuse Block":"","Group ID":"","Channel ID":"$1I10","Description":"","Value":"10nF","DeviceName":"10nF","FootprintName":"SQ_MLCC_P2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"CONT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge10":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"C4","Device":"8e0a2b96c3ebf300","Footprint":"2b8b52ffa1c24ad9","PCB Layer":"Default","Symbol":"84d5bcea93c1d8f2","Unique ID":"gge10","Relevance":"[]","Name":"1uF","Reuse Block":"","Group ID":"","Channel ID":"$1I11","Description":"","Value":"1uF","DeviceName":"1uF","FootprintName":"SQ_FILM_P5"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge11":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R2","Device":"d082a4003891ef9d","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge11","Relevance":"[]","Name":"1M","Reuse Block":"","Group ID":"","Channel ID":"$1I12","Description":"","Value":"1M","DeviceName":"1M","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge12":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R3","Device":"21cf711dfb7b5f9c","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge12","Relevance":"[]","Name":"107k","Reuse Block":"","Group ID":"","Channel ID":"$1I13","Description":"","Value":"107k","DeviceName":"107k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"RC","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DIS","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge13":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"76d07b137efa96ac","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"OUT","Designator":"TP3","Symbol":"efb1680581f701a7","Unique ID":"gge13","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I14","Description":"","Value":"OUT","DeviceName":"OUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge14":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R4","Device":"38d9559ebfa67833","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge14","Relevance":"[]","Name":"4.7k","Reuse Block":"","Group ID":"","Channel ID":"$1I15","Description":"","Value":"4.7k","DeviceName":"4.7k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"OUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"DRIVE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge15":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"d41f5f56a256693e","Footprint":"61db1652e5a91c95","PCB Layer":"Default","Name":"MODE","Designator":"JP1","Symbol":"3aec2cf0a122b21e","Unique ID":"gge15","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I16","Description":"","Value":"MODE","DeviceName":"MODE","FootprintName":"SQ_MODE_2P54"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"A","number":"1","net":"DRIVE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"W","number":"2","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"B","number":"3","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}}}},"gge16":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R5","Device":"3887224ec601f00e","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge16","Relevance":"[]","Name":"100k","Reuse Block":"","Group ID":"","Channel ID":"$1I17","Description":"","Value":"100k","DeviceName":"100k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"VIN","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}},"gge17":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"96396bf3241906b4","Footprint":"b3a37aff508d6558","PCB Layer":"Default","Name":"AO3401A","Designator":"Q1","Symbol":"d0fe967a1d1d4327","Unique ID":"gge17","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I18","Description":"","Value":"AO3401A","DeviceName":"AO3401A","FootprintName":"SQ_FET_SOT23_GSD"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"G","number":"1","net":"GATE","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"S","number":"2","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}},"3":{"name":"D","number":"3","net":"LOAD","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"3"}}}},"gge18":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Device":"ae02186b15ea7577","Footprint":"9cf7632bb8892072","PCB Layer":"Default","Name":"DUT","Designator":"TP4","Symbol":"efb1680581f701a7","Unique ID":"gge18","Relevance":"[]","Reuse Block":"","Group ID":"","Channel ID":"$1I19","Description":"","Value":"DUT","DeviceName":"DUT","FootprintName":"SQ_POST_1P"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"T","number":"1","net":"DUT","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}}}},"gge19":{"props":{"Add into BOM":"yes","Convert to PCB":"yes","Designator":"R6","Device":"0a8209fa1e6165e7","Footprint":"e1fff701d6b6e3ca","PCB Layer":"Default","Symbol":"dd106a1f05582744","Unique ID":"gge19","Relevance":"[]","Name":"1k","Reuse Block":"","Group ID":"","Channel ID":"$1I20","Description":"","Value":"1k","DeviceName":"1k","FootprintName":"SQ_AXIAL_10P16"},"altLibs":{"devices":[],"footprints":[]},"pinInfoMap":{"1":{"name":"1","number":"1","net":"LOAD","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"1"}},"2":{"name":"2","number":"2","net":"GND","pinClass":"","pinDifferentialPairClass":"","props":{"Pin Number":"2"}}}}},"designRule":{"trackPhysics":{"copperThickness1oz":{"name":"copperThickness1oz","isDefault":true,"unit":"mm","strokeValue":{"common":{"min":0.127,"max":2.54,"default":0.254}}},"copperThickness2oz":{"name":"copperThickness2oz","isDefault":false,"unit":"mm","strokeValue":{"common":{"min":0.203,"max":2.54,"default":0.254}}}},"netRule":{"VIN":{"net":"VIN","ruleMap":{"TrackPhysics":""}},"GND":{"net":"GND","ruleMap":{"TrackPhysics":""}},"DUT":{"net":"DUT","ruleMap":{"TrackPhysics":""}},"DIS":{"net":"DIS","ruleMap":{"TrackPhysics":""}},"RC":{"net":"RC","ruleMap":{"TrackPhysics":""}},"OUT":{"net":"OUT","ruleMap":{"TrackPhysics":""}},"CONT":{"net":"CONT","ruleMap":{"TrackPhysics":""}},"DRIVE":{"net":"DRIVE","ruleMap":{"TrackPhysics":""}},"GATE":{"net":"GATE","ruleMap":{"TrackPhysics":""}},"LOAD":{"net":"LOAD","ruleMap":{"TrackPhysics":""}}}},"differentialPair":{},"netClass":{},"equalLengthNetGroup":{},"differentialPairGroups":{}},"sch":{"version":"4.1.128.eafc08c8","pages":1,"passed":true,"overlaps":0,"issues":[]},"pcb":{"name":"PCB1","parts":[{"id":"C1","x":630,"y":1150,"side":1},{"id":"C2","x":581.6,"y":1340,"side":1},{"id":"C3","x":730,"y":505,"side":1},{"id":"C4","x":1068.4,"y":620,"side":1},{"id":"J1","x":980,"y":1650,"side":1},{"id":"J2","x":1450,"y":1650,"side":1},{"id":"JP1","x":1400,"y":310,"side":1},{"id":"Q1","x":1800,"y":770,"side":1},{"id":"R1","x":1930,"y":1290,"side":1},{"id":"R2","x":1170,"y":1130,"side":1},{"id":"R3","x":1170,"y":870,"side":1},{"id":"R4","x":570,"y":310,"side":1},{"id":"R5","x":1930,"y":1050,"side":1},{"id":"R6","x":1940,"y":470,"side":1},{"id":"TP1","x":1830,"y":1650,"side":1},{"id":"TP2","x":2050,"y":1650,"side":1},{"id":"TP3","x":200,"y":460,"side":1},{"id":"TP4","x":1550,"y":600,"side":1},{"id":"U1","x":530,"y":840,"side":1}],"pads":[{"id":"C1","no":"1","net":"GND","x":580,"y":1150,"layer":12},{"id":"C1","no":"2","net":"VIN","x":680,"y":1150,"layer":12},{"id":"C2","no":"1","net":"GND","x":483.2,"y":1340,"layer":12},{"id":"C2","no":"2","net":"VIN","x":680,"y":1340,"layer":12},{"id":"C3","no":"1","net":"CONT","x":680,"y":505,"layer":12},{"id":"C3","no":"2","net":"GND","x":780,"y":505,"layer":12},{"id":"C4","no":"1","net":"RC","x":970,"y":620,"layer":12},{"id":"C4","no":"2","net":"GND","x":1166.8,"y":620,"layer":12},{"id":"J1","no":"1","net":"VIN","x":1030,"y":1650,"layer":12},{"id":"J1","no":"2","net":"GND","x":930,"y":1650,"layer":12},{"id":"J2","no":"1","net":"VIN","x":1400,"y":1650,"layer":12},{"id":"J2","no":"2","net":"DUT","x":1500,"y":1650,"layer":12},{"id":"JP1","no":"1","net":"DRIVE","x":1300,"y":310,"layer":12},{"id":"JP1","no":"2","net":"GATE","x":1400,"y":310,"layer":12},{"id":"JP1","no":"3","net":"GND","x":1500,"y":310,"layer":12},{"id":"Q1","no":"1","net":"GATE","x":1752.8,"y":807.4,"layer":1},{"id":"Q1","no":"2","net":"DUT","x":1752.8,"y":732.6,"layer":1},{"id":"Q1","no":"3","net":"LOAD","x":1847.2,"y":770,"layer":1},{"id":"R1","no":"1","net":"DUT","x":1730,"y":1290,"layer":12},{"id":"R1","no":"2","net":"GND","x":2130,"y":1290,"layer":12},{"id":"R2","no":"1","net":"VIN","x":970,"y":1130,"layer":12},{"id":"R2","no":"2","net":"DIS","x":1370,"y":1130,"layer":12},{"id":"R3","no":"1","net":"RC","x":970,"y":870,"layer":12},{"id":"R3","no":"2","net":"DIS","x":1370,"y":870,"layer":12},{"id":"R4","no":"1","net":"OUT","x":370,"y":310,"layer":12},{"id":"R4","no":"2","net":"DRIVE","x":770,"y":310,"layer":12},{"id":"R5","no":"1","net":"VIN","x":1730,"y":1050,"layer":12},{"id":"R5","no":"2","net":"GATE","x":2130,"y":1050,"layer":12},{"id":"R6","no":"1","net":"LOAD","x":1740,"y":470,"layer":12},{"id":"R6","no":"2","net":"GND","x":2140,"y":470,"layer":12},{"id":"TP1","no":"1","net":"DUT","x":1830,"y":1650,"layer":12},{"id":"TP2","no":"1","net":"GND","x":2050,"y":1650,"layer":12},{"id":"TP3","no":"1","net":"OUT","x":200,"y":460,"layer":12},{"id":"TP4","no":"1","net":"DUT","x":1550,"y":600,"layer":12},{"id":"U1","no":"1","net":"GND","x":380,"y":990,"layer":12},{"id":"U1","no":"2","net":"RC","x":380,"y":890,"layer":12},{"id":"U1","no":"3","net":"OUT","x":380,"y":790,"layer":12},{"id":"U1","no":"4","net":"VIN","x":380,"y":690,"layer":12},{"id":"U1","no":"5","net":"CONT","x":680,"y":690,"layer":12},{"id":"U1","no":"6","net":"RC","x":680,"y":790,"layer":12},{"id":"U1","no":"7","net":"DIS","x":680,"y":890,"layer":12},{"id":"U1","no":"8","net":"VIN","x":680,"y":990,"layer":12}],"drc":{"state":"passed","total":0,"failed":0},"ratlines":0}}],"cases":[{"id":"start","label":"电流正常，下一笔测哪里","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0}}]}},{"id":"swap","label":"同样电流，分压异常","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":2171}]}]}},{"id":"unknown","label":"装了清单外的电阻","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":240.77,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":1568}]}]}},{"id":"jumper","label":"漏焊还是跳帽没接通","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":10,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":3297}]}]}},{"id":"nominal","label":"A 支路正常后怎么查","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A"],"totalUA":299.47,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":1129}]}]}},{"id":"collision","label":"两种装法读数重叠","board":0,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_A","RET_B","RET_C"],"totalUA":526.38,"currentErrorUA":1,"otherUA":{"lo":0,"hi":0},"readings":[{"point":"node:TAP_A","mv":38.5}]}]}},{"id":"twin","label":"总线电压不足以定位","board":1,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_SCL"],"readings":[{"point":"node:SCL","mv":2657}]}]}},{"id":"dynamic","label":"动态节点能否静态反推","board":2,"config":{"origin":"plan","from":"VIN","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":[]}]}},{"id":"background","label":"背景电流未知，往返对照","board":1,"config":{"origin":"scenario","from":"DUT","ref":"GND","sourceV":3.3,"sourceErrorMV":5,"resTolerancePct":1,"meterMOhm":10,"meterTolerancePct":1,"meterErrorMV":2,"conditions":[{"low":["RET_SCL"],"readings":[{"point":"node:SCL","mv":2657}]},{"low":[]}],"comparisons":[{"a":1,"b":0,"beforeUA":650,"duringUA":942.4,"afterUA":650.6,"errorUA":1,"driftUA":2}]}}],"custom":null,"traceDemo":{"text":"# SenseQ: synthetic\n# SQ02 single controlled transition and recovery. D0 marks condition B, not bus voltage.\ntime_ms,current_uA,D0\n0,900.0,0\n1,649.8,0\n2,650.2,0\n3,649.8,0\n4,650.2,0\n5,649.8,0\n6,650.2,0\n7,649.8,0\n8,650.2,0\n9,649.8,0\n10,650.2,0\n11,1300.0,0\n12,1260.0,1\n13,942.2,1\n14,942.6,1\n15,942.2,1\n16,942.6,1\n17,942.2,1\n18,942.6,1\n19,942.2,1\n20,942.6,1\n21,942.2,1\n22,942.6,1\n23,1300.0,1\n24,1580.0,0\n25,650.4,0\n26,650.8,0\n27,650.4,0\n28,650.8,0\n29,650.4,0\n30,650.8,0\n31,650.4,0\n32,650.8,0\n33,650.4,0\n34,650.8,0\n35,1300.0,0\n36,0.0,0\n","options":{"a":1,"b":0,"site":"RET_SCL","errorUA":1,"driftUA":2,"trace":{"channel":"D0","bLevel":1,"trimMS":2,"maxGapMS":1.2,"maxSpanUA":0.8}},"manual":{"a":1,"b":0,"beforeUA":650,"duringUA":942.4,"afterUA":650.6,"errorUA":1,"driftUA":2},"quiet":"# SenseQ: synthetic\n# SQ02 single controlled transition and recovery. D0 marks condition B, not bus voltage.\ntime_ms,current_uA,D0,D1\n0,900.0,0,1\n1,649.8,0,1\n2,650.2,0,1\n3,649.8,0,1\n4,650.2,0,1\n5,649.8,0,1\n6,650.2,0,1\n7,649.8,0,1\n8,650.2,0,1\n9,649.8,0,1\n10,650.2,0,1\n11,1300.0,0,1\n12,1260.0,1,1\n13,942.2,1,1\n14,942.6,1,1\n15,942.2,1,1\n16,942.6,1,1\n17,942.2,1,1\n18,942.6,1,1\n19,942.2,1,1\n20,942.6,1,1\n21,942.2,1,1\n22,942.6,1,1\n23,1300.0,1,1\n24,1580.0,0,1\n25,650.4,0,1\n26,650.8,0,1\n27,650.4,0,1\n28,650.8,0,1\n29,650.4,0,1\n30,650.8,0,1\n31,650.4,0,1\n32,650.8,0,1\n33,650.4,0,1\n34,650.8,0,1\n35,1300.0,0,1\n36,0.0,0,1\n","changed":"# SenseQ: synthetic\n# SQ02 single controlled transition and recovery. D0 marks condition B, not bus voltage.\ntime_ms,current_uA,D0,D1\n0,900.0,0,1\n1,649.8,0,1\n2,650.2,0,1\n3,649.8,0,1\n4,650.2,0,1\n5,649.8,0,1\n6,650.2,0,1\n7,649.8,0,1\n8,650.2,0,1\n9,649.8,0,1\n10,650.2,0,1\n11,1300.0,0,1\n12,1260.0,1,0\n13,942.2,1,0\n14,942.6,1,0\n15,942.2,1,0\n16,942.6,1,0\n17,942.2,1,0\n18,942.6,1,0\n19,942.2,1,0\n20,942.6,1,0\n21,942.2,1,0\n22,942.6,1,0\n23,1300.0,1,0\n24,1580.0,0,1\n25,650.4,0,1\n26,650.8,0,1\n27,650.4,0,1\n28,650.8,0,1\n29,650.4,0,1\n30,650.8,0,1\n31,650.4,0,1\n32,650.8,0,1\n33,650.4,0,1\n34,650.8,0,1\n35,1300.0,0,1\n36,0.0,0,1\n","guard":{"a":1,"b":0,"site":"RET_SCL","errorUA":1,"driftUA":2,"trace":{"channel":"D0","bLevel":1,"trimMS":2,"maxGapMS":1.2,"maxSpanUA":0.8,"guards":[{"channel":"D1","pin":"U1.5","level":1}]}}}}</script>
 <script id="transfer" type="application/json">null</script>
 <script>'use strict';
 // A constrained static circuit reviewer. Assumptions are independent of the net labels.
@@ -2161,6 +2217,493 @@ if(typeof module!=='undefined'&&module.exports)module.exports=ProbeMap;
 
 ;
 'use strict';
+// Read meter exports line-by-line. The first sample covers [t0,t1) and the
+// final timestamp is the right endpoint. Never decimate before integration.
+function createMeterCSV(){
+ const maxBytes=256*1024*1024,maxPoints=8000001;
+ const norm=q=>q.trim().toLowerCase().replace(/[\ufeff\s"'\(\)\[\]_-]/g,'').replace(/[µμ]/g,'u');
+ const times={times:1,timems:1e-3,timeus:1e-6,ts:1,tms:1e-3,tus:1e-6,'时间s':1,'时间ms':1e-3,'时间us':1e-6,timestamps:1,timestampms:1e-3,timestampus:1e-6};
+ const amps={currenta:1e6,currentma:1e3,currentua:1,currentna:1e-3,ia:1e6,ima:1e3,iua:1,ina:1e-3,'电流a':1e6,'电流ma':1e3,'电流ua':1,'电流na':1e-3};
+ const number=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i;
+ const unquote=x=>x.trim().replace(/^"([^"]*)"$/,'$1');
+ function reader(options={}){
+  let ts=new Float64Array(4096),ua=new Float64Array(4096),bits=null,length=0,line=0,header=null,phase=0,step=null,tail='',chars=0;
+  const info={format:'CSV',assumption:null};
+  // Nordic CSV D0-D7 is ordered from D0 on the left. The packed
+  // representation below is internal, not the Nordic session file format.
+  function digital(fields){
+    const slots=new Array(8).fill(-1);
+    let packed=-1,mask=0;
+    for(const [i,s] of fields.entries()){
+      const k=unquote(s).trim().toUpperCase();
+      if(k==='D0-D7'){
+        if(packed>=0)throw Error('数字通道 D0-D7 重复。');
+        packed=i;
+      }else if(/^D[0-7]$/.test(k)){
+        const d=Number(k[1]);
+        if(slots[d]>=0)throw Error('数字通道 '+k+' 重复。');
+        slots[d]=i;mask|=1<<d;
+      }
+    }
+    if(packed<0&&!mask)return null;
+    bits=new Uint16Array(ts.length);
+    info.digitalMask=packed>=0?255:mask;
+    return {slots,packed};
+  }
+  function readBits(fields,logic){
+    const s=logic.packed>=0?unquote(fields[logic.packed]).toUpperCase():null;
+    if(s!==null&&!/^[01X-]{8}$/.test(s))throw Error('第 '+line+' 行 D0-D7 应为 8 位 0、1、X 或 -，请检查前导零。');
+    let word=0;
+    for(let d=0;d<8;d++){
+      const col=logic.slots[d];
+      const v=col<0?(s===null?'-':s[d]):unquote(fields[col]).toUpperCase();
+      if(v.length!==1||!'-01X'.includes(v))throw Error('第 '+line+' 行 D'+d+' 值无效。仅接受 0、1、X 或 -。');
+      if(col>=0&&s!==null&&v!==s[d])throw Error('第 '+line+' 行合并字段与 D'+d+' 不一致。');
+      word|='-01X'.indexOf(v)<<(2*d);
+    }
+    return word;
+  }
+  function setup(raw){
+    if(phase===0&&raw==='14585A Exported Waveform'){
+      if(options.keysightSA!==true)throw Error('14585A 表头缺少单位。请先核实时间为秒、电流为安，再明确选择 --keysight-s-a。');
+      phase=1;return;
+    }
+    if(phase===1){
+      const v=raw.match(/^Sampling Period:\s*(\S+)$/);
+      if(!v||!number.test(v[1])||!Number.isFinite(+v[1])||!(+v[1]>0))throw Error('14585A 采样周期缺失或无效');
+      step=+v[1];phase=2;return;
+    }
+    if(phase===2){if(!/^Date:.+/.test(raw))throw Error('14585A 的日期头不完整');phase=3;return}
+    if(phase===3){
+      if(!/^Time,File\d+ Instrument [A-Z] Channel \d+ Current Avg$/.test(raw))throw Error('14585A 只支持单通道 Time 与 Current Avg，请确认通道后重新导出');
+      info.format='Keysight 14585A';info.assumption='按用户指定解释为秒与安培，原始表头未标单位';info.stepSeconds=step;
+      header={sep:',',cols:2,ti:0,ai:1,st:1,su:1e6};return;
+    }
+    const sep=[',','\t',';'].find(x=>raw.includes(x));if(!sep)throw Error('首行示例为 time_ms,current_uA');
+    const fields=raw.split(sep),head=fields.map(norm);
+    const find=map=>{const indexes=head.map((q,i)=>Object.hasOwn(map,q)?i:-1).filter(i=>i>=0);return indexes.length===1?indexes[0]:-1};
+    const ti=find(times),ai=find(amps);
+    if(ti<0||ai<0)throw Error('表头需有一列时间和一列电流，单位不可省略。例如 time_ms,current_uA 或 Time (s),Current (mA)。');
+    if(/MA\s*[)"'\]\s]*$/.test(fields[ai]))throw Error('MA 和 mA 不同，请明确电流单位');
+    if(head[ti]==='timestampms'&&head[ai]==='currentua')info.format='Timestamp(ms) / Current(uA)';
+    header={sep,cols:head.length,ti,ai,st:times[head[ti]],su:amps[head[ai]],logic:digital(fields)};
+  }
+  function row(raw){
+   line++;
+   if(raw.length>65536)throw Error('第 '+line+' 行超过 65536 字符');
+   const s=raw.trim();
+   if(!s)return;
+   if(s.startsWith('#')){
+     // This opt-in flag is sticky. A later comment cannot undo it.
+     if(/^#\s*senseq\s*:\s*synthetic$/i.test(s))info.declaredSynthetic=true;
+     return;
+   }
+   if(!header)return setup(s);
+   const {ti,ai,sep,cols,st,su}=header;
+   let a,b,word;
+   if(cols===2&&ti===0&&ai===1&&!s.includes('"')){
+     const mid=s.indexOf(sep);
+     if(mid>0){a=s.slice(0,mid).trim();b=s.slice(mid+1).trim()}
+   }else{
+     const fields=s.split(sep);if(fields.length===cols){a=unquote(fields[ti]);b=unquote(fields[ai]);if(header.logic)word=readBits(fields,header.logic)}
+   }
+   if(!a||!b||!number.test(a)||!number.test(b))throw Error('数据第 '+line+' 行格式不符，需使用小数点且不含千分位');
+   const t=+a*st,u=+b*su;
+   if(!Number.isFinite(t)||!Number.isFinite(u)||Math.abs(u)>1e12||Math.abs(t)>1e13)throw Error('第 '+line+' 行数据超出范围');
+   if(length&&t<=ts[length-1])throw Error('时间列必须严格递增，请检查时间戳回绕或重复采样。第 '+line+' 行');
+   if(length&&step&&Math.abs(t-ts[length-1]-step)>Math.max(1e-12,step*.001))throw Error('第 '+line+' 行的时间间隔与 14585A 标注的采样周期不符');
+   if(length>=maxPoints)throw Error('记录超过 8000001 个采样点。请截取包含完整活动周期的时段');
+   if(length===ts.length){
+     const cap=Math.min(maxPoints,2*length);
+     const nextT=new Float64Array(cap),nextU=new Float64Array(cap);
+     nextT.set(ts);nextU.set(ua);ts=nextT;ua=nextU;
+     if(bits){const tmp=new Uint16Array(cap);tmp.set(bits);bits=tmp}
+   }
+   if(bits)bits[length]=word;
+   ts[length]=t;ua[length++]=u;
+  }
+  function push(chunk){
+   if(typeof chunk!=='string'||(chars+=chunk.length)>maxBytes)throw Error('电流记录限 256 MiB 的 CSV 文本');
+   const data=tail+chunk;
+   let i=0,j;while((j=data.indexOf('\n',i))!==-1){row(data.slice(i,j));i=j+1}
+   tail=data.slice(i);if(tail.length>65536)throw Error('CSV 行过长或换行无效');
+  }
+  function finish(){
+   if(tail)row(tail);
+   if(!header||length<2)throw Error('需要表头及至少两个电流采样点');
+   const series=length<=65536&&!bits?Array.from({length},(_,i)=>({t:ts[i],u:ua[i]})):{dense:true,length,t:ts.subarray(0,length),u:ua.subarray(0,length)};
+   if(bits){series.bits=bits.subarray(0,length);series.digitalMask=info.digitalMask}
+   return {series,info};
+  }
+  return {push,finish};
+ }
+ function parse(text,options){const r=reader(options);r.push(text);return r.finish()}
+ async function stream(input,options={}){
+   const out=reader(options),decoder=new TextDecoder('utf-8',{fatal:true});
+   let count=0,step=0;
+   for await(const part of input){
+     count+=part.byteLength;
+     if(count>maxBytes)throw Error('电流记录限 256 MiB');
+     out.push(decoder.decode(part,{stream:true}));
+     if(options.progress&&count>=step){options.progress(count);step=count+1048576}
+   }
+   out.push(decoder.decode());return out.finish();
+ }
+ // Weighted order statistic. Keep durations paired with their original
+ // current as values are partitioned in place. No per-sample object sorting.
+ function quantiles(amplitude,seconds,duration){
+   const swap=(i,j)=>{
+     const a=amplitude[i],d=seconds[i];amplitude[i]=amplitude[j];seconds[i]=seconds[j];amplitude[j]=a;seconds[j]=d;
+   };
+   const pick=q=>{
+     let lo=0,hi=amplitude.length-1,goal=q*duration;
+     let seed=124987;
+     while(lo<hi){
+       seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+       const pivot=amplitude[lo+Math.floor(seed/4294967296*(hi-lo+1))];
+       let a=lo,b=hi,i=lo,left=0,mid=0;
+       while(i<=b){
+        const value=amplitude[i];
+        if(value<pivot){left+=seconds[i];swap(a++,i++)}
+        else if(value>pivot)swap(i,b--);
+        else{mid+=seconds[i];i++}
+       }
+       if(a>lo&&goal<=left+1e-12*duration)hi=a-1;
+       else if(b<hi&&goal>left+mid+1e-12*duration){goal-=left+mid;lo=b+1}
+       else return pivot;
+     }
+     return amplitude[lo];
+   };
+   const p10=pick(.1),median=pick(.5),p90=pick(.9);
+   seconds.sort();
+   return {p10,median,p90,typical:seconds[Math.floor(seconds.length/2)]};
+ }
+ return {maxBytes,maxPoints,reader,parse,stream,quantiles};
+}
+const MeterCSV=createMeterCSV();
+if(typeof module!=='undefined')module.exports=MeterCSV;
+
+;
+'use strict';
+// Cut exactly A-B-A at a user-declared digital marker. Do not choose a
+// "good looking" set of three windows from a longer recording.
+const AssemblyTrace=(()=>{
+ const node=typeof require==='function';
+ const CSV=node?require('./meter.js'):MeterCSV;
+ const {fingerprint}=node?require('./network.js'):Network;
+ const {fields,number}= (node?require('./isolation.js'):Isolation).input;
+ const maxBytes=16*1024*1024;
+ function bind(guards,site,context){
+  if(!guards?.length)return [];
+  if(!context?.board)throw Error('核对静默通道需要打开相应的工程。');
+  const {board:b,from,ref}=context,{ix}=b;
+  const used=new Set([ix.net(site),ix.net(from),ix.net(ref)]);
+  const names=new Map();
+  for(const [id,pins] of ix.pins)for(const p of pins)names.set(p.pin,{...p,id});
+  return guards.map(g=>{
+   const target=names.get(g.pin);
+   if(!target||ix.dups.has(g.pin))throw Error('找不到唯一的静默引脚 '+g.pin+'，请查看实际位号和脚号。');
+   if(used.has(target.id))throw Error('静默引脚必须独立于变化网络、两端电源和其他静默网络，含零欧连接。');
+   used.add(target.id);
+   const pad=b.map.ok&&b.map.pads.find(x=>x.key===g.pin);
+   return {...g,net:target.net,pad:pad?{x:pad.x,y:pad.y,layer:pad.layer}:null};
+  });
+ }
+ function guardConfig(items,channel){
+  if(items===undefined)return;
+  if(!Array.isArray(items)||items.length>7)throw Error('静默通道须为最多 7 项的数组。');
+  const used=new Set([channel]);
+  for(const item of items){
+   fields(item,['channel','pin','level'],'静默通道');
+   if(typeof item.channel!=='string'||!/^D[0-7]$/.test(item.channel)||used.has(item.channel)||![0,1].includes(item.level))
+    throw Error('静默通道须与同步标记不同，每路只能出现一次，并指定应保持的 0 或 1。');
+   if(typeof item.pin!=='string'||!item.pin.trim()||item.pin.length>140)throw Error('静默通道需指定原理图脚号，例如 U1.5。');
+   used.add(item.channel);
+  }
+ }
+ function options(v){
+  fields(v,['channel','bLevel','trimMS','maxGapMS','maxSpanUA','guards'],'往返采样条件');
+  if(typeof v.channel!=='string'||!/^D[0-7]$/.test(v.channel)||![0,1].includes(v.bLevel))throw Error('指定一个同步通道 D0 至 D7 及工况 B 对应的 0 或 1。');
+  number(v.trimMS,0,1e8,'每段两端避开时间 ms');
+  number(v.maxGapMS,1e-7,1e8,'最大采样间隔 ms');
+  number(v.maxSpanUA,0,1e8,'段内允许的峰峰值 µA');
+  guardConfig(v.guards,v.channel);
+  return v;
+ }
+ const fail=x=>{throw Error(x)};
+ const key=['beforeUA','duringUA','afterUA'];
+ const tag=['A1','B','A2'];
+ const near=(x,y)=>Math.abs(x-y)<=1e-8+Math.max(Math.abs(x),Math.abs(y))*1e-10;
+ // A record contains the derived statistics, not a copy of the source CSV.
+ // Replaying the summary does not authenticate the original acquisition.
+ function validate(item,origin,site,context){
+  const t=item.capture;
+  fields(t,['options','site','synthetic','points','maxGapMS','durationMS','windows','stamp','guardPins','otherChanges'],'采样摘要');
+  const cfg=options(t.options),expected=bind(cfg.guards,site,context);
+  if(fingerprint(expected)!==fingerprint(t.guardPins))throw Error('静默引脚与工程或焊盘快照不匹配。');
+  if(!Array.isArray(t.otherChanges)||t.otherChanges.length>7||t.otherChanges.some(k=>typeof k!=='string'||!/^D[0-7]$/.test(k)))throw Error('额外通道记录不符。');
+  if(!site||t.site!==site)throw Error('采样标记与所选变化网络不一致。');
+  if(typeof t.synthetic!=='boolean'||t.synthetic&&origin!=='scenario')throw Error('标明合成的波形只能用于演练。');
+  if(!Number.isInteger(t.points)||t.points<10||t.points>CSV.maxPoints)fail('采样点数不符。');
+  number(t.maxGapMS,0,cfg.maxGapMS+1e-8,'采样间隔 ms');
+  number(t.durationMS,1e-10,1e12,'记录时长 ms');
+  if(!(t.maxGapMS>0)||!Array.isArray(t.windows)||t.windows.length!==3)fail('需要完整的三段采样记录。');
+  let end=0,prev=-1;
+  for(const [i,w] of t.windows.entries()){
+   fields(w,['first','last','fromMS','toMS','meanUA','minUA','maxUA','chargeUAs'],'采样窗口');
+   if(!Number.isInteger(w.first)||!Number.isInteger(w.last)||w.first<=prev||w.last>=t.points-1||w.last-w.first<2)
+    fail(tag[i]+' 稳态段不足三个采样间隔，或采样编号有重叠。');
+   for(const k of ['fromMS','toMS','meanUA','minUA','maxUA','chargeUAs'])number(w[k],0,1e20,'采样摘要');
+   if(!near(w.fromMS,end+cfg.trimMS)||!(w.toMS>w.fromMS)||w.minUA>w.meanUA+1e-8||w.maxUA<w.meanUA-1e-8||
+    !near(w.chargeUAs,w.meanUA*(w.toMS-w.fromMS)/1000)||item[key[i]]!==w.meanUA)fail('窗口与读数不符，请从原始 CSV 重新导入。');
+   if(w.maxUA-w.minUA>cfg.maxSpanUA+1e-8)fail(tag[i]+' 稳态段峰峰值 '+Number((w.maxUA-w.minUA).toPrecision(6))+' µA 超出限制。请复核是否仍有脉冲、切换或噪声。');
+   end=w.toMS+cfg.trimMS;prev=w.last;
+  }
+  const {stamp,...body}=t;
+  if(!near(end,t.durationMS)||stamp!=='aba1-'+fingerprint(body))throw Error('采样摘要已变化，请从原始 CSV 重新提取。');
+  return t;
+ }
+ function extract(text,opts,origin,site,context,preview=null){
+  if(!['scenario','entered'].includes(origin))throw Error('请选择演练或手录来源，再导入采样。');
+  const cfg=options(opts);
+  if(typeof text!=='string'||text.length>maxBytes||new TextEncoder().encode(text).length>maxBytes)fail('单次往返 CSV 限 16 MiB。');
+  const {series:s,info}=CSV.parse(text),bit=Number(cfg.channel[1]);
+  if(info.declaredSynthetic&&origin!=='scenario')fail('标明合成的波形只能用于演练。');
+  if(!s.bits||!(s.digitalMask&(1<<bit)))fail('CSV 缺少所选同步标记 '+cfg.channel+'。无同步标记时请使用手录对照。');
+  const time=i=>(s.t[i]-s.t[0])*1000;
+  const guardPins=bind(cfg.guards,site,context);
+  for(const g of guardPins)if(!(s.digitalMask&(1<<Number(g.channel[1]))))fail('CSV 缺少静默通道 '+g.channel+'（'+g.pin+' · '+g.net+'）。');
+  const idle=guardPins.map(g=>({...g,offset:2*Number(g.channel[1])}));
+  const watched=new Set([cfg.channel,...guardPins.map(t=>t.channel)]);
+  const extra=Array.from({length:8},(_,i)=>i).filter(i=>s.digitalMask&(1<<i)&&!watched.has('D'+i));
+  const changed=new Set();
+  const chunks=[0];let previous=false,maxGapMS=0,violation=null;
+  for(let i=0;i<s.length;i++){
+   // Check even the trimmed edges. A second simultaneous change can
+   // look completely steady during B and recover perfectly during A2.
+   for(const g of idle){
+    const level=s.bits[i]>>g.offset&3;
+    if(!violation&&level!==g.level+1){
+     const value=[0,3].includes(level)?'未知':String(level-1);
+     violation={channel:g.channel,ms:time(i),message:g.channel+' · '+g.pin+'（'+g.net+'）在 '+Number(time(i).toPrecision(7))+' ms 读到 '+value+'，应始终为 '+g.level+'。未采用这组电流，请核实是否有其他活动。'};
+    }
+   }
+   for(const d of extra)if((s.bits[i]>>(2*d)&3)!==(s.bits[0]>>(2*d)&3))changed.add('D'+d);
+   const word=(s.bits[i]>>(2*bit))&3;
+   if(word!==1&&word!==2)fail(cfg.channel+' 在采样点 '+(i+1)+' 电平未知，无法核对往返顺序。');
+   const isB=word-1===cfg.bLevel;
+   if(!i&&isB)fail('首段应为 A，请核实 B 电平和采样范围。');
+   if(isB!==previous){
+    if(chunks.length>=3||i===s.length-1)fail('需要完整的一次 A → B → A，发现额外切换、毛刺或不完整的末段。');
+    chunks.push(i);
+   }
+   previous=isB;
+   if(!i)continue;
+   const dt=time(i)-time(i-1);
+   if(!(dt>0)||dt>cfg.maxGapMS+1e-8)fail('采样点 '+i+' 至 '+(i+1)+' 间隔超限，请检查丢点或时间精度。');
+   maxGapMS=Math.max(maxGapMS,dt);
+  }
+  if(chunks.length!==3||previous)fail('缺少完整的 A → B → A 往返标记。');
+  chunks.push(s.length-1);
+  const windows=[];
+  for(let j=0;j<3;j++){
+   const start=chunks[j],end=chunks[j+1],fromMS=time(start)+cfg.trimMS,toMS=time(end)-cfg.trimMS;
+   let first=-1,last=-1,minUA=Infinity,maxUA=-Infinity,sum=0,residual=0,span=0;
+   if(!(toMS>fromMS))fail(tag[j]+' 扣除两端避开时间后没有可用采样。');
+   for(let i=start;i<end;i++){
+    const left=Math.max(time(i),fromMS),right=Math.min(time(i+1),toMS),dt=right-left;
+    if(dt<=1e-12)continue;
+    const ua=s.u[i];
+    if(ua<0||ua>1e8)fail('稳态段含负电流或电流超出适用范围，请核对量程和测量方向。');
+    if(first<0)first=i;last=i;
+    const term=ua*dt-residual,step=sum+term;
+    residual=(step-sum)-term;sum=step;span+=dt;
+    minUA=Math.min(minUA,ua);maxUA=Math.max(maxUA,ua);
+   }
+   if(first<0||last-first<2||!near(span,toMS-fromMS))fail(tag[j]+' 稳态段不足三个采样间隔或存在采样缺口。');
+   windows.push({first,last,fromMS,toMS,meanUA:sum/(toMS-fromMS),minUA,maxUA,chargeUAs:sum/1000});
+  }
+  const capture={options:structuredClone(cfg),site,guardPins,otherChanges:[...changed].sort(),synthetic:!!info.declaredSynthetic,points:s.length,durationMS:time(s.length-1),maxGapMS,windows};
+  capture.stamp='aba1-'+fingerprint(capture);
+  const result={capture};
+  windows.forEach((w,i)=>result[key[i]]=w.meanUA);
+  if(preview)preview(s,capture,violation);
+  if(violation)fail(violation.message);
+  validate(result,origin,site,context);
+  return result;
+ }
+ return {maxBytes,extract,validate,options};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AssemblyTrace;
+
+;
+'use strict';
+// Three steady current observations, A -> B -> A. The other current is an
+// unknown nonnegative nuisance term, never a default zero or a fitted cause.
+const AssemblyDelta=(()=>{
+ const I=typeof require==='function'?require('./isolation.js'):Isolation;
+ const Trace=typeof require==='function'?require('./assembly-trace.js'):AssemblyTrace;
+ const {fields,number,list}=I.input;
+ const eps=1e-7;
+ const hull=(a,b)=>b?{lo:Math.min(a.lo,b.lo),hi:Math.max(a.hi,b.hi)}:a;
+ const groupHull=(a,b)=>a.map((s,i)=>hull(s,b[i]));
+ const relative=v=>v.sourceErrorMV/(v.sourceV*1000);
+ function relation(a,b,g){
+  const change=[...a.sites.filter(t=>!b.sites.includes(t)),...b.sites.filter(t=>!a.sites.includes(t))];
+  if(change.length!==1)return null;
+  const site=change[0],group=g.groups.findIndex(q=>q.nodes.includes(site.id));
+  if(group<0)return null;
+  return {a:a.index,b:b.index,site:site.net,group,increase:b.sites.includes(site)};
+ }
+ function read(v,conditions,g,limits,board){
+  const used=new Set(),k=relative(limits);
+  return list(v.comparisons===undefined?[]:v.comparisons,12,'往返对照').map((item,index)=>{
+   if(v.origin==='plan')throw Error('推演模式不接收往返读数。');
+   fields(item,['a','b','beforeUA','duringUA','afterUA','errorUA','driftUA','confirmed','capture'],'往返对照');
+   const {a,b,beforeUA,duringUA,afterUA,errorUA,driftUA,confirmed}=item;
+   if(![a,b].every(i=>Number.isInteger(i)&&i>=0&&i<conditions.length)||a===b)
+    throw Error('往返对照需要两个不同的有效工况编号，从 0 开始。');
+   const pair=relation(conditions[a],conditions[b],g);
+   if(!pair)throw Error('A 和 B 只能相差一个已核实的低态网络。');
+   const capture=item.capture===undefined?null:Trace.validate(item,v.origin,pair.site,{board,from:g.from,ref:g.ref});
+   const key=[a,b].sort().join('/');
+   if(used.has(key))throw Error('同一对工况只保留一组往返读数。请先移除旧记录。');
+   used.add(key);
+   for(const n of [beforeUA,duringUA,afterUA])number(n,0,1e8,'三次独立电流 µA');
+   number(errorUA,0,1e8,'每次电流绝对误差 µA');number(driftUA,0,1e8,'其他负载最大变化 µA');
+   if(v.origin==='entered'?confirmed!==true:confirmed!==undefined)
+    throw Error('仅手录时须确认同一块板、相同量程、端电压和其他负载的变化上限。');
+   // Even if the entire lower A reading were a passive current, the
+   // allowed source span could not move it further than this.
+   const restoreUA=Math.abs(afterUA-beforeUA),radius=2*errorUA+driftUA;
+   const maxRestoreUA=radius+2*k*(Math.min(beforeUA,afterUA)+errorUA)/(1-k);
+   if(restoreUA>maxRestoreUA+eps)throw Error('恢复 A 后相差 '+Istr(restoreUA)+' µA，超过误差、背景变化及端电压可解释的上限 '+Istr(maxRestoreUA)+' µA。未采用这组读数，请先检查供电、量程、稳态和恢复条件。');
+   return {...pair,beforeUA,duringUA,afterUA,errorUA,driftUA,restoreUA,maxRestoreUA,radius,index,capture,
+    value:duringUA-(beforeUA+afterUA)/2,key:'delta/'+index,kind:'delta',caption:'往返对照 '+(a+1)+' → '+(b+1)+' → '+(a+1)+' · '+pair.site};
+  });
+ }
+ const Istr=n=>String(+n.toPrecision(7));
+ // Each block is disconnected from other blocks once the two terminals
+ // are held fixed. Only one block was switched. Its nominal current cannot
+ // decrease on adding an ideal connection to the return. Unchanged parts
+ // in all other blocks cancel at the same voltage, even with tolerance.
+ function bounds(q,s,limits,other){
+  const k=relative(limits),lo=1-k,hi=1+k;
+  const load=i=>hull(s.loads[i],other?.loads[i]);
+  const block=i=>hull(s.blocks[i][q.group],other?.blocks[i][q.group]);
+  const scale=r=>({lo:r.lo/lo,hi:r.hi/hi});
+  const x=scale(load(q.a)),y=scale(load(q.b)),a=scale(block(q.a)),b=scale(block(q.b));
+  const d=s.contact===q.site?{lo:0,hi:0}:{
+   lo:Math.max(b.lo-a.hi,y.lo-x.hi,q.increase?0:-Infinity),
+   hi:Math.min(b.hi-a.lo,y.hi-x.lo,q.increase?Infinity:0)};
+  // Unknown terminal voltage on every visit, including both A readings.
+  const spread=k*(x.hi+y.hi);
+  return {x,y,d,physical:{lo:Math.max(d.lo-spread,y.lo*lo-x.hi*hi),hi:Math.min(d.hi+spread,y.hi*hi-x.lo*lo)}};
+ }
+ // There must be ONE t >= 0 such that all background currents are in
+ // [t,t+h]. Conditional on t, the admissible nominal passive currents X,Y
+ // have affine lower and upper bounds. Intersect these and Y-X in d by
+ // projecting their linear inequalities onto t. No prior on t is needed.
+ function fit(q,s,limits,other){
+  const {x,y,d,physical}=bounds(q,s,limits,other),k=relative(limits);
+  const {errorUA:e,driftUA:h,beforeUA:m,duringUA:n,afterUA:p}=q;
+  const lines=(box,min,max)=>({
+   low:[[box.lo,0],[(max-e-h)/(1+k),-1/(1+k)]],
+   high:[[box.hi,0],[(min+e)/(1-k),-1/(1-k)]]});
+  const A=lines(x,Math.min(m,p),Math.max(m,p)),B=lines(y,n,n);
+  let lo=0,hi=Math.min(m,n,p)+e;
+  const slack=eps+Number.EPSILON*40*Math.max(1,m,n,p,x.hi,y.hi);
+  function le(L,H,offset){
+   for(const [u,a] of L)for(const [v,b] of H){
+    const slope=a-b,rhs=v+offset-u+slack;
+    if(slope===0){if(rhs<0)return false}
+    else if(slope>0)hi=Math.min(hi,rhs/slope);
+    else lo=Math.max(lo,rhs/slope);
+    if(lo>hi)return false;
+   }
+   return true;
+  }
+  const ok=le(A.low,A.high,0)&&le(B.low,B.high,0)&&le(B.low,A.high,d.hi)&&le(A.low,B.high,-d.lo);
+  const predicted={lo:physical.lo-q.radius,hi:physical.hi+q.radius};
+  return {ok,physical,nominal:d,predicted,background:ok?{lo,hi:Math.min(hi+h,Math.max(m,n,p)+e)}:null};
+ }
+ // A new comparison may release an already asserted return with a known
+ // two-pin switch. Never invent a newly asserted low or a supply connection.
+ function options(conditions,g,returns,recorded){
+  const pairs=[],existing=new Set(conditions.map(t=>JSON.stringify(t.low)));
+  const used=(a,b)=>recorded.some(q=>(a===q.a&&b===q.b)||(b===q.a&&a===q.b));
+  const add=(a,b,append=false)=>{
+   const match=relation(a,b,g);if(!match||used(a.index,b.index))return;
+   const sw=returns.filter(t=>t.net===match.site);
+   if(append&&sw.length!==1)return;
+   const device=sw.length===1?sw[0].id:'';
+   const name=t=>t.low.length?t.low.join(' + ')+' 低态':'全部高阻';
+   pairs.push({...match,device,labelA:name(a),labelB:name(b),addLow:append?a.low:null});
+  };
+  for(const [i,a] of conditions.entries())for(const b of conditions.slice(i+1))
+   a.low.length<=b.low.length?add(a,b):add(b,a);
+  if(conditions.length<6)for(const b of conditions){
+   for(const site of b.sites){
+    const sites=b.sites.filter(t=>t!==site),low=sites.map(t=>t.net);
+    if(!existing.has(JSON.stringify(low)))add({low,sites,index:conditions.length},b,true);
+   }
+  }
+  return pairs;
+ }
+ function suggest(pairs,rows,model,limits,predict){
+  if(!pairs.length||rows.length<2||pairs.length*rows.length**2>450000)return null;
+  const results=[];
+  for(const q of pairs){
+   const sites=q.addLow?.map(net=>model.g.taps.find(t=>t.net===net));
+   const bands=rows.map(s=>{
+    let candidate=s;
+    if(sites){
+     let r;
+     if(s.kind==='unknown'){
+      const evalAt=ohm=>predict({edits:[{id:s.ref,ohm,actual:true}]},{sites});
+      const lo=evalAt(s.ohm.lo),hi=evalAt(s.ohm.hi);
+      r={load:hull(lo.load,hi.load),blocks:groupHull(lo.blocks,hi.blocks)};
+     }else r=predict(s,{sites});
+     candidate={contact:s.contact,loads:[...s.loads,r.load],blocks:[...s.blocks,r.blocks]};
+    }
+    const {physical:range}=bounds(q,candidate,limits);
+    return {id:s.id,label:s.label,range};
+   });
+   let gap=Infinity,separates=0,worst=0;
+   for(const [i,{range:x}] of bands.entries()){
+    let n=0;
+    for(const [j,{range:y}] of bands.entries()){
+     if(x.lo>=y.lo-eps&&x.lo<=y.hi+eps)n++;
+     const margin=Math.max(x.lo-y.hi,y.lo-x.hi);
+     if(i>j&&margin>2*eps){gap=Math.min(gap,margin);separates++}
+    }
+    worst=Math.max(worst,n);
+   }
+   if(separates&&worst<rows.length&&gap>1e-4)
+    results.push({...q,worst,separates,radiusBelowUA:(gap-2*eps)/2,bands});
+  }
+  results.sort((a,b)=>a.worst-b.worst||b.separates-a.separates||Number(!!a.addLow)-Number(!!b.addLow)||b.radiusBelowUA-a.radiusBelowUA);
+  return results[0]||null;
+ }
+ // A lower bound for the drift required to explain a previous candidate.
+ // The shared-resistor envelope may be wider than the real feasible set.
+ function threshold(q,s,limits){
+  const accepts=driftUA=>fit({...q,driftUA},s,limits).ok;
+  if(accepts(0))return 0;
+  let lo=0,hi=1e8;
+  if(!accepts(hi))return null;
+  for(let i=0;i<48;i++){
+   const mid=(lo+hi)/2;
+   if(accepts(mid))hi=mid;else lo=mid;
+  }
+  return Math.floor(lo*1000)/1000;
+ }
+ return {read,bounds,fit,groupHull,options,suggest,threshold};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AssemblyDelta;
+
+;
+'use strict';
 // One installation fault, shared by every measured switch condition. This
 // only screens hypotheses. It never treats a compatible interval as proof.
 const Assembly=(()=>{
@@ -2168,6 +2711,8 @@ const Assembly=(()=>{
  const N=node?require('./isolation-network.js'):IsolationNetwork,P=node?require('./isolation-policy.js'):IsolationPolicy;
  const I=node?require('./isolation.js'):Isolation,IO=node?require('./circuit-io.js'):CircuitIO;
  const E=node?require('./engine.js'):Review,M=node?require('./probe-map.js'):ProbeMap;
+ const Trace=node?require('./assembly-trace.js'):AssemblyTrace;
+ const D=node?require('./assembly-delta.js'):AssemblyDelta;
  const {fingerprint}=node?require('./network.js'):Network;
  const {fields,number,list,instruments,constraints}=I.input;
  const modes={swap:'两只对调',stock:'同封装错拿',decade:'十倍错值',open:'漏装或开路',contact:'低态未接通'};
@@ -2289,16 +2834,16 @@ const Assembly=(()=>{
   });
   function predict(row,condition){
    const low=new Set(condition.sites.filter(t=>t.net!==row.contact).map(t=>t.id));
-   const load={lo:0,hi:0},mv=[],openMV=[];
+   const load={lo:0,hi:0},mv=[],openMV=[],blocks=[];
    for(const {group,evaluate} of groups){
-    const q=evaluate(row,low);
+    const q=evaluate(row,low);blocks.push(q.load);
     load.lo+=q.load.lo;load.hi+=q.load.hi;
     for(const p of group.points){
      mv[p.index]=q.mv[p.index]??null;
      openMV[p.index]=q.openMV[p.index]??null;
     }
    }
-   return {load,mv,openMV};
+   return {load,mv,openMV,blocks};
   }
   return {predict,stats};
  }
@@ -2318,10 +2863,10 @@ const Assembly=(()=>{
    function sample(ohm){
     if(memo.has(ohm))return memo.get(ohm);
     if(++tests>5200)throw Error('连续阻值反查超过计算上限，请缩小位号范围。');
-    const x={mv:[],openMV:[],loads:[]};
+    const x={mv:[],openMV:[],loads:[],blocks:[]};
     for(const c of conditions){
      const q=predict({edits:[{id,ohm,actual:true}]},c);
-     x.mv.push(...q.mv);x.openMV.push(...q.openMV);x.loads.push(q.load);
+     x.mv.push(...q.mv);x.openMV.push(...q.openMV);x.loads.push(q.load);x.blocks.push(q.blocks);
     }
     memo.set(ohm,x);return x;
    }
@@ -2329,6 +2874,9 @@ const Assembly=(()=>{
    function edge(lo,hi,left){
     const x=sample(lo),y=sample(hi);
     for(const q of rules){
+     // A difference of two linear-fractional readings need not be
+     // monotone. Enclose each block first, then intersect all A/B/A data.
+     if(q.kind==='delta'){if(!D.fit(q,x,limits,y).ok)return null;continue}
      const a=read(x,q),b=read(y,q);
      if(Math.max(a.hi,b.hi)<q.lo-1e-7||Math.min(a.lo,b.lo)>q.hi+1e-7)return null;
     }
@@ -2342,9 +2890,39 @@ const Assembly=(()=>{
    const mv=hull(x.mv,y.mv),openMV=hull(x.openMV,y.openMV),loads=hull(x.loads,y.loads);
    const display=mv.map(p=>({lo:p.lo-limits.meterErrorMV-1e-7,hi:p.hi+limits.meterErrorMV+1e-7}));
    estimates.push({id:'unknown:'+id,kind:'unknown',ref:id,before:design.ohm,ohm:{lo,hi},
-    label:id+' 实际阻值存疑',lowLimit:lo===.1,highLimit:hi===1e8,loads,mv,openMV,display});
+    label:id+' 实际阻值存疑',lowLimit:lo===.1,highLimit:hi===1e8,loads,mv,openMV,display,blocks:x.blocks.map((q,i)=>D.groupHull(q,y.blocks[i]))});
   }
   return {estimates,tests};
+ }
+ function merge(keep,estimates){
+  const bounded=new Set(estimates.map(t=>t.ref));
+  return keep.filter(s=>!(['stock','decade','extra'].includes(s.kind)&&bounded.has(s.edits[0].id))).concat(estimates);
+ }
+ // Recompute the missing comparison independently. A discrete count alone
+ // can hide the disappearance of two off-list resistance intervals.
+ function compareLast(q,expanded,rules,pool,context){
+  const {scope,model,conditions,limits,infer}=context;
+  const prior=rules.filter(rule=>rule!==q),previous=expanded.filter(s=>prior.every(rule=>rule.test(s)));
+  let estimates=[];
+  if(infer&&!previous.includes(expanded[0])){
+   const isolated=solver(model.g,limits);
+   try{estimates=inferValues(scope,model,conditions,isolated.predict,prior,limits).estimates}
+   catch(error){
+    if(!/计算上限/.test(error.message))throw error;
+    return {skipped:true,reason:'去掉末组对照后的独立复算超出预算，未报告变化门槛。'};
+   }
+  }
+  const before=merge(previous,estimates);
+  const entries=before.map(s=>{
+   const {physical}=D.bounds(q,s,limits);
+   // When the nominal case first becomes infeasible, the inverse pass
+   // starts and may subsume a discrete value. Never call that an exclusion.
+   const same=pool.some(t=>t.id===s.id);
+   const merged=!same&&['stock','decade','extra'].includes(s.kind)&&pool.some(t=>t.kind==='unknown'&&t.ref===s.edits[0]?.id&&q.test(s));
+   return {id:s.id,label:s.label,physical,retained:same||merged,driftFloorUA:D.threshold(q,s,limits)};
+  });
+  const added=pool.filter(s=>!entries.some(t=>s.id===t.id)).map(s=>s.label);
+  return {before:entries.length,after:pool.length,entries,added};
  }
  function guide(rows,normal,points,seen,conditions,g){
   const floats=points.filter(p=>rows.some(s=>!s.mv[p.index]));
@@ -2447,7 +3025,7 @@ const Assembly=(()=>{
  }
  function run(b,v){
   fields(v,['origin','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV',
-   'conditions','infer','scope','tests','extraOhm','confirmed','binding','passiveConfirmed'],'装配反查条件');
+   'conditions','comparisons','infer','scope','tests','extraOhm','confirmed','binding','passiveConfirmed'],'装配反查条件');
   if(typeof v.origin!=='string'||!Object.hasOwn(I.origins,v.origin))throw Error('请选择 plan、scenario 或 entered。');
   if(v.infer!==undefined&&typeof v.infer!=='boolean')throw Error('infer 应为布尔值。');
   const {limits}=instruments(v),model=path(b,v.from,v.ref),{g,returns,resistors,devices,supply}=model;
@@ -2478,7 +3056,9 @@ const Assembly=(()=>{
    const ohm=boundary.chosen.reduce((a,t)=>a+t.ohm,0),ua=limits.sourceV/ohm*1e6;
    boundary.series={ohm,ua,mah30:ua*720/1000};
   }
-  if(rules.length>80)throw Error('单次排查最多接受 80 项读数。');
+  const comparisons=D.read(v,conditions,g,limits,b);
+  rules.push(...comparisons);
+  if(rules.length+2*comparisons.length>80)throw Error('单次排查最多接受 80 项读数。');
   const {rows,tests,scope,extra,missingPack}=candidates(v,model,conditions);
   if(points.length*rows.length>50000||points.length*rows.length**2>7500000)throw Error('工况与候选组合过多，请缩小位号、工况或排查范围。');
   const binding='assembly1-'+fingerprint([b.id,g.from,g.ref,g.edges,g.points,conditions.map(s=>s.low),limits,scope,tests,extra,v.infer!==false]);
@@ -2489,17 +3069,18 @@ const Assembly=(()=>{
   }else if(v.confirmed!==undefined||v.binding!==undefined||v.passiveConfirmed!==undefined)throw Error('仅手录模式可提供确认和 binding。');
   const {predict,stats}=solver(g,limits);
   const expanded=rows.map(row=>{
-   const mv=[],openMV=[],loads=[];
+   const mv=[],openMV=[],loads=[],blocks=[];
    for(const condition of conditions){
     const q=predict(row,condition);
-    loads.push(q.load);mv.push(...q.mv);openMV.push(...q.openMV);
+    loads.push(q.load);blocks.push(q.blocks);mv.push(...q.mv);openMV.push(...q.openMV);
    }
    const display=mv.map(x=>x&&({lo:x.lo-limits.meterErrorMV-1e-7,hi:x.hi+limits.meterErrorMV+1e-7}));
-   return {...row,loads,mv,openMV,display};
+   return {...row,loads,mv,openMV,display,blocks};
   });
   // Independent outer bounds for separate readings, including possible
   // source drift. Matching several windows is necessary, never sufficient.
   for(const q of rules)q.test=s=>{
+   if(q.kind==='delta')return D.fit(q,s,limits).ok;
    const r=q.kind==='current'?s.loads[q.condition]:s.mv[q.index];
    return !r||r.hi>=q.lo-1e-7&&r.lo<=q.hi+1e-7;
   };
@@ -2509,6 +3090,10 @@ const Assembly=(()=>{
   // as-designed board. The current interval includes the separately bounded
   // background. A floating open is never reported as a measured zero.
   for(const [i,q] of rules.entries()){
+   if(q.kind==='delta'){
+    const {ok:consistent,predicted}=D.fit(q,normal,limits);
+    Object.assign(history[i],{predicted,consistent,unit:'µA'});continue;
+   }
    const k=v.conditions[q.condition],s=normal.loads[q.condition];
    const predicted=q.kind==='current'?{lo:s.lo+k.otherUA.lo-k.currentErrorUA,hi:s.hi+k.otherUA.hi+k.currentErrorUA}:normal.display[q.index];
    Object.assign(history[i],{predicted,consistent:q.test(normal),unit:q.kind==='current'?'µA':'mV'});
@@ -2516,17 +3101,31 @@ const Assembly=(()=>{
   const inverse=v.infer!==false&&!compatible?inferValues(scope,model,conditions,predict,rules,limits):{estimates:[],tests:0};
   // Merge discrete substitutions at an already bounded reference, keeping the
   // explicit matches in "remaining" for inspection. Opens stay separate.
-  const bounded=new Set(inverse.estimates.map(t=>t.ref));
-  const pool=keep.filter(s=>!(['stock','decade','extra'].includes(s.kind)&&bounded.has(s.edits[0].id))).concat(inverse.estimates);
+  const pool=merge(keep,inverse.estimates);
   const {choice,status,floating}=guide(pool,normal,points,seen,conditions,g);
   const targets=pool.map(s=>s.ref?[s.ref]:s.edits?.map(e=>e.id).sort()||[]);
   const sameParts=targets.length&&targets[0].length&&targets.every(x=>JSON.stringify(x)===JSON.stringify(targets[0]))?targets[0]:[];
   alternatives(pool,model,conditions,rules,choice,predict,limits,tests,v.conditions);
+  const offers=D.options(conditions,g,returns,comparisons);
+  if(pool.length>1&&!choice.next&&!choice.change){
+   const best=D.suggest(offers,pool,model,limits,predict);
+   if(best)choice.delta=best;
+  }
+  const evidence=comparisons.map(q=>{
+   const {test,...data}=q;
+   return {...data,normal:D.fit(q,normal,limits),matches:pool.map(s=>({id:s.id,label:s.label,...D.fit(q,s,limits)}))};
+  });
+  if(evidence.length)evidence.at(-1).audit=compareLast(comparisons.at(-1),expanded,rules,pool,
+   {scope,model,conditions,limits,infer:v.infer!==false});
+  // Internal group envelopes are cheap to reproduce, not part of records.
+  for(const s of [...expanded,...inverse.estimates])delete s.blocks;
   const notes=['仅比较按图装配和一次装配偏差。吻合只表示读数相容，不证明故障或合格。',
    '仅算所选电阻路径的稳态直流。电流读数须移开电压表。每次电压读数只接一只表，其余未选节点按高阻处理。'];
   if(advice)notes.unshift(advice);
+  if(comparisons.length)notes.push('往返对照的 A、B、A 三笔电流共用同一装配假设。其余负载为非负，任意两次变化须在独立给定的范围内。回到 A 能检查部分漂移，不能证明 B 期间的其他负载没变。');
+  if(comparisons.some(t=>t.capture?.otherChanges.length))notes.unshift('另有未核实的数字通道发生变化。若涉及其他负载或唤醒，请暂停定位，核对波形并指定应保持不变的静默引脚。');
   if(devices.length)notes.push('中间节点连接 '+devices.join('、')+'。有输出驱动、钳位、漏电或未稳定时不适用。');
-  if(supply.length)notes.push('供电还连接 '+supply.join('、')+'。其余电流须有独立上下界，未知时不填总电流。');
+  if(supply.length)notes.push('供电还连接 '+supply.join('、')+'。单笔电流需已知其余电流范围。往返对照只需已知其他负载最大变化。');
   if(g.aliases.length)notes.push('零欧按已接通处理，未筛查其开路 '+g.aliases.join('、')+'。');
   if(missingPack.length)notes.push('封装名缺失，未做同封装互换或错拿筛查 '+missingPack.join('、')+'。');
   if(inverse.tests)notes.push('按图不符，另逐个反推单一实际阻值。仅给 0.1 Ω 至 100 MΩ 内的保守外界，区间内可能有空隙。');
@@ -2537,6 +3136,7 @@ const Assembly=(()=>{
   return {schema:1,origin:v.origin,caption:I.origins[v.origin],binding,boardId:b.id,from:g.from,ref:g.ref,
    limits,resistors,scope,tests,extraOhm:extra,returns,devices,supply,boundary,conditions:states,points,
    count:rows.length,history,catalogConflict:conflict,status,normal,compatible,remaining:keep,choice,inverse,
+   comparisons:evidence,comparisonOptions:offers,
    pool:pool.map(s=>s.id),sameParts,
    floating,notes,stats};
  }
@@ -2548,13 +3148,34 @@ const Assembly=(()=>{
   const next=structuredClone(c);next.conditions.push({low:change.low.slice()});
   if(c.origin==='entered'){
    if(confirm!==true)throw Error('追加前请确认同一块板、仪表和稳态。');
-   const {binding,confirmed,passiveConfirmed,...plain}=next;
+   const {binding,confirmed,passiveConfirmed,comparisons,...plain}=next;
    const plan={...plain,origin:'plan',conditions:next.conditions.map(t=>({low:t.low}))};
    next.binding=run(b,plan).binding;
   }
   run(b,next);return next;
  }
- return {board,path,run,modes,appendCondition};
+ function addComparison(b,c,pair,readings){
+  const current=run(b,c);
+  const offer=current.comparisonOptions.find(t=>t.site===pair.site&&(t.a===pair.a&&t.b===pair.b||t.a===pair.b&&t.b===pair.a));
+  if(!offer)throw Error('请重新选择此工程中只改变一个低态的两组工况。');
+  const next=structuredClone(c);
+  if(offer.addLow){
+   next.conditions.push({low:offer.addLow.slice()});
+   if(c.origin==='entered'){
+    const {binding,confirmed,passiveConfirmed,comparisons,...plain}=next;
+    next.binding=run(b,{...plain,origin:'plan',conditions:next.conditions.map(t=>({low:t.low}))}).binding;
+   }
+  }
+  (next.comparisons??=[]).push({...readings,a:pair.a,b:pair.b});
+  run(b,next);return next;
+ }
+ function addTrace(b,c,text,options){
+  fields(options,['a','b','site','errorUA','driftUA','confirmed','trace'],'采样映射');
+  const {site,errorUA,driftUA,confirmed,trace}=options;
+  const values=Trace.extract(text,trace,c.origin,site,{board:b,from:c.from,ref:c.ref});
+  return addComparison(b,c,options,{...values,errorUA,driftUA,...(confirmed===undefined?{}:{confirmed})});
+ }
+ return {board,path,run,modes,appendCondition,addComparison,addTrace};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Assembly;
 
@@ -2580,6 +3201,7 @@ const AssemblyReport=(()=>{
   t.edits.map(x=>x.id+' '+ohm(x.before)+' → '+ohm(x.ohm)).join('，'):t.contact?'该网络在全部相关工况下均未拉低':'按网表标称值与公差计算';
  const short=t=>t.kind==='unknown'?t.ref+' 约 '+band(t):t.label;
  function restoreList(r){
+  if(unchecked(r).length)return [];
   const targets=r.sameParts;
   return r.resistors.filter(z=>targets.includes(z.id)).map(z=>({
    id:z.id,ohm:z.ohm,sku:z.sku,mpn:z.mpn,pack:z.pack,label:[z.id,ohm(z.ohm),z.sku||z.pack].filter(Boolean).join('　')
@@ -2591,18 +3213,66 @@ const AssemblyReport=(()=>{
   const series=q.series?'　合计 '+ohm(q.series.ohm)+'，标称 '+fmt(q.series.ua)+' µA，恒压 30 天约 '+fmt(q.series.mah30,2)+' mAh。':'';
   return part+q.from+' → '+q.chosen.map(x=>x.id).join(' → ')+' → '+q.ref+'。'+series;
  }
+ const unchecked=r=>[...new Set(r.comparisons.flatMap(t=>t.capture?.otherChanges||[]))];
  function verdict(r){
+  if(unchecked(r).length)return '先核对 '+unchecked(r).join('、')+' 的额外变化';
   if(r.status==='conflict')return '这组读数无法同时解释';
   if(r.status==='nominal')return '已检查的假设里，只有按图装配相容';
   if(r.status==='suspect')return '优先核对 '+short(pool(r)[0]);
   if(r.sameParts.length)return '先核对 '+r.sameParts.join('、')+'，仍有 '+r.pool.length+' 种解释';
   if(!r.history.length)return r.devices.length?'先确认这些节点能否视为稳态高阻':r.choice.next?'先选一个能缩小范围的测点':'先核对可用的测量条件';
-  if(r.compatible&&r.history.every(t=>t.unit==='µA')&&r.choice.next)
+  if(r.compatible&&!r.comparisons.length&&r.history.every(t=>t.unit==='µA')&&r.choice.next)
    return '总电流在按图范围内，继续测 '+r.choice.next.label;
   return '仍有 '+r.pool.length+' 种解释'+(r.compatible?'，包括按图装配':'，按图装配已排除');
  }
  const pin=p=>'红笔 '+p.red+'（'+p.from+'） · 黑笔 '+p.black+'（'+p.to+'）';
+ const unitFor=x=>x.key.endsWith('/total')||x.key.startsWith('delta/')?'µA':'mV';
+ const deltaLine=t=>'A₁ '+fmt(t.beforeUA,6)+' → B '+fmt(t.duringUA,6)+' → A₂ '+fmt(t.afterUA,6)+' µA　·　变化 '+fmt(t.value,6)+' µA';
+ const deltaTitle=t=>[t.device,t.site].filter(Boolean).join(' · ');
+ function deltaAdvice(t){
+  const limit=Math.floor(t.radiusBelowUA*1e4)/1e4;
+  return '只改变 '+deltaTitle(t)+'。A 为'+t.labelA+'，B 为'+t.labelB+'，随后恢复 A。若两倍单次电流误差加其余负载最大变化小于 '+fmt(limit,4)+' µA，当前 '+t.bands.length+' 种解释按变化量最多剩 '+t.worst+' 种。';
+ }
+ function traceLines(t){
+  const v=t.options;
+  return [(t.synthetic?'合成波形':'用户导入的波形')+' · '+v.channel+' = '+v.bLevel+' 对应 B · '+t.points+' 点 · '+fmt(t.durationMS,6)+' ms · 最大间隔 '+fmt(t.maxGapMS,6)+' ms',
+   ...t.guardPins.map(g=>'静默通道 '+g.channel+' → '+g.pin+'（'+g.net+'） · 全记录采样均为 '+g.level+(g.pad?' · 焊盘 X '+g.pad.x+'、Y '+g.pad.y+' mil':' · 仅按网表核对')),
+   ...(t.otherChanges.length?['还有 '+t.otherChanges.join('、')+' 发生变化，未作为静默条件核对。请先确认与其他负载的关系。']:[]),
+   '三段首尾各避开 '+v.trimMS+' ms · 间隔限制 '+v.maxGapMS+' ms · 段内峰峰值限制 '+v.maxSpanUA+' µA',
+   ...t.windows.map((w,i)=>['A₁','B','A₂'][i]+'　'+fmt(w.fromMS,6)+' 至 '+fmt(w.toMS,6)+' ms　·　'+(w.last-w.first+1)+' 个采样间隔　·　均值 '+fmt(w.meanUA,6)+' µA　·　峰峰值 '+fmt(w.maxUA-w.minUA,6)+' µA'),
+   '本记录可按采样摘要复算，未保存原始 CSV。确认原始数据时请重新导入。'];
+ }
+ function auditIntro(a){
+  if(!a)return '';
+  if(a.skipped)return a.reason;
+  return '末组对照前后，含清单外阻值的解释数 '+a.before+' → '+a.after+(a.added.length?'，新增反推 '+a.added.join('、'):'')+'。';
+ }
+ function auditReason(s){
+  if(s.retained)return '保留';
+  if(s.driftFloorUA===null)return '电流或其他约束不符，仅放宽背景变化仍无法解释';
+  if(!s.driftFloorUA)return '联合复算不符，未得到有效变化下限';
+  return '其他负载至少变化 '+s.driftFloorUA+' µA 才可能解释';
+ }
+ function auditLines(a){
+  if(!a)return [];
+  if(a.skipped)return [a.reason];
+  return [auditIntro(a),...a.entries.map(s=>s.label+'　'+range(s.physical,'µA',3)+'　'+auditReason(s)),
+   '下限按保守区间估算。达到下限仍须重新计算。其他负载在 B 期间的变化要独立核实。'];
+ }
+ function deltaDetails(t){
+  const lines=['单次表误差 ± '+t.errorUA+' µA · 其余负载最大变化 '+t.driftUA+' µA · 两次 A 相差 '+fmt(t.restoreUA,5)+' µA',
+   '变化取 B 减两次 A 的均值。筛查使用三个原读数。按图变化范围 '+range(t.normal.predicted,'µA',3)+'，三笔联合'+(t.normal.ok?'相容':'不相容')+'。'];
+  if(t.matches.length===1){
+   const q=t.matches[0];
+   lines.push(q.label+' · 电阻电流变化 '+range(q.physical,'µA',3)+' · 其余负载可能在 '+range(q.background,'µA',3)+' 内。');
+  }
+  if(t.audit)lines.push(...auditLines(t.audit));
+  if(t.capture)lines.push(...traceLines(t.capture));
+  return lines;
+ }
  function action(r){
+  if(unchecked(r).length)return {kind:'unverified',title:'先确认只有一个变量改变',
+   text:'未指定为静默通道的 '+unchecked(r).join('、')+' 也有变化。请核对是否影响其他负载。下方仅列出假设成立时的解释，请勿据此直接返修。'};
   const {next,verify,current,change}=r.choice;
   if(next)return {kind:'probe',title:'测 '+next.red+' 对 '+next.black+' 的电压',point:next,
    text:next.conditionLabel+'。在给定误差内，下一笔最多剩 '+next.worst+' 种解释。'};
@@ -2611,6 +3281,7 @@ const AssemblyReport=(()=>{
   if(change)return {kind:'change',title:'当前工况已难以区分',
    text:'可推演改变 '+change.id+' 的状态。新工况为'+change.label+'。'+
     (change.kind==='voltage'?'再比较 '+change.red+' 与 '+change.black+'。':(change.needsTighter?'现有电流误差过大。':'')+'重新核对背景电流。若两倍表误差与背景宽度之和小于 '+fmt(Math.floor(change.gapUA*1e5)/1e5,5)+' µA，单独测电流最多剩 '+change.worst+' 种。')+'请先核实跳帽用途。'};
+  if(r.choice.delta)return {kind:'delta',title:'背景未知时，比较两种工况',text:deltaAdvice(r.choice.delta)};
   if(current)return {kind:'current',title:'补一笔同边界电流',condition:current.condition,
    text:current.label+'。'+(current.needsTighter?'按之前的误差无法保证分开。':'')+'若两倍电流表绝对误差加其余电流区间宽度小于 '+fmt(Math.floor(current.gapUA*1e5)/1e5,5)+' µA，一笔最多剩 '+current.worst+' 种。须已知其他电流范围，移开电压表后单独测量。'};
   if(r.status==='conflict')return {kind:'conflict',title:'先回查读数与条件',text:'核对 mV 和 µA、表笔方向、开关状态及其他负载。多处错料和主动驱动也可能使全部单故障候选失配。'};
@@ -2637,6 +3308,8 @@ const AssemblyReport=(()=>{
    '',headline,a.title,a.text];
   if(a.point)out.push(pin(a.point));
   if(r.choice.change){const q=r.choice.change;out.push('切换后的预计范围',...q.bands.map(t=>t.label+'　'+range(t.range,q.kind==='voltage'?'mV':'µA')))}
+  if(r.comparisons.some(t=>t.capture?.otherChanges.length))out.push('注意另有数字通道切换。先确认是否影响其他负载，再使用定位结果。');
+  if(r.choice.delta)out.push('预计电阻电流变化，不含表误差和其余负载变化',...r.choice.delta.bands.map(t=>t.label+'　'+range(t.range,'µA',3)));
   if(r.boundary.chosen)out.push('固定电阻回路之一　'+route(r.boundary));
   const wanted=restoreList(r);
   if(wanted.length)out.push('','原工程用料 · 需与实物核对',...wanted.map(z=>[z.label,z.mpn,z.pack!==z.sku&&z.sku?z.pack:''].filter(Boolean).join('　')));
@@ -2653,16 +3326,17 @@ const AssemblyReport=(()=>{
    }
    if(k.skip?.length)out.push('不可测 '+k.skip.join('、'));
   }
+  for(const t of r.comparisons)out.push('',t.caption,deltaLine(t),...deltaDetails(t));
   out.push('','离散筛选经过 · 初始 '+r.count);
-  for(const t of r.history)out.push(t.caption+'　'+t.value+' '+t.unit+'　按图 '+range(t.predicted,t.unit)+'　'+(t.consistent?'相容':'超出范围')+'　'+t.before+' → '+t.after);
-  if(r.catalogConflict.length)out.push('与全部离散候选冲突的一组读数　'+r.catalogConflict.map(t=>t.caption+' '+t.value+(t.key.endsWith('/total')?' µA':' mV')).join('，'));
+  for(const t of r.history)out.push(t.caption+'　'+fmt(t.value,6)+' '+t.unit+'　按图 '+range(t.predicted,t.unit)+'　'+(t.consistent?'相容':'不相容')+'　'+t.before+' → '+t.after);
+  if(r.catalogConflict.length)out.push('与全部离散候选冲突的一组读数　'+r.catalogConflict.map(t=>t.caption+' '+fmt(t.value,6)+' '+unitFor(t)).join('，'));
   out.push('','当前解释 · 同一位号的单只错值合并为反推区间');
   for(const t of pool(r))out.push(t.label+'　'+change(t)+(a.point?'　预计表显 '+range(t.display[a.point.index]):''));
   if(!r.pool.length)out.push('无相容解释。');
   out.push('','边界与局限',...r.notes,'','仅在本机复算。手录或演练数据不代表独立实物验证。');
   return out.join('\n')+'\n';
  }
- return {fmt,range,ohm,band,all,pool,change,short,restoreList,route,verdict,pin,action,record,restore,text};
+ return {unchecked,auditIntro,auditReason,unitFor,deltaLine,deltaTitle,deltaAdvice,deltaDetails,traceLines,fmt,range,ohm,band,all,pool,change,short,restoreList,route,verdict,pin,action,record,restore,text};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=AssemblyReport;
 
@@ -2699,7 +3373,10 @@ const AssemblyMap=(()=>{
      const dx=at[0].x-at[1].x,dy=at[0].y-at[1].y;
      const len=Math.min(Math.hypot(dx,dy)*scale*.58,84);
      if(len>22)back.push('<rect x="'+num(x-len/2)+'" y="'+num(y-8.5)+'" rx="3" width="'+num(len)+'" height="17" transform="rotate('+num((front?-1:1)*Math.atan2(dy,dx)*180/Math.PI)+' '+x+' '+y+')" class="body '+(suspect?'suspect':'')+'"/>');
-    }else back.push(drawLine(at[0],at[1],'pairLead'));
+    }else{
+     if(suspect)back.push(drawLine(at[0],at[1],'switchFocus'));
+     back.push(drawLine(at[0],at[1],'pairLead'));
+    }
    }
    if(tiny&&!active&&!suspect)continue;
    const inBody=isR&&at.length===2&&Math.abs(at[0].x-at[1].x)*scale>58;
@@ -2726,7 +3403,7 @@ const AssemblyMap=(()=>{
     '<circle class="outer" r="15"/><circle class="inner" r="13"/><path d="M'+(d*9)+' '+(s*11)+'L'+dx+' '+dy+'"/>'+
     '<g transform="translate('+dx+' '+dy+')"><circle r="12"/><text y="5">'+(i?'−':'+')+'</text></g></g>');
   });
-  return '<svg viewBox="0 0 620 398" role="img" aria-label="'+h((front?'顶面视角':'底面视角，已左右镜像')+(pair?'，红笔 '+pair.red.key+'，黑笔 '+pair.black.key:''))+'">'+
+  return '<svg viewBox="0 0 620 398" role="img" aria-label="'+h((front?'顶面视角':'底面视角，已左右镜像')+(pair?'，红笔 '+pair.red.key+'，黑笔 '+pair.black.key:'')+(known.size?'，重点 '+[...known].join('、'):''))+'">'+
    '<defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#345458"/></pattern></defs><rect width="620" height="398" fill="url(#dots)"/>'+
    '<path class="bracket" d="M14 30V14H30M590 14H606V30M606 368V384H590M30 384H14V368"/>'+
    back.join('')+pads.join('')+labels.join('')+markers.join('')+'</svg>';
@@ -2739,7 +3416,7 @@ const AssemblyMap=(()=>{
   const node=n=>ix.net(n),high=node(r.from),low=node(r.ref);
   const available=r.points.filter(t=>t.condition===cond);
   const points=new Map(available.filter(t=>t.kind==='node').map(t=>[t.a,t]));
-  const read=k=>k===p?.a?'hot':k===p?.b?'cold':'';
+  const read=k=>k===p?.a?'hot':k===p?.b?'cold':!p&&r.choice.delta&&k===node(r.choice.delta.site)?'switched':'';
   const mark=k=>k===p?.a?'＋ '+p.red:k===p?.b?'− '+p.black:'';
   const name=k=>k===high?r.from:k===low?r.ref:points.get(k)?.from||ix.names.get(k)?.[0]||k;
   const cut=(s,n=16)=>String(s).length>n?String(s).slice(0,n-1)+'…':s;
@@ -2782,6 +3459,273 @@ const AssemblyMap=(()=>{
 
 ;
 'use strict';
+// Current always uses the same already verified supply boundary. No probe
+// overlay is offered for the ammeter. The marker identifies timing only.
+function createAssemblyComparisonUI(kit){
+ const {h,$,set,btn,option,unit,num,check,ticks,openDialog,warn,origin,calculate,notice}=kit;
+ const A=Assembly,T=AssemblyReport;
+ const match=(x,y)=>x&&y&&x.site===y.site&&x.a===y.a&&x.b===y.b;
+ const cap=t=>T.deltaTitle(t)+'　'+t.labelA+' → '+t.labelB;
+ const lines=xs=>xs.map(t=>'<p>'+h(t)+'</p>').join('');
+ function forecast(demo){
+  const bands=demo.bands.slice().sort((a,b)=>a.range.lo-b.range.lo);
+  const visible=bands.slice(0,4);
+  return '<div class="delta-forecast"><h3>预计电阻电流变化</h3><small>B 减 A · 含供电和阻值误差</small>'+
+   visible.map(s=>'<div class="row"><span>'+h(s.label)+'</span><b>'+h(T.range(s.range,'µA',2))+'</b></div>').join('')+
+   (visible.length<bands.length?'<small>还有 '+(bands.length-visible.length)+' 种，详见报告。</small>':'')+'</div>';
+ }
+ function action(r,c,pref,manual){
+  if(c.origin==='plan')return '';
+  const d=r.choice.delta;
+  if(!manual&&pref.kind==='delta')return forecast(d)+'<div class="actions">'+btn('compare','录入往返电流或 CSV','','primary')+
+   (r.choice.current?btn('current','补一笔同边界电流',r.choice.current.condition):'')+'</div>';
+  return '';
+ }
+ function summary(r,c){
+  const t=r.comparisons.at(-1);
+  $('deltaSummary').hidden=!t;
+  if(!t){set('deltaSummary','');return}
+  const a=t.audit;
+  const count=a&&!a.skipped?a.before+' → '+a.after:'已复算';
+  const n=(label,value,unit='')=>'<div><small>'+h(label)+'</small><b>'+h(value)+(unit?'<em> '+unit+'</em>':'')+'</b></div>';
+  const entries=a?.entries||[];
+  const other=entries.filter(s=>!s.retained&&s.driftFloorUA>0).sort((x,y)=>x.driftFloorUA-y.driftFloorUA)[0];
+  const reason=other?'若要用“'+other.label+'”解释，其他负载至少要变化 '+other.driftFloorUA+' µA。本次按最多 '+t.driftUA+' µA 计算。':
+   '本次按其他负载最多变化 '+t.driftUA+' µA 计算。恢复到 A 只能检查部分漂移。';
+  set('deltaSummary','<div class="delta-row">'+n('往返对照 · '+t.site,count)+n('B 相对两次 A 的均值',T.fmt(t.value,4),'µA')+
+    n('两次 A 相差',T.fmt(t.restoreUA,4),'µA')+
+    '<div><small>'+h(t.capture?(t.capture.synthetic?'合成 CSV':'导入 CSV')+' · '+t.capture.options.channel:'三次独立电流')+'</small><p>'+h(reason)+'</p></div></div>'+
+    (c.origin==='scenario'?'<div class="actions driftTrial">'+btn('vary','改动背景变化上限','','link')+'</div>':'')+'<details><summary>查看三段电流和排除依据</summary><b>'+h(T.deltaLine(t))+'</b>'+lines(T.deltaDetails(t))+'</details>');
+ }
+ function history(r){
+  return r.comparisons.map(t=>{
+   const x=r.history.find(s=>s.key===t.key);
+   return '<div class="group delta-log"><div class="row"><b>'+h(t.caption)+'</b><small>'+(t.capture?(t.capture.synthetic?'合成 CSV':'导入 CSV'):'三次独立电流')+'</small></div>'+
+   '<div class="obs row"><div><b>'+h(T.deltaLine(t))+'</b><br><small>单次 ± '+t.errorUA+' µA · 其他负载最多变化 '+t.driftUA+' µA</small>'+
+   '<div class="expected '+(x.consistent?'ok':'mismatch')+'">按图变化 '+h(T.range(x.predicted,'µA'))+'　'+(x.consistent?'三笔相容':'三笔不相容')+'</div></div>'+
+   '<div class="actions"><span class="step">'+x.before+' → '+x.after+'</span>'+btn('remove','移除',t.key,'link')+'</div></div>'+
+   '<details><summary>逐项复核</summary>'+lines(T.deltaDetails(t))+'</details></div>';
+  }).join('');
+ }
+ // Display bins retain the shortest visible peak. The calculation has
+ // already used the original sample intervals. Never integrate this sketch.
+ function plot(s,t,bad){
+  const w=600,left=76,right=582,span=right-left,ms=i=>(s.t[i]-s.t[0])*1000;
+  const x=v=>left+span*Math.max(0,Math.min(1,v/t.durationMS));
+  const digit=t.guardPins.find(g=>g.channel===bad?.channel)||t.guardPins[0];
+  const lanes=[t.options.channel,...(digit?[digit.channel]:[])],height=192+lanes.length*34;
+  const axes=[],path=[],shade=[],tags=[];
+  const fx=n=>String(+n.toFixed(2));
+  const label=(a,b,text,anchor='start',color='#c9e1df',size=14)=>'<text x="'+fx(a)+'" y="'+b+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'">'+h(text)+'</text>';
+  let low=Infinity,high=-Infinity;
+  for(let i=0;i<s.length-1;i++){low=Math.min(low,s.u[i]);high=Math.max(high,s.u[i])}
+  const spread=Math.max(.5,high-low),mid=(high+low)/2;
+  const y=v=>90-(v-mid)*86/spread;
+  for(const [i,z] of t.windows.entries()){
+   const X=x(z.fromMS),Y=x(z.toMS);
+   shade.push('<rect x="'+fx(X)+'" y="30" width="'+fx(Y-X)+'" height="'+(height-65)+'" fill="'+(i===1?'#275957':'#1f4148')+'"/>');
+   tags.push(label((X+Y)/2,20,['A₁','B','A₂'][i],'middle','#b8f4d8',16));
+  }
+  for(const [k,v] of [[48,mid+spread/2],[134,mid-spread/2]]){
+   axes.push('<path d="M'+left+' '+k+'H'+right+'" stroke="#537679" stroke-dasharray="3 5"/>');
+   tags.push(label(left-8,k+4,Number(v.toPrecision(4)),'end'));
+  }
+  tags.push(label(left-8,20,'µA','end'));
+  function draw(read,sy,color){
+   let data='',prev=null,moves=0;
+   const stroke=(a,b)=>{data+=(moves++?'L':'M')+fx(a)+' '+fx(sy(b))};
+   const flush=()=>{
+    if(!prev)return;
+    const {start,end,first,min,max,last}=prev;
+    stroke(start,first);
+    if(min<max){stroke(start,min);stroke(start,max);stroke(start,last)}
+    stroke(end,last);
+   };
+   for(let i=0;i<s.length-1;i++){
+    const start=x(ms(i)),end=x(ms(i+1)),v=read(i);
+    if(!prev||Math.floor(start)!==Math.floor(prev.start)){
+     flush();prev={start,end,first:v,last:v,min:v,max:v};
+    }else{prev.end=end;prev.last=v;prev.min=Math.min(prev.min,v);prev.max=Math.max(prev.max,v)}
+   }
+   flush();
+   path.push('<path d="'+data+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round"/>');
+  }
+  draw(i=>s.u[i],y,'#81ebc9');
+  for(const [j,k] of lanes.entries()){
+   const base=170+34*j,bit=2*Number(k[1]);
+   tags.push(label(left-8,base-3,k,'end'));
+   draw(i=>[.5,0,1,.5][s.bits[i]>>bit&3],v=>base-v*17,j?'#ffca7a':'#abd5ff');
+  }
+  if(bad){
+   const X=x(bad.ms);
+   tags.push('<path d="M'+fx(X)+' 28V'+(height-31)+'" stroke="#ff8075" stroke-width="2" stroke-dasharray="5 4"/>');
+   tags.push(label(X+(X>400?-6:6),44,T.fmt(bad.ms,5)+' ms',X>400?'end':'start','#ffb8af',15));
+  }
+  tags.push(label(left,height-10,'0 ms'),label(right,height-10,Number(t.durationMS.toPrecision(6))+' ms','end'));
+  set('abaChart','<svg role="img" aria-label="电流和同步标记，阴影为三处用于计算的窗口" viewBox="0 0 '+w+' '+height+'">'+
+   shade.join('')+axes.join('')+path.join('')+tags.join('')+'</svg><small>浅色区计入均值，深色区跳过。'+
+   (bad?'红线标出 '+h(bad.channel)+' 首次不符。':'所有已指定的静默通道均检查全程。')+'</small>');
+  $('abaChart').hidden=false;
+ }
+ function dialog(b,c,r,demo){
+  const pairs=r.comparisonOptions.slice().sort((a,b)=>Number(match(b,r.choice.delta))-Number(match(a,r.choice.delta)));
+  if(!pairs.length)throw Error('请先在测量条件里设置两组只改变一个低态的工况。');
+  const manual=c.origin==='entered';
+  const body='<div class="aba-form"><p>在同一供电边界独立测三次总电流，移开电压表。只改变已核实的一个状态。不要把电流档跨接到电压测点。</p>'+
+   '<label class="field"><span>只改变一项条件</span><select id="abaPair">'+pairs.map((t,i)=>option(i,cap(t),i===0)).join('')+'</select></label>'+
+   '<div id="abaSequence"></div>'+check('reverse','y','交换 A 和 B 的顺序')+
+   '<label class="field"><span>录入方式</span><select id="abaMode">'+option('manual','填写三笔读数',true)+option('csv','导入带同步标记的 CSV',false)+'</select></label>'+
+   '<div id="abaManual" class="aba-values">'+unit('abaBefore','A₁ · 切换前','','µA')+unit('abaDuring','B · 切换后','','µA')+unit('abaAfter','A₂ · 恢复后','','µA')+'</div>'+
+   '<div id="abaCsv" hidden><p>CSV 只在本机读取。用单独的同步标记表示 B 的时间范围，电平值不代表引脚是否高阻。整份记录须只包含一次往返。</p>'+
+   '<input type="file" id="abaFile" accept=".csv,.txt" aria-label="选择本机 CSV"><div class="grid">'+
+   '<label class="field"><span>同步标记</span><select id="abaChannel">'+Array.from({length:8},(_,i)=>option('D'+i,'D'+i,i===0)).join('')+'</select></label>'+
+   '<label class="field"><span>B 对应电平</span><select id="abaLevel">'+option(1,'1',true)+option(0,'0',false)+'</select></label>'+
+   unit('abaTrim','每段首尾各避开','','ms')+unit('abaGap','最大采样间隔','','ms')+unit('abaSpan','允许段内峰峰值','','µA')+
+   '</div><div class="guard-area"><div class="row"><h3>核对其他引脚</h3>'+btn('add-guard','＋ 静默通道','','link')+'</div>'+
+   '<p>可选。指定在整个记录中都应保持同一电平的引脚。连避开的切换时段也会检查。不要选会随 A、B 正常变化的信号。</p>'+
+   '<div id="abaGuardList"></div><datalist id="abaPinList"></datalist></div>'+
+   '<div class="actions">'+btn('preview-aba','提取并检查三段')+'<small id="abaFileInfo">单份文件不超过 16 MiB</small></div><div id="abaChart" hidden></div><div id="abaPreview" hidden></div></div>'+
+   '<div class="grid">'+unit('abaError','单次表误差上限','','µA')+unit('abaDrift','其他负载最大变化','','µA')+'</div>'+
+   '<p>其他负载的总量可以未知，但须有独立依据限制任意两次之间的最大变化。仅凭两次 A 接近，无法排除 B 期间其他器件唤醒。</p>'+
+   (manual?check('abaConfirmed','y','已核实同一块板、端电压、接表位置、量程、高阻状态、稳定时间、标记对应关系和其他负载变化上限。'):'')+
+   (demo?'<div class="try-aba">SQ02 演练　'+btn('demo-aba','试填三次电流','','link')+btn('demo-trace','试用合成 CSV','','link')+
+    '<div>相同电流　'+btn('demo-guard','第二路稳定','','link')+btn('demo-busy','第二路也切换','','link')+'</div></div>':'')+'</div>';
+  let pending=0,csv='',extracted=null,signature='',source='';
+  const choose=()=>pairs[Number($('abaPair').value)];
+  const direction=()=>ticks('reverse').length>0;
+  const csvMode=()=>$('abaMode').value==='csv';
+  const guardData=()=>Array.from($('abaGuardList').children,t=>({
+   channel:t.querySelector('.guard-channel').value,pin:t.querySelector('.guard-pin').value.trim(),
+   level:Number(t.querySelector('.guard-level').value)
+  }));
+  const candidates=[];
+  for(const pins of b.ix.pins.values())for(const p of pins)if(!b.ix.dups.has(p.pin))candidates.push(p);
+  function names(filter){
+   const query=filter.trim().toUpperCase();
+   set('abaPinList',candidates.filter(p=>!query||p.pin.toUpperCase().startsWith(query)||p.net.toUpperCase().includes(query))
+    .slice(0,75).map(p=>'<option value="'+h(p.pin)+'">'+h(p.net)+'</option>').join(''));
+  }
+  function addGuard(g){
+   const used=[...guardData().map(t=>t.channel),$('abaChannel').value];
+   const keys=Array.from({length:8},(_,i)=>'D'+i);
+   const channel=g?.channel||keys.find(x=>!used.includes(x));
+   if(!channel||used.length>7)throw Error('最多 7 路静默通道。');
+   const row=document.createElement('div');row.className='one-guard';
+   row.innerHTML='<label class="field"><span>通道</span><select class="guard-channel">'+keys.map(t=>option(t,t,t===channel)).join('')+'</select></label>'+
+    '<label class="field"><span>应保持不变的脚</span><input class="guard-pin" type="text" list="abaPinList" placeholder="U1.5" value="'+h(g?.pin||'')+'" required autocomplete="off"></label>'+
+    '<label class="field"><span>电平</span><select class="guard-level">'+option(1,'1',g?.level!==0)+option(0,'0',g?.level===0)+'</select></label>'+
+    btn('drop-guard','移除','','link');
+   row.querySelector('button').onclick=()=>{row.remove();reset()};
+   row.oninput=reset;
+   const pin=row.querySelector('.guard-pin');pin.oninput=pin.onfocus=()=>names(pin.value);
+   $('abaGuardList').append(row);
+   reset();
+  }
+  const cfg=()=>({channel:$('abaChannel').value,bLevel:Number($('abaLevel').value),
+   trimMS:num('abaTrim'),maxGapMS:num('abaGap'),maxSpanUA:num('abaSpan'),guards:guardData()});
+  const fingerprint=()=>JSON.stringify([cfg(),direction(),$('abaPair').value]);
+  const reset=()=>{extracted=null;signature='';$('abaPreview').hidden=true;$('abaChart').hidden=true;set('abaChart','');set('abaPreview','');warn('','derr')};
+  function layout(){
+   for(const [id,hidden] of [['abaManual',csvMode()],['abaCsv',!csvMode()]]){
+    $(id).hidden=hidden;
+    for(const input of $(id).querySelectorAll('input,select'))input.disabled=hidden;
+   }
+   const q=choose(),a=direction()?q.labelB:q.labelA,b=direction()?q.labelA:q.labelB;
+   set('abaSequence','<div><b>A₁</b>'+h(a)+'</div><div><b>B</b>'+h(b)+'</div><div><b>A₂</b>'+h(a)+'</div>');
+   reset();
+  }
+  function preview(){
+   reset();
+   if(!csv)throw Error('请先选择带同步标记的 CSV。');
+   extracted=AssemblyTrace.extract(csv,cfg(),c.origin,choose().site,{board:b,from:c.from,ref:c.ref},plot);
+   signature=fingerprint();
+   const t=extracted.capture;
+   set('abaPreview','<b>'+h(source)+'</b>'+lines(T.traceLines(t)));
+   $('abaPreview').hidden=false;
+   $('abaChart').scrollIntoView({block:'center'});
+  }
+  openDialog('往返电流对照 · '+origin[c.origin],body,()=>{
+   const item=choose(),pair=direction()?{...item,a:item.b,b:item.a}:item;
+   if(csvMode()&&(!extracted||signature!==fingerprint()))throw Error('请先按当前参数提取三段电流，核对窗口后再记录。');
+   const values=csvMode()?extracted:{beforeUA:num('abaBefore'),duringUA:num('abaDuring'),afterUA:num('abaAfter')};
+   const input={...values,errorUA:num('abaError'),driftUA:num('abaDrift')};
+   if(manual){
+    if(!ticks('abaConfirmed').length)throw Error('手录前请核实往返工况与其他负载变化上限。');
+    input.confirmed=true;
+   }
+   calculate(A.addComparison(b,c,pair,input));notice('三笔电流已共同复算，旧记录保留。');
+  },'记录并复算');
+  const btnEl=act=>$('form').querySelector('[data-act="'+act+'"]');
+  const wrap=fn=>()=>{try{fn()}catch(e){
+   warn(e,'derr');
+   if(!$('abaChart').hidden)$('abaChart').scrollIntoView({block:'center'});
+  }};
+  $('abaMode').onchange=layout;
+  const resetSetup=()=>{
+   for(const key of ['abaBefore','abaDuring','abaAfter'])$(key).value='';
+   const check=$('form').querySelector('[name=abaConfirmed]');if(check)check.checked=false;
+   layout();
+  };
+  $('abaPair').onchange=resetSetup;
+  $('form').querySelector('[name=reverse]').onchange=resetSetup;
+  for(const key of ['abaChannel','abaLevel','abaTrim','abaGap','abaSpan'])$(key).oninput=reset;
+  btnEl('preview-aba').onclick=wrap(preview);
+  btnEl('add-guard').onclick=wrap(()=>addGuard(null));
+  $('abaFile').onchange=async e=>{
+   const el=e.target,f=el.files[0],id=++pending;reset();csv='';source='';
+   const active=()=>el.isConnected&&pending===id&&$('dialog').open;
+   $('abaFileInfo').textContent=f?'正在读取…':'未选文件';
+   try{
+    if(!f)return;
+    if(!f.size||f.size>AssemblyTrace.maxBytes)throw Error('请选择 16 MiB 以内的非空 CSV。');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+    if(!active())return;
+    csv=text;source='本机文件 · '+f.name;
+    $('abaFileInfo').textContent='已读取，核对参数后提取三段。';
+   }catch(e){if(active()){$('abaFileInfo').textContent='读取失败';warn(e,'derr')}}
+  };
+  if(demo){
+   function sample(trace,guard=''){
+    const spec=guard?demo.guard:demo.options,ix=pairs.findIndex(t=>match(t,spec));
+    if(ix<0)throw Error('当前工况与样例不一致，请重新选择总线演练。');
+    $('abaPair').value=String(ix);$('form').querySelector('[name=reverse]').checked=false;
+    $('abaMode').value=trace?'csv':'manual';layout();
+    $('abaError').value=spec.errorUA;$('abaDrift').value=spec.driftUA;
+    if(!trace){
+     $('abaBefore').value=demo.manual.beforeUA;$('abaDuring').value=demo.manual.duringUA;$('abaAfter').value=demo.manual.afterUA;
+     return;
+    }
+    pending++;$('abaFile').value='';csv=guard?demo[guard]:demo.text;source='内置演练 · 合成 CSV'+(guard==='changed'?' · 第二路切换':guard?' · 第二路稳定':'');
+    $('abaFileInfo').textContent=source;
+    const s=spec.trace;set('abaGuardList','');
+    $('abaChannel').value=s.channel;$('abaLevel').value=String(s.bLevel);$('abaTrim').value=s.trimMS;
+    $('abaGap').value=s.maxGapMS;$('abaSpan').value=s.maxSpanUA;
+    for(const g of s.guards||[])addGuard(g);
+    preview();
+   }
+   btnEl('demo-guard').onclick=wrap(()=>sample(true,'quiet'));btnEl('demo-busy').onclick=wrap(()=>sample(true,'changed'));
+   btnEl('demo-aba').onclick=wrap(()=>sample(false));btnEl('demo-trace').onclick=wrap(()=>sample(true));
+  }
+  layout();
+ }
+ function vary(b,c,r){
+  const t=r.comparisons.at(-1);
+  if(!t||c.origin!=='scenario')throw Error('仅演练允许更改本项假设。');
+  const lower=t.audit?.entries?.filter(x=>!x.retained&&x.driftFloorUA>0).sort((x,y)=>x.driftFloorUA-y.driftFloorUA)[0];
+  const proposal=lower?Math.min(1e8,Math.ceil(lower.driftFloorUA)+1):null;
+  const tip=lower?'<p>'+h(lower.label)+' 若要成立，其他负载至少要变化 '+lower.driftFloorUA+' µA。可试 '+btn('try-bound',proposal+' µA',proposal,'link')+'。达到下限仍需复算。</p>':'';
+  openDialog('改变一项假设 · 演练','<p>'+h(T.deltaLine(t))+'</p><p>保持三次电流、端电压、仪表和电阻条件不变，只改变末组对照允许的背景变化。</p>'+
+    unit('driftTrial','其他负载最大变化',t.driftUA,'µA')+tip,()=>{
+     const next=structuredClone(c);next.comparisons.at(-1).driftUA=num('driftTrial');
+     calculate(next);notice('已保留三次电流，用新的变化上限复算。');
+    },'按新上限复算');
+  if(lower)$('form').querySelector('[data-act=try-bound]').onclick=()=>{$('driftTrial').value=proposal};
+ }
+ return {dialog,action,history,summary,vary};
+}
+
+;
+'use strict';
 (()=>{
  const $=id=>document.getElementById(id),pack=JSON.parse($('pack').textContent);
  const A=Assembly,T=AssemblyReport,clone=x=>structuredClone(x);
@@ -2794,6 +3738,7 @@ const AssemblyMap=(()=>{
  const ticks=name=>Array.from(document.querySelectorAll('#form input[name="'+name+'"]:checked'),x=>x.value);
  const set=(id,s)=>{$(id).innerHTML=s};
  const origin={plan:'仅推演',scenario:'演练 · 假设读数',entered:'手录 · 待独立核对'};
+ const delta=createAssemblyComparisonUI({h,$,set,btn,option,unit,num,check,ticks,openDialog,warn,origin,calculate,notice});
  const hints={start:2171,jumper:3296,collision:3194.6};
  let circuitMode=false;
  let source,b,c,r,point,side=1,zoom=false,caseId='',custom=pack.custom,showAll=false,undo=[],timer=0,ticket=0,dialogFn=null;
@@ -2858,8 +3803,9 @@ const AssemblyMap=(()=>{
   const sch=source.sch,signal=sch&&!sch.passed?'原理图检查未通过。'+sch.issues.map(t=>t.rule+' 涉及 '+t.count+' 项').join('，')+'。请核对器件与封装。':'';
   const warnings=[signal,source.pcb&&!b.map.ok?b.map.reason:''];
   if(r&&IsolationNetwork.boundaryNote(r.boundary))warnings.push(IsolationNetwork.boundaryNote(r.boundary));
+  if(r?.comparisons.some(t=>t.capture?.otherChanges.length))warnings.push('有未核实的数字通道切换。若同时改变了其他负载，请暂停定位并指定应全程不变的引脚。');
   if(r?.devices.length&&c.passiveConfirmed!==true)warnings.push('中间节点连接 '+r.devices.join('、')+'。仅推演其高阻稳态。输出在驱动或信号在变化时，请用波形排查。');
-  if(r?.supply.length)warnings.push('电源还接有 '+r.supply.join('、')+'。未知其他电流范围时请留空总电流。');
+  if(r?.supply.length)warnings.push('电源还接有 '+r.supply.join('、')+'。其他负载总量未知时可用往返对照，须能限制它的变化。');
   warn(warnings.filter(Boolean).join(' '));
   set('boundary','<b>'+h(source.name)+'</b><small>'+(r?h(c.from)+' → '+h(c.ref)+'　'+c.sourceV+' V　·　'+c.meterMOhm+' MΩ　·　± '+c.meterErrorMV+' mV':'请确认电源网络与仪表条件')+'</small>');
   $('originNote').hidden=!source.note;$('originNote').textContent=source.note||'';
@@ -2873,11 +3819,12 @@ const AssemblyMap=(()=>{
    return;
   }
   const shown=T.pool(r),main=shown[0],a=T.action(r);
-  const history=r.history.length?'清单候选　'+r.count+' → '+r.remaining.length:r.count+' 种装配假设';
-  const more=r.inverse.estimates.length?'已反推 '+r.inverse.estimates.length+' 个阻值范围':r.compatible?'按图装配仍相容':'按图装配已排除';
+  const history=r.history.length?'相容解释　'+r.pool.length+' 种':r.count+' 种装配假设';
+  const more=r.inverse.estimates.length?'含 '+r.inverse.estimates.length+' 个反推阻值区间':r.compatible?'按图装配仍相容':'按图装配已排除';
   set('summary','<div><span class="tag '+c.origin+'">'+origin[c.origin]+'</span><h1 id="verdict">'+h(T.verdict(r))+'</h1><p>'+
-    (r.status==='suspect'?h(T.change(main))+'　·　仅为优先复核对象':r.history.length?h(r.history.map(t=>t.value+(t.key.endsWith('/total')?' µA':' mV')).join('　·　')):'尚未录入读数，所有范围均为计算值')+
+    (r.status==='suspect'&&!T.unchecked(r).length?h(T.change(main))+'　·　仅为优先复核对象':r.history.length?h(r.history.map(t=>(t.key.startsWith('delta/')?'Δ ':'')+T.fmt(t.value,6)+' '+T.unitFor(t)).join('　·　')):'尚未录入读数，所有范围均为计算值')+
     '</p></div><div class="score"><b>'+history+'</b><small>'+more+'</small></div>');
+  delta.summary(r,c);
   const wanted=T.restoreList(r);
   set('wanted',wanted.length?'<strong>按图应装</strong>'+wanted.map(t=>'<span title="'+h(t.mpn||t.pack)+'">'+h(t.label)+'</span>').join('')+'<small>以实物核对为准</small>':'');
   $('wanted').hidden=!wanted.length;
@@ -2887,7 +3834,7 @@ const AssemblyMap=(()=>{
   const map=b.map,pair=ProbeMap.locate(map,point);
   set('maphead','<div><h2>表笔定位</h2><small>'+(circuitMode?'按网表定位':map.matched+' 个引脚与 PCB 对齐')+'</small></div>'+
    (map.ok?'<div class="actions mini">'+btn('circuit','电路','',circuitMode?'on':'')+btn('front','顶面','',!circuitMode&&side===1?'on':'')+btn('back','底面','',!circuitMode&&side===2?'on':'')+(pair&&!circuitMode?btn('zoom',zoom?'全图':'聚焦'):'')+'</div>':''));
-  const focus=r.sameParts;
+  const focus=T.unchecked(r).length?[]:r.choice.delta?.device&&!point?[r.choice.delta.device]:r.sameParts;
   set('map',circuitMode?AssemblyMap.circuit(b,r,point):AssemblyMap.draw(map,point,side,zoom,focus));
   let tip=map.ok?(side===1?'顶面视角':'底面视角 · 左右镜像')+' · 点焊盘查脚号 · 仅为位置示意':'未载入实际 PCB 坐标';
   if(pair&&[pair.red,pair.black].some(t=>t.layer!==12&&t.layer!==side))tip='有焊盘在另一面，请切换视角核对';
@@ -2896,6 +3843,7 @@ const AssemblyMap=(()=>{
   const probe=(x,name,net,title,cls)=>'<div class="probe '+cls+'"><i>'+(cls==='red'?'+':'−')+'</i><div><small>'+title+' · '+h(x?.net||net)+'</small><b>'+h(name)+'</b>'+
    (x?'<span> X '+x.x+'　Y '+x.y+' mil</span>':'')+'</div></div>';
   set('probes',point?probe(pair?.red,point.red,point.from,'红笔','red')+probe(pair?.black,point.black,point.to,'黑笔','black'):
+   r.choice.delta?'<p><b>'+h(T.deltaTitle(r.choice.delta))+'</b>　仅标出待核实的状态。三次电流均在同一供电边界测量，不要跨接电流档。</p>':
    '<p>选择可测点后显示红黑表笔脚号。电气连接示意不包含走线与外形。</p>');
  }
  function plot(p){
@@ -2940,11 +3888,12 @@ const AssemblyMap=(()=>{
    !point&&a.kind==='current'&&!disabled?btn('current','补录总电流',a.condition,'primary'):'';
   const heading=manual?'手动选择的测点':a.title;
   set('action','<div class="row"><h2>'+h(heading)+'</h2>'+(manual&&a.point?btn('recommended','返回推荐测点','','link'):'')+'</div>'+
-   '<p class="lead">'+h(other)+'</p>'+extra+chooser+
+   '<p class="lead">'+h(other)+'</p>'+delta.action(r,c,a,manual)+extra+chooser+
    (point?plot(point):'')+value+example+
    (disabled?'<p>推演不接收读数。可在测量条件里切到演练，或开始手录。</p>':'')+
    '<div class="actions secondary">'+(point?btn('skip','这个点测不到',point.key):'')+
-   (!disabled&&a.kind!=='current'?btn('current','录入总电流',point?.condition??0):'')+
+   (!disabled&&a.kind!=='current'&&(a.kind!=='delta'||manual||!r.choice.current)?btn('current','录入总电流',point?.condition??0):'')+
+   (!disabled&&r.comparisonOptions.length&&(a.kind!=='delta'||manual)?btn('compare','往返电流对照'):'')+
    (undo.length?btn('undo','撤销上一步'):'')+'</div><div id="error" role="alert" hidden></div>');
  }
  function renderHistory(){
@@ -2961,9 +3910,9 @@ const AssemblyMap=(()=>{
    return '<div class="group"><div class="row"><b>'+h(m.label)+'</b><small>按图电阻电流 '+T.range(r.normal.loads[i],'µA')+'</small></div>'+
     (rows||'<small>暂无读数</small>')+(skipped?'<div class="actions">'+skipped+'</div>':'')+'</div>';
   }).join('');
-  const conflict=r.catalogConflict.length&&!r.pool.length?'<p class="error">以下读数已经足以排除离散清单内的全部假设　'+h(r.catalogConflict.map(x=>x.caption+' '+x.value+(x.key.endsWith('/total')?' µA':' mV')).join('，'))+'</p>':'';
+  const conflict=r.catalogConflict.length&&!r.pool.length?'<p class="error">以下读数已经足以排除离散清单内的全部假设　'+h(r.catalogConflict.map(x=>x.caption+' '+T.fmt(x.value,6)+' '+T.unitFor(x)).join('，'))+'</p>':'';
   set('history','<div class="row"><div><h2>读数与筛查经过</h2><small>按工况依次复算离散候选，箭头显示筛查前后的数量</small></div><div class="actions">'+
-   btn('export','保存记录')+btn('report','导出报告')+btn('reset','重新开始')+'</div></div>'+groups+conflict);
+   btn('export','保存记录')+btn('report','导出报告')+btn('reset','重新开始')+'</div></div>'+groups+delta.history(r)+conflict);
  }
  function renderPool(){
   const rows=T.pool(r),some=showAll?rows:rows.slice(0,6),n=r.inverse.estimates.length;
@@ -3077,7 +4026,8 @@ const AssemblyMap=(()=>{
  }
  function edit(act,key){
   const x=clone(c),i=key.indexOf('/'),k=key.slice(i+1),t=x.conditions[Number(key.slice(0,i))];
-  if(act==='skip')(t.skip??=[]).push(k);
+  if(key.startsWith('delta/')){x.comparisons.splice(Number(k),1);if(!x.comparisons.length)delete x.comparisons}
+  else if(act==='skip')(t.skip??=[]).push(k);
   else if(act==='unskip')t.skip=t.skip.filter(n=>n!==k);
   else if(k==='total'){delete t.totalUA;delete t.currentErrorUA;delete t.otherUA}
   else t.readings=t.readings.filter(q=>q.point!==k);
@@ -3089,6 +4039,7 @@ const AssemblyMap=(()=>{
    '<h3>用自己的工程</h3><p>可导入嘉立创 JLCEDA 网表 .enet，或选包含 .eprj3 和 sch 子目录的工程文件夹。浏览器直读不运行原生检查和 PCB 定位。要取得新工程的真实焊盘，请在源码目录运行</p><code>node senseq.cjs --assembly 工程.eprj3 反查.html</code>'+
    '<h3>手录与复测</h3><p>核对电压、误差、表内阻、位号和所有计划工况，选择开始手录。手录会清空演练数据。只选已知接参考端的节点。不可把电流档跨接在两个电压测点上，也不要把工具列出的中间节点直接短路。</p>'+
    '<p>阻值反推只覆盖一只电阻发生变化的情况。电压和电流须分别测量。开路时悬空节点不会作为可靠证据。区间重叠、双重故障、主动驱动或瞬态可能导致无法定位。</p>'+
+   '<h3>其他负载电流未知时</h3><p>选择 SQ02 总线演练，点“录入往返电流或 CSV”。依次核实 A、B、恢复到 A 三个状态。可填三次读数，或导入带 D0 至 D7 同步标记的 CSV。测试时只改一项，确认其他负载最大变化有独立依据。两次 A 接近不代表中间没有唤醒。没把握时请留空，保留多种解释。</p>'+
    '<h3>记录与隐私</h3><p>记录 JSON 保存测量条件、来源与读数，恢复时要求同一工程并重新求解。报告是可读的文本。项目和数据都留在本机，分享前请自行检查文件内容。</p>',null);
  }
 
@@ -3186,6 +4137,8 @@ const AssemblyMap=(()=>{
     if(act==='zoom')zoom=!zoom;else side=act==='back'?2:1;
     return renderMap();
    }
+   if(act==='vary')return delta.vary(b,c,r);
+   if(act==='compare')return delta.dialog(b,c,r,caseId==='twin'&&c.origin==='scenario'&&r.comparisonOptions.some(t=>t.site==='RET_SCL'&&t.a===1&&t.b===0)?pack.traceDemo:null);
    if(act==='current')return addCurrent(key);
    if(act==='change'){
     const append=ok=>{
@@ -3205,7 +4158,7 @@ const AssemblyMap=(()=>{
    if(['skip','remove','unskip'].includes(act))return edit(act,key);
    if(act==='reset')return leave(()=>{
     if(caseId!=='local'&&c.origin==='scenario')return select(caseId);
-    const x=clone(c);x.conditions=x.conditions.map(v=>({low:v.low}));calculate(x,false);
+    const x=clone(c);delete x.comparisons;x.conditions=x.conditions.map(v=>({low:v.low}));calculate(x,false);
    });
    if(act==='export')return download('SenseQ-'+c.origin+'-'+r.binding+'.json',JSON.stringify(T.record(b,c,r),null,2),'application/json');
    if(act==='report')return download('SenseQ-'+c.origin+'-装配反查.txt','\uFEFF'+T.text(b,c,r,source.name,source.sch),'text/plain');

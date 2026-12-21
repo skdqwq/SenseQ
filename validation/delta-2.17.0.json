@@ -1,0 +1,144 @@
+{
+ "format": "senseq-delta-1",
+ "method": "Synthetic SQ02 panel and independent bridge currents. No physical readings. See DIFFERENTIAL.md.",
+ "bridges": {
+  "seed": 1470921,
+  "trials": 1000,
+  "retained": 1000,
+  "normalInconclusive": 0,
+  "unknownIncluded": 200,
+  "unique": 598,
+  "ambiguous": 402,
+  "directions": [
+   500,
+   500
+  ],
+  "cases": {
+   "normal": 200,
+   "swap": 200,
+   "wrong": 200,
+   "open": 200,
+   "contact": 200
+  },
+  "deltaCorrect": 1000,
+  "otherEnvelopeCorrect": 1000,
+  "excludedByWidening": 0
+ },
+ "sameVoltage": {
+  "seed": 1262417,
+  "variants": [
+   {
+    "name": "swap",
+    "r2": 2200,
+    "r3": 9100
+   },
+   {
+    "name": "R2",
+    "r2": 532.2350401592969,
+    "r3": 2200
+   },
+   {
+    "name": "R3",
+    "r2": 9100,
+    "r3": 37748.647161603505
+   }
+  ],
+  "bins": {
+   "swap": {
+    "count": 100,
+    "voltageOnly": 0,
+    "broadRange": 0,
+    "paired": 100,
+    "improved": 100,
+    "tied": 0,
+    "worse": 0
+   },
+   "R2": {
+    "count": 100,
+    "voltageOnly": 0,
+    "broadRange": 16,
+    "paired": 100,
+    "improved": 84,
+    "tied": 16,
+    "worse": 0
+   },
+   "R3": {
+    "count": 100,
+    "voltageOnly": 0,
+    "broadRange": 7,
+    "paired": 100,
+    "improved": 93,
+    "tied": 7,
+    "worse": 0
+   }
+  },
+  "sums": {
+   "count": 300,
+   "voltageOnly": 0,
+   "broadRange": 23,
+   "paired": 300,
+   "improved": 277,
+   "tied": 23,
+   "worse": 0
+  },
+  "inputs": [
+   {
+    "kind": "swap",
+    "mv": 2656.4896033478094,
+    "a": 1,
+    "b": 0,
+    "beforeUA": 4114.94221831654,
+    "duringUA": 4409.258869883615,
+    "afterUA": 4114.661475473385,
+    "errorUA": 1,
+    "driftUA": 2,
+    "baseline": [
+     "R2 ↔ R3 对调",
+     "R2 实际阻值存疑",
+     "R3 实际阻值存疑"
+    ],
+    "compared": [
+     "R2 ↔ R3 对调"
+    ]
+   },
+   {
+    "kind": "R2",
+    "mv": 2658.4866798204002,
+    "a": 1,
+    "b": 0,
+    "beforeUA": 2734.4968944817733,
+    "duringUA": 3945.2560282677823,
+    "afterUA": 2733.3080901750363,
+    "errorUA": 1,
+    "driftUA": 2,
+    "baseline": [
+     "R2 ↔ R3 对调",
+     "R2 实际阻值存疑",
+     "R3 实际阻值存疑"
+    ],
+    "compared": [
+     "R2 实际阻值存疑"
+    ]
+   },
+   {
+    "kind": "R3",
+    "mv": 2657.1425392836386,
+    "a": 1,
+    "b": 0,
+    "beforeUA": 2414.1475384410055,
+    "duringUA": 2483.4895410523377,
+    "afterUA": 2413.597897750519,
+    "errorUA": 1,
+    "driftUA": 2,
+    "baseline": [
+     "R2 ↔ R3 对调",
+     "R2 实际阻值存疑",
+     "R3 实际阻值存疑"
+    ],
+    "compared": [
+     "R3 实际阻值存疑"
+    ]
+   }
+  ]
+ }
+}

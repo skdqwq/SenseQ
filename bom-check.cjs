@@ -197,15 +197,20 @@ function parse(args){
  }
  return {boards,extras,order};
 }
-function audit(args){
+function inspect(args){
  const opts=parse(args);
  const boards=opts.boards.map((b,i)=>{
   const data=checkBoard(source(b.design,b.page),table(b.bom),b.config?json(b.config):undefined);
   return {index:i+1,design:path.basename(b.design),bom:path.basename(b.bom),copies:b.copies||1,...data};
  });
- const cart=consolidate(boards,opts.extras,opts.order?table(opts.order):null);
+ const order=opts.order?table(opts.order):null;
+ const cart=consolidate(boards,opts.extras,order);
  const match=!boards.some(t=>t.issues.length)&&!cart.issues.length;
- return {match,boards:boards.map(({needs,...o})=>o),cart,extras:opts.extras};
+ return {match,boards,cart,order,extras:opts.extras};
+}
+function audit(args){
+ const {match,boards,cart,extras}=inspect(args);
+ return {match,boards:boards.map(({needs,...o})=>o),cart,extras};
 }
 function human(r){
  const lines=[],fmt=x=>String(Number(x.toFixed(4))),show=v=>v==null||v===''?'未填':String(v);
@@ -241,4 +246,4 @@ if(require.main===module){
   if(!r.match)process.exitCode=2;
  }catch(e){console.error(String(e.message).replace(/[\x00-\x1f\x7f]/g,' '));process.exitCode=1}
 }
-module.exports={audit,checkBoard,consolidate,human};
+module.exports={audit,checkBoard,consolidate,human,inspect,columns,skuOK};

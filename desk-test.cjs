@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   page.setDefaultTimeout(3600);
   const at=x=>page.locator('#'+x),s=async()=>at('main').innerText();
   const act=async x=>page.locator('[data-act="'+x+'"]').first().click(),caseId=async id=>await at('picker').isVisible()?page.selectOption('#picker',id):page.locator('#scenes [data-key="'+id+'"]').click(),tab=k=>page.locator('#tabs [data-key="'+k+'"]').click();
-  const download=async name=>{const p=page.waitForEvent('download');await act('export');const f=await p;const dest=path.join(artifacts,name+'.json');await f.saveAs(dest);return dest};
+  const download=async name=>{const p=page.waitForEvent('download');await act('export');const f=await p;const dest=path.join(artifacts,name+'.json');await f.saveAs(dest);assert.equal(JSON.parse(fs.readFileSync(dest,'utf8')).buildVersion,require('./package.json').version);return dest};
   const load=async file=>{await at('load').setInputFiles(file);await page.waitForTimeout(80)};
   const shot=name=>page.screenshot({path:path.join(artifacts,name+'.png')});
   const check=async()=>{assert(!await at('error').isVisible(),await at('error').innerText());assert.deepEqual(errors,[])};
@@ -26,6 +26,20 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await page.reload();await load(a);await check();assert.equal(await at('i0').inputValue(),'1160');assert.equal(await at('u1').inputValue(),'');
   await tab('wave');await act('waveExample');assert.match(await s(),/300 µA/);assert.match(await s(),/先查周期活动/);await shot('current');
   const waveRecord=await download('wave');await page.reload();await load(waveRecord);await check();assert.match(await s(),/300 µA/);
+  // Larger than the normal input limit. Only supported schema-2 sessions
+  // may use the larger bound, including previous releases after 2.10.
+  for(const variant of ['2.15',require('./package.json').version.split('.').slice(0,2).join('.')]){
+   const previous=JSON.parse(fs.readFileSync(a,'utf8'));
+   previous.version='SenseQ '+variant;previous.buildVersion=variant+'.0';
+   const large=path.join(artifacts,'roundtrip-'+variant+'.json');
+   fs.writeFileSync(large,JSON.stringify(previous)+' '.repeat(16*1024*1024),{flag:'wx'});
+   try{
+    await page.reload();await at('load').setInputFiles(large);
+    await at('i0').waitFor({state:'visible',timeout:7000});
+    await check();assert.equal(await at('i0').inputValue(),'1160');
+   }finally{fs.unlinkSync(large)}
+  }
+  await page.reload();await load(waveRecord);await check();assert.match(await s(),/300 µA/);
   await at('logFile').setInputFiles({name:'trace.csv',mimeType:'text/csv',buffer:Buffer.from(require('./current.js').sample())});await page.waitForTimeout(100);
   assert.match(await s(),/合成演练/);await at('waveCut').fill('15000');await act('waveThreshold');assert.match(await s(),/先查持续负载/);
   await act('waveAuto');assert.match(await s(),/先查周期活动/);

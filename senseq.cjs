@@ -60,7 +60,7 @@ function render(pack=data()){
   '/* ASSEMBLY */':safe(require('./assembly-check.cjs').render()),
   '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css'),
   '/* DATA */':safe(pack),
-  '/* CODE */':scripts.map(f=>local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script')
+  '/* CODE */':scripts.map(f=>f==='analysis.js'?local(f).replace('__SENSEQ_BUNDLE_VERSION__',require('./package.json').version):local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script')
  };
  return local('desk.html').replace(/<!-- RELEASE -->|\/\* (?:ASSEMBLY|STYLE|DATA|CODE) \*\//g,k=>replacements[k]);
 }
@@ -68,8 +68,10 @@ function out(filename,body){
  fs.mkdirSync(path.dirname(path.resolve(filename)),{recursive:true});fs.writeFileSync(filename,body,{flag:'wx'});
 }
 async function main(args){
+ if(args[0]==='--procurement')return require('./procurement.cjs').main(args.slice(1));
  if(args[0]==='--assembly')return require('./assembly-check.cjs').main(args.slice(1));
  if(!args.length||args.includes('--help')){
+  console.log('node senseq.cjs --procurement --list 合购表.csv --replay 商城快照.json [--cart 购物车核对.csv]  或  --procurement --help');
   console.log('node senseq.cjs --assembly 工程.eprj3 反查.html [--config 条件.json]  或  --assembly --demo 演练.html');
   console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--trial-pair 节点键 高阻基准mV 待查mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
   console.log('node senseq.cjs --demo 文件.html\nnode senseq.cjs 交样.zip 报告.html --freeze --markdown\nnode senseq.cjs 输入.enet 输出.html [--config 条件.json] [--compare-design 新版.enet | --try-divider 采样引脚 | --try-budget 电池位号 [--budget-choice 1|2|3]] [--compare-page 新版页面UUID] [--battery-voltage 电压V] [--current 记录.csv] [--logic D0 位号.脚号 high|low] [--edge-us 数值] [--gates-csv] [--join-ms 2] [--bursts-csv] [--firmware 源文件.cpp] [--page 页面UUID] [--locate | --project-files] [--lcsc] [--manuals]\n[--compare-current 复测.csv] [--keysight-s-a] [--use-current] [--same-boundary] [--single-change] [--observations 记录.json] [--markdown]\n也支持交样页生成的 .zip、.eprj3、.eprj2、.cir、.sp、.ckt。默认离线，输出可交互 HTML 和可恢复 JSON。\n--project-files 从 .eprj3 所在目录直读基础原理图，跳过原生 DRC，不能和 --locate 合用。多份原理图请用 --page 指定其中一页。\n--logic 将原文件数字通道绑定到当前工程引脚，可重复。只分析前段。--edge-us 为边沿两侧保留微秒数，默认一个典型采样间隔。--gates-csv 单独导出各路整窗积分。\n--join-ms 指定短间隔合并上限，0 表示不合并。--bursts-csv 导出每组超出低段均值的电量。两项均需 --current。\n--keysight-s-a 确认无单位的 14585A 单通道导出采用秒和安培。\n--use-current 确认当前波形和目标电流属于同一工况。--same-boundary 和 --single-change 分别确认前后同边界且仅改一项。');return;

@@ -5394,6 +5394,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Preflight;
 const Sense=(()=>{
  const node=typeof require==='function',N=node?require('./network.js'):Network,P=node?require('./power.js'):PowerScope,F=node?require('./pathfinder.js'):Pathfinder,X=node?require('./muxcase.js'):MuxCase;
  const finite=Number.isFinite;
+ const buildVersion=node?require('./package.json').version:'2.16.0';
+ const [major,minor]=buildVersion.split('.').map(Number),version='SenseQ '+major+'.'+minor;
+ function supports(value,minMinor=0){
+   if(typeof value!=='string')return false;
+   const match=/^SenseQ (\d+)\.(0|[1-9]\d*)$/.exec(value);
+   return !!match&&match[1]===String(major)&&+match[2]>=minMinor&&+match[2]<=minor;
+ }
  function sweep(c,o){
    if(!o)return null;
    if(!c.nodes.includes(o.output)||!c.nodes.includes(o.input)||o.input===o.output)throw Error('交流分析需要不同的输入、输出网络');
@@ -5431,7 +5438,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.15',buildVersion:'2.15.0',analysis,power,trace,preflight,ac,mux,totals};
+    return {version,buildVersion,analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
@@ -5440,7 +5447,7 @@ const Sense=(()=>{
      errors:a.nominal.errors,residualA:a.nominal.maxKCL,unresolved:a.nominal.unknown,omitted:a.invalidReg,
      power:r.power,trace:r.trace,preflight:r.preflight,ac:r.ac,mux:r.mux};
  }
- return {run,summary,sweep};
+ return {run,summary,sweep,version,buildVersion,supports};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Sense;
 
@@ -10266,8 +10273,8 @@ function PlannerUI(api){
    const large=file.size>16777216;
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
    const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
-   if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.(?:[0-9]|10)$/.test(raw.version)))throw Error('普通网表限 16 MiB');
-   if(['SenseQ 2.15','SenseQ 2.14','SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(large&&!(raw?.session?.schema===2&&raw?.settings&&Sense.supports(raw.version)))throw Error('普通网表限 16 MiB');
+   if(Sense.supports(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

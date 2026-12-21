@@ -2,6 +2,13 @@
 const Sense=(()=>{
  const node=typeof require==='function',N=node?require('./network.js'):Network,P=node?require('./power.js'):PowerScope,F=node?require('./pathfinder.js'):Pathfinder,X=node?require('./muxcase.js'):MuxCase;
  const finite=Number.isFinite;
+ const buildVersion=node?require('./package.json').version:'__SENSEQ_BUNDLE_VERSION__';
+ const [major,minor]=buildVersion.split('.').map(Number),version='SenseQ '+major+'.'+minor;
+ function supports(value,minMinor=0){
+   if(typeof value!=='string')return false;
+   const match=/^SenseQ (\d+)\.(0|[1-9]\d*)$/.exec(value);
+   return !!match&&match[1]===String(major)&&+match[2]>=minMinor&&+match[2]<=minor;
+ }
  function sweep(c,o){
    if(!o)return null;
    if(!c.nodes.includes(o.output)||!c.nodes.includes(o.input)||o.input===o.output)throw Error('交流分析需要不同的输入、输出网络');
@@ -39,7 +46,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.15',buildVersion:'2.15.0',analysis,power,trace,preflight,ac,mux,totals};
+    return {version,buildVersion,analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
@@ -48,6 +55,6 @@ const Sense=(()=>{
      errors:a.nominal.errors,residualA:a.nominal.maxKCL,unresolved:a.nominal.unknown,omitted:a.invalidReg,
      power:r.power,trace:r.trace,preflight:r.preflight,ac:r.ac,mux:r.mux};
  }
- return {run,summary,sweep};
+ return {run,summary,sweep,version,buildVersion,supports};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Sense;

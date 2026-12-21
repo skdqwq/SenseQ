@@ -1,0 +1,56 @@
+/* Input-power bound. Keep the goal marker visible even at a very small ratio. */
+.lf-card,.lf-invite{background:#fff;border:1px solid #ccdeda;border-radius:14px;padding:18px 20px;margin:0 0 16px;min-width:0;overflow-wrap:anywhere}
+.lf-card header,.lf-invite,.lf-tools,.lf-actions,.lf-line,.lf-next{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lf-card header{padding-bottom:12px;font-size:15px}
+.lf-card header .actions,.lf-card .lf-next .actions{margin:0}
+.lf-card p,#lfEditor p,.lf-invite small{font-size:13px;line-height:1.65;margin:5px 0 0;color:#465f61;overflow-wrap:anywhere}
+.lf-invite small{display:block}
+.lf-start{padding:14px;background:#eff7f5;border-radius:10px}
+.lf-start h3,.lf-result h3{font-size:18px;line-height:1.42;margin:0;color:#16433d}
+.lf-quick,.lf-ends,.lf-pin{display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;margin:12px 0}
+.lf-quick label,.lf-ends label,.lf-pin label{min-width:0;font-size:13px;color:var(--weak);display:grid;gap:4px}
+.lf-quick input,.lf-ends input,.lf-pin input{width:100%;padding:8px 10px;color:var(--ink);min-height:38px;background:#fff;border:1px solid #cddbdc;border-radius:8px}
+.lf-quick button,.lf-pin button{min-height:38px}
+.lf-ends{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lf-ends input:read-only{background:#f4f6f6;color:#435658}
+.lf-pin{grid-template-columns:1.25fr 1fr 1fr auto}
+.lf-tools,.lf-actions{margin:13px 0;justify-content:start}
+.lf-tools small{color:var(--weak);flex:1 1 240px;line-height:1.6}
+.lf-actions{border-top:1px solid var(--hair);padding-top:14px}
+.lf-card .lf-note,#lfEditor .lf-note{margin:10px 0 0;font-size:12px}
+.lf-card details,#lfEditor details{font-size:13px;margin:12px 0 0}
+.lf-card summary,#lfEditor summary{cursor:pointer;color:var(--good);font-weight:600;overflow-wrap:anywhere}
+.lf-result{border-radius:11px;background:#edf6f4;overflow:hidden}
+.lf-over{background:#fff5e8}
+.lf-over h3,.lf-over .lf-caption b{color:#923f0d}
+.lf-main{padding:16px;display:grid;grid-template-columns:1.15fr minmax(275px,1fr);align-items:center;gap:22px}
+.lf-main:has(>div:only-child){display:block}
+.lf-main>div{min-width:0}
+.lf-eyeline{font-size:12px;font-weight:600;line-height:1.6;color:#345c58;margin:0 0 6px}
+.lf-eyeline span{font-weight:400;margin:0 3px}
+.lf-card .lf-parts,#lfEditor .lf-parts{font-size:12px;color:#27494a}
+.lf-chart{background:#fffffff5;border-radius:9px;padding:13px;font-variant-numeric:tabular-nums}
+.lf-line{align-items:flex-end}
+.lf-line small,.lf-line strong{display:block}
+.lf-line small,.lf-caption{color:#526868;font-size:12px}
+.lf-line strong{font-size:18px;margin-top:4px;line-height:1.2}
+.lf-track{position:relative;height:10px;border-radius:2px;background:#e3ebe9;margin:14px 0 10px;display:flex}
+.lf-track b,.lf-track i{background:#097762;min-width:0}
+.lf-track i{background:#d18a2d}
+.lf-track em{position:absolute;top:-5px;width:3px;height:20px;border-radius:2px;background:#152f31;transform:translateX(-1px)}
+.lf-caption{gap:4px 10px;line-height:1.45}
+.lf-caption b{font-weight:650}
+.lf-next,.lf-result .lf-check{background:#fff9;padding:13px 16px;border-top:1px solid #d3e4e0;font-size:14px}
+.lf-next>div{flex:1 1 220px}
+.lf-next strong{color:var(--good)}
+.lf-card .lf-next p,#lfEditor .lf-next p{margin:1px 0 0}
+#lfPreview{margin-top:14px;min-width:0;overflow-wrap:anywhere}
+#lfPreview .lf-main{gap:15px}
+#lfEditor .lf-demo,.lf-invalid{background:#fff2dc;padding:12px 14px;color:#773c0b;border-radius:9px;font-size:14px}
+#lfEditor .lf-demo{margin:0 0 14px}
+#lfEditor .tick{font-size:13px;line-height:1.65}
+.lf-card [hidden],#lfEditor [hidden]{display:none}
+@media(max-width:920px){.lf-main{grid-template-columns:1fr;gap:12px}.lf-quick{grid-template-columns:repeat(2,minmax(0,1fr))}.lf-quick button{grid-column:1/-1}}
+@media(max-width:680px){.lf-card,.lf-invite{padding:13px}.lf-main,.lf-next,.lf-result .lf-check{padding:12px}.lf-card header .actions{gap:6px}.lf-quick,.lf-ends,.lf-pin{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lf-pin{background:#f3f7f6;padding:10px;border-radius:9px}.lf-quick input,.lf-ends input,.lf-pin input{padding-inline:7px}.lf-chart{padding:10px}.lf-line strong{font-size:16px}.lf-invite button{width:100%}}
+@media(max-width:370px){.lf-quick,.lf-ends,.lf-pin{grid-template-columns:minmax(0,1fr)}}
+@media print{.lf-card button,.lf-invite,.lf-quick{display:none}.lf-card,.lf-main{break-inside:avoid}.lf-main{display:block}.lf-result,.lf-card,.lf-chart{background:white;color:black}}

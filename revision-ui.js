@@ -34,7 +34,7 @@ function RevisionUI(api){
  function reset(item){sessions.delete(item);ticket++}
  const stateName={raised:'新增或升高',unverified:'无法确认',reduced:'降低',remains:'仍需关注'};
  const classes={raised:'danger',unverified:'ask',reduced:'ok',remains:'risk'};
- const types={battery:'电池常接支路',divider:'分压与采样',pad:'接口上拉',voltage:'工作电压',bus:'总线',supply:'供电能力',cap:'电容标注',return:'回流引脚',led:'指示灯'};
+ const types={lossFloor:'电阻损耗下限',battery:'电池常接支路',divider:'分压与采样',pad:'接口上拉',voltage:'工作电压',bus:'总线',supply:'供电能力',cap:'电容标注',return:'回流引脚',led:'指示灯'};
  const demo=()=>actions(btn('rvExample','上拉改接电源','','host'),btn('rvExample','调整反馈和上拉电阻','','risk'));
  function empty(){
   const {item,result}=read(),ready=result.analysis.circuit.format==='JLCEDA'&&!result.mux&&!item.intakeId;

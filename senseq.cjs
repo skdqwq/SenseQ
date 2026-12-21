@@ -54,11 +54,11 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','loss-solver.js','loss-floor.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','loss-ui.js','planner-ui.js','desk.js'];
  const replacements={
   '<!-- RELEASE -->':require('./package.json').version,
   '/* ASSEMBLY */':safe(require('./assembly-check.cjs').render()),
-  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css'),
+  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css')+'\n'+local('loss.css'),
   '/* DATA */':safe(pack),
   '/* CODE */':scripts.map(f=>f==='analysis.js'?local(f).replace('__SENSEQ_BUNDLE_VERSION__',require('./package.json').version):local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script')
  };
@@ -71,6 +71,7 @@ async function main(args){
  if(args[0]==='--procurement')return require('./procurement.cjs').main(args.slice(1));
  if(args[0]==='--assembly')return require('./assembly-check.cjs').main(args.slice(1));
  if(!args.length||args.includes('--help')){
+  console.log(require('./loss-flags.cjs').help);
   console.log('node senseq.cjs --procurement --list 合购表.csv --replay 商城快照.json [--cart 购物车核对.csv]  或  --procurement --help');
   console.log('node senseq.cjs --assembly 工程.eprj3 反查.html [--config 条件.json]  或  --assembly --demo 演练.html\n可追加 --aba-csv 同步电流.csv --aba-options 采样映射.json 对照背景电流未知的两种工况');
   console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--trial-pair 节点键 高阻基准mV 待查mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
@@ -81,7 +82,8 @@ async function main(args){
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-   const q=rest[i];
+   const q=rest[i],last=require('./loss-flags.cjs').consume(rest,i,opt);
+   if(last!==null){i=last;continue}
    if(q==='--logic'){
     const [channel,pin,active]=rest.slice(i+1,i+4);
     if(!/^D[0-7]$/.test(channel||'')||!pin||!['high','low'].includes(active))throw Error('--logic 需要通道、位号.脚号和 high 或 low。');
@@ -137,6 +139,8 @@ async function main(args){
  if(opt.freeze&&(!intake||opt.observations||opt['compare-current']))throw Error('--freeze 只接受交样 ZIP 的首轮输入，不能含有复测或历史记录');
  const conf=intake?intake.env:opt.config?fileJSON(opt.config,2):{};
  if(!conf||typeof conf!=='object'||Array.isArray(conf))throw Error('工况需要 JSON 对象');
+ require('./loss-flags.cjs').apply(conf,opt.floor,intake);
+ if(opt['use-current']&&conf.lossFloor?.wholeInput)throw Error('波形均值不能作为恒定输入的整板读数。请撤销 --use-current 或 --whole-input。');
  if(!opt['find-load']&&(opt['trial-current']||opt['trial-voltage']))throw Error('假设读数需要配合 --find-load。');
  if(opt['find-load']){
   if(intake||conf.isolation!==undefined||opt.freeze)throw Error('--find-load 不能与交样包、首轮封存或已有 isolation 条件混用。');
@@ -309,6 +313,7 @@ async function main(args){
   console.log('条件编号',t.binding,'· 完整区间见 JSON 的 preflight.isolation');
   console.log('以下是独立的整板排查，未套用测点筛选的模型与读数。');
  }
+ if(result.preflight.lossFloor)for(const line of require('./loss-floor.js').lines(result.preflight.lossFloor,plan.lossCheck))console.log('电阻损耗下限',line);
  console.log(plan.simulation?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
  for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
  if(plan.comparison)console.log('均值前减后',+plan.comparison.delta.toFixed(4)||0,'µA',plan.comparison.verdict,plan.comparison.problems.join('。'));

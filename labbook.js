@@ -50,6 +50,10 @@ const Labbook=(()=>{
    }
    if(details.drc)lines.push('原生原理图检查共 '+details.drc.issues.length+' 条，结论为'+(details.drc.passed?'通过':'待核实')+'。','');
    const pf=r.preflight;
+   if(pf?.lossFloor){
+    const f=node?require('./loss-floor.js'):LossFloor;
+    lines.push('## 电阻损耗下限','',...f.lines(pf.lossFloor,plan.lossCheck).map(s=>'- '+esc(s)),'');
+   }
    if(pf?.isolation){
     const iso=node?require('./isolation.js'):Isolation,t=pf.isolation,p=t.choice.next,m=t.limits;
     lines.push('## 下一处测哪里','',esc(iso.describe(t)),'',
@@ -93,8 +97,9 @@ const Labbook=(()=>{
     }else if(t.choice.blockedPairs)lines.push('',esc(iso.precision(t)));
     lines.push('',...t.notes.map(s=>'- '+esc(s)),'');
    }
+   const goal=plan.budget==null&&pf?.lossFloor?.targetUA!=null?val(pf.lossFloor.targetUA)+'（'+esc(pf.lossFloor.targetFrom)+'）':val(plan.budget);
    lines.push(pf?.isolation?'## 独立的整板工况':'## 当前工况','','| 测量电源 | 设计目标 | 记录均值 | 超出目标 | 单次电流误差 |','|---|---:|---:|---:|---:|',
-     '| '+esc(env.meterNet||'待确认')+' | '+val(plan.budget)+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');
+     '| '+esc(plan.lossCheck&&plan.lossCheck.state!=='unbound'?plan.meter:env.meterNet||'待确认')+' | '+goal+' | '+val(plan.measured)+' | '+val(plan.gap)+' | '+(designOnly&&env.errorUA==null?'未填写':'±'+val(plan.errorUA))+' |','');
    if(Object.keys(env.sleep||{}).length)lines.push('休眠电位　'+Object.entries(env.sleep).map(([n,x])=>esc(n)+' '+(x==null?'高阻或未知':val(x,'V'))).join('，'),'');
    const compareTarget=q=>q.budgetState==='within'?'计入误差后仍在目标内':q.budgetState==='boundary'?'误差范围覆盖目标，需复测':finite(q.residual)?'仍超目标 '+val(q.residual):'目标未填写';
    if(plan.latest)lines.push('最近可比试验　'+esc(plan.latest.label)+'，'+val(plan.latest.before)+' → '+val(plan.latest.after)+'，本次操作后'+compareTarget(plan.latest)+'。','');
@@ -139,7 +144,8 @@ const Labbook=(()=>{
    for(const [i,t] of plan.queue.entries()){
     lines.push('### '+(i+1)+'. '+esc(t.title),'',esc(t.why),'');
     if(t.points.length)lines.push('- 位置　'+esc(t.points.join(' · ')));
-    if(t.path.length)lines.push('- 线索　'+esc(t.path.join(' → ')));
+    if(t.kind==='floor')lines.push('- 正端与参考端　'+esc(t.path.join(' 对 ')));
+    else if(t.path.length)lines.push('- 线索　'+esc(t.path.join(' → ')));
     lines.push('- 操作　'+esc(t.test),'- 判断　'+esc(t.expected));
     if(t.probe?.model)lines.push('- 条件　'+esc(t.probe.model.assumptions.join('。')));
     if(t.qualified&&finite(t.explainableUA))lines.push('- 估算最多覆盖 '+val(t.explainableUA)+'，未从整板读数扣除');

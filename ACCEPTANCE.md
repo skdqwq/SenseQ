@@ -4,6 +4,8 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
+| 未知引脚状态下核对待机目标 | 从工程电阻网络反推必要电位，支持同工况补测及单阻改值排除 | [原理和用法](LOSS_FLOOR.md)、[11 组回放](validation/loss-2.18.0.json)、`node verify-loss.cjs` | SQ02 构造条件下，TP3.1 为 0.642 V 时，150 µA 目标已不可能达到。独立计算核对 1,200 个网络和 2,869 个可行电位。实板效果待验证 |
+| 减少试算步骤 | 旧版与新版在浏览器导入相同 .eprj3 目录，分别填写目标与供电电压 | [对照脚本](loss-ui-test.cjs)、[点击记录](validation/loss-ui-2.18.0.json)、[步骤与范围](LOSS_FLOOR.md#如何复核) | 从目标与电压得到旧版标称电流需 4 次工具按钮操作。新版得到含公差的电流下限需 1 次。各填 2 个数，未测人工耗时 |
 | 背景电流未知 | 同板往返三读数联合核对。能拦截恢复偏差和其他指定引脚同时改变 | [使用方法与算法](DIFFERENTIAL.md)、`node verify-delta.cjs`、[独立模拟记录](validation/delta-2.17.0.json) | 1000 组随机网络均保留注入解释，598 组唯一，402 组多解。300 组特意构造为相近分压的输入中，给出背景绝对范围时唯一 23 组，另给出 2 µA 变化上限时唯一 300 组。均为模拟 |
 | 保持全在线模式 | ONLINE 时普通 .eprj3 转文件直读，原生专用选项在打开前停止 | `node online-mode-test.cjs`、[运行方式](README.md#连接嘉立创-eda-专业版) | 本机测试了原生客户端全在线模式下的文件直读、干扰拒绝和显式原生选项。前后模式一致，未创建新会话。目录直读没有原生 DRC |
 | 整包起购与渠道编号 | 先核对工程净用量，再对照商城起购量与实际车内数量。不得只凭名称认定渠道料 | [使用和限制](PROCUREMENT.md)、`node procurement-test.cjs --show` | 22 行构造测试覆盖分批查询、千件起购与单件渠道、少配、未收录、型号冲突、金额与离线回放。真实购物车和账号资料未随库发布 |
@@ -60,6 +62,7 @@ node project-ui-test.cjs out/test-desk.html
 node standby-ui-test.cjs out/test-desk.html
 node indicators-ui-test.cjs out/test-desk.html
 node isolation-ui-test.cjs out/test-desk.html
+node loss-ui-test.cjs out/test-desk.html
 ```
 
 第一个脚本复核 21 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。第三个浏览器脚本检查笔记切换、异步读取、原文隐私和四种视窗。后续脚本验证交样 ZIP 往返、盲测记录、公开仪表波形、工程文件夹、待机预算、网名对照、指示灯分组与测点筛选。要测试七个完整原始文件，请按 [METER_DATA.md](METER_DATA.md) 增加仪表目录参数。

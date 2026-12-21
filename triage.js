@@ -261,7 +261,17 @@ const Triage=(()=>{
     const p=r.power.passive,records=opt.records||[],c=r.analysis.circuit,lab=opt.lab===true;
     if(!Array.isArray(records)||records.length>500)throw Error('复测记录应为不超过 500 条的数组');
     if(env.errorV!=null&&(!finite(env.errorV)||env.errorV<0))throw Error('电压读数误差应为非负数');
-    const stamp=scope(r,env),items=make(r,env,opt),byKey=new Map(items.map(t=>[t.key,t]));
+    const stamp=scope(r,env),items=make(r,env,opt);
+    const floor=node?require('./loss-floor.js'):LossFloor,f=r.preflight?.lossFloor;
+    const check=floor.assess(f,p.measured,p.error,lab||opt.sim||opt.waveBound||env.intakePractice);
+    const task=floor.plan(f,check);
+    if(task){
+     task.key=key('floor',f.port.a,f.port.b);
+     const i=items.findIndex(s=>s.kind==='battery'&&s.battery===f.port.id||s.kind==='setup');
+     if(i>=0)items.splice(i,1);
+     items.push(task);items.sort((a,b)=>a.priority-b.priority);
+    }
+    const byKey=new Map(items.map(t=>[t.key,t]));
     const history=[],latest=new Map(),branchMap=new Map(p.branches.map(t=>[t.key,t]));
     const known=lab?'simulation':'entered';
     for(const [i,v] of records.entries()){
@@ -277,7 +287,7 @@ const Triage=(()=>{
     const simulation=lab||opt.sim===true||env.intakePractice===true;
     const wave=opt.log?.report;
     const bound=!!wave&&opt.waveBound===true&&(lab===!!opt.log.synthetic)&&wave.kind!=='review'&&wave.points>=10&&!wave.edge;
-    const meter=p.meter,measured=bound?wave.mean:lab?null:opt.sim?null:p.measured;
+    const meter=check&&check.state!=='unbound'?f.port.a:p.meter,measured=bound?wave.mean:lab?null:opt.sim?null:p.measured;
     const budget=p.budget;
     const gap=finite(measured)&&finite(budget)?Math.max(0,measured-budget):null;
     let comparison=null;
@@ -331,7 +341,7 @@ const Triage=(()=>{
     const residual=last&&finite(budget)?Math.max(0,last.record.i1-budget):null;
     const notes=['按已知额定限制、采样质量、周期活动和可复核测点排序。顺序不代表概率。','各次对照独立记录，不累加节省量。支路估算不从实测中直接扣除。'];
     if(env.intakePractice===true)notes.unshift('这是交样演练。基准电流和工况只用于演示，不计入实板统计。');
-    if(!env.meterNet)notes.push('未明确测量电源。自动识别的供电端只能用于试算支路。');
+    if(!env.meterNet&&(!check||check.state==='unbound'))notes.push('未明确测量电源。自动识别的供电端只能用于试算支路。');
     if(wave&&!bound)notes.push('波形仅作为线索，均值未代入整板读数。');
     if(!finite(measured)||!finite(budget))notes.push('补齐目标与实测电流才能计算超标量。');
     if(r.trace.notes.length)notes.push(...r.trace.notes);
@@ -340,7 +350,7 @@ const Triage=(()=>{
     const boundUA=last?.record.di??p.error;
     const budgetState=budgetCheck(observed,budget,boundUA),within=budgetState==='within';
     if(budgetState==='boundary')notes.push('当前读数的误差范围覆盖目标电流。单次读数不足以确认是否达标，请收窄误差后复测。');
-    const risk=pending.some(t=>t.kind==='limit'||t.kind==='pad'||t.kind==='quality'&&(!t.simulation||lab));
+    const risk=pending.some(t=>t.kind==='floor'&&(t.over||t.conflict)||t.kind==='limit'||t.kind==='pad'||t.kind==='quality'&&(!t.simulation||lab));
     if(risk&&within)notes.push('当前读数虽在目标内，仍有未确认的接口、电源或采样条件，保留优先核实项。');
     const settled=within&&!risk;
     const queue=pending.filter(t=>!restricted||t.kind==='limit').slice(0,3);
@@ -352,7 +362,7 @@ const Triage=(()=>{
         expected:'只有改善可重复且功能正常，才能记录本次修复。换电池电量或温度后还需确认适用范围。'};
       items.unshift(follow);queue.splice(0,queue.length,follow);
     }
-    return {schema:2,scope:stamp,meter,budget,measured,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
+    return {schema:2,scope:stamp,meter,budget,measured,lossCheck:check,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
       errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,within,settled,observed,budgetState,
       remaining:pending.length,latest:last?{index:last.i,after:last.record.i1,before:last.record.i0,delta:last.assessment.delta,residual,budgetState,label:last.title,origin:last.record.origin}:null};
  }

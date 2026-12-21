@@ -491,6 +491,7 @@
  }
  function edits(next){
   // Electrical or timing edits invalidate previous measurements.
+  if(next.lossFloor){delete next.lossFloor.wholeInput;delete next.lossFloor.pins}
   for(const k of ['branchTest','experiments','measuredUA','repeatUA'])delete next[k];
   return next;
  }
@@ -631,9 +632,11 @@
    else if(act==='branch'){
     next.branchTest=x;delete next.repeatUA;
    }else if(act==='simulate'){
+    if(next.lossFloor)delete next.lossFloor.wholeInput;
     sim=true;next.branchTest=p.branches[0].key;
     next.measuredUA=320;next.repeatUA=319;next.errorUA=2;
    }else{
+    if(next.lossFloor)delete next.lossFloor.wholeInput;
     next.measuredUA=number('beforeUA');next.repeatUA=number('afterUA');next.errorUA=number('toleranceUA');next.budgetUA=number('budgetUA');next.branchTest=$('branchKey').value;
     if(act==='appendUA'){
       if(next.measuredUA==null||next.repeatUA==null)throw Error('先输入两次读数。');

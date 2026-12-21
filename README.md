@@ -4,11 +4,17 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.17.0 开发版
+嘉立创 EDA 工具生态赛道 · CLI · 2.18.0 开发版
 
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [往返对照](DIFFERENTIAL.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [电阻损耗下限](LOSS_FLOOR.md) · [往返对照](DIFFERENTIAL.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
+
+## 不知道芯片休眠状态，能先排除不可能的目标吗
+
+打开 [SenseQ 单文件](offline/SenseQ.html)，选「同一电流，两条支路」，点「试算 150 µA 目标」。SQ02 上只有电源条件时，电阻下限约 9.89 µA。点「补充电位」，假设 TP3.1 为 0.642 V，下限升至约 241.95 µA。保持这一条件时，只改 R1 仍然超标。页面会列出推算依据、可替换的同网测点和还需验证的条件。
+
+输入自己的网表或完整工程目录，也可以先只填目标和供电电压。结论限于唯一恒压输入、稳态无储能净释放、实装和误差满足所列条件的场合。演练值均为构造数据。可查阅[命令行、原理和边界](LOSS_FLOOR.md)及[可复现记录](validation/loss-2.18.0.json)。
 
 ## 怎么测一条支路，还不用拆掉其他负载
 

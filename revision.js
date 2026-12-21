@@ -61,7 +61,7 @@ const Revision=(()=>{
   return {changes,renames,totals,same};
  }
  function conditions(config){
-  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
+  const remove=new Set(['measuredUA','errorUA','repeatUA','observations','experiments','branchTest','powerChains','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation','lossFloor','meterMOhm','overrides','ac','mux','intakePractice','thresholdUA','errorV']);
   return Object.fromEntries(Object.entries(config).filter(([k])=>!remove.has(k)));
  }
  const active=u=>!!u&&!u.dnp;
@@ -134,6 +134,15 @@ const Revision=(()=>{
   const validV=x=>finite(x)&&x>0&&x<=100;
   const av=opts.batteryV;
   if(av!=null&&!validV(av))throw Error('对比电压需大于 0 且不超过 100 V');
+  if(config.lossFloor){
+   const floor=node?require('./loss-floor.js'):LossFloor;
+   try{
+    const f=floor.revision(left.analysis.circuit,right.analysis.circuit,config,env,{comparable:scoped&&!weak,samePart:partSame,batteryV:av});
+    if(f)findings.push({kind:'lossFloor',...f});
+   }catch(e){
+    add('lossFloor','电阻损耗下限','unverified','原版条件','需复核','未迁移电位或电流。'+text(e.message).slice(0,160));
+   }
+  }
   const batteryIDs=new Set([...left.preflight.batteries,...right.preflight.batteries].map(x=>x.id));
   if(av!=null&&batteryIDs.size!==1)throw Error('仅有一个可定位的电池端口时才可指定对比电压');
   function batteryVoltage(x){

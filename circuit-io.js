@@ -249,7 +249,7 @@ const CircuitIO=(()=>{
    for(const [i,l] of (env.loads||[]).entries()){
     const a=ensure(l.net),b=ensure(l.ref||ground),id=l.id||'Load'+(i+1);
     if(l.ma!=null)add({id,type:'I',a,b,value:number(l.ma,id)/1000,tol:l.tol??0});
-    else if(l.ohms!=null&&+l.ohms>0)add({id,type:'R',a,b,value:number(l.ohms,id),tol:l.tol??0});
+    else if(l.ohms!=null&&+l.ohms>0)add({id,type:'R',a,b,value:number(l.ohms,id),tol:l.tol??0,externalLoad:true});
     else throw Error(id+' 需提供 ma 或正的 ohms');
    }
    const params=[],tolerances=env.tolerances||{};

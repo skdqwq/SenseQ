@@ -1,0 +1,535 @@
+{
+ "format": "senseq-loss-1",
+ "method": "Folder reader, exported JLCEDA netlist, public logical excerpt and constructed voltages. No measurements or native DRC. See LOSS_FLOOR.md.",
+ "files": {
+  "examples/power-off/SenseQ/SenseQ.eprj3": "50a013e1ebd57c8d78f284e513d0238f076256134f7ec06417db48d83dce7c70",
+  "examples/power-off/SenseQ.enet": "5e1df07a32d8a6aaf0f1fc90f1a57239763cd1ea982c8369388e91a3656fe639",
+  "examples/twin/SQ02/SQ02.eprj3": "ff7164b9cfb05e3e691ce1f2cc314ae0700f93f83e7e74ed69babf8ad2ce4481",
+  "examples/twin/SQ02.enet": "b39c1aaa04cbc4cf9e4ae020c75863dfd038159a81725ef9ce2924d3a7cbbddd",
+  "examples/feather.enet": "2ef107e0dcf5f54d01e7f973032dbc3dcc145d78436298c7a9412db51c2680e0",
+  "examples/twin/SQ02/sch/Schematic1/P1.esch2": "0a3c99e38bfd7afbd8b113a9508f9d1d59f83cb8eeae4c5b4b992b40537dfc08",
+  "examples/power-off/SenseQ/sch/Schematic1/P1.esch2": "0131562007cf5dd9149ddb615933e74f3358aafcb0092f3d7ca2696c5d5906e3"
+ },
+ "unchanged": true,
+ "records": [
+  {
+   "id": "threshold",
+   "input": "examples/power-off/SenseQ/SenseQ.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "100"
+   ],
+   "components": 8,
+   "nets": 5,
+   "port": [
+    "BT22.1",
+    "BT22.2"
+   ],
+   "status": "missing",
+   "perV": 33.00330033,
+   "limitV": 3.030000000004,
+   "baseUA": null,
+   "floorUA": null,
+   "pins": [],
+   "proof": [
+    "R31",
+    "R32"
+   ],
+   "groups": null,
+   "necessaryGroups": null,
+   "sufficient": null,
+   "next": null,
+   "editCheck": null,
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "alone",
+   "input": "examples/power-off/SenseQ/SenseQ.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "100",
+    "--source-v",
+    "4"
+   ],
+   "components": 8,
+   "nets": 5,
+   "port": [
+    "BT22.1",
+    "BT22.2"
+   ],
+   "status": "over",
+   "perV": 33.00330033,
+   "limitV": 3.030000000004,
+   "baseUA": 131.848184818,
+   "floorUA": 131.848184818,
+   "pins": [],
+   "proof": [
+    "R31",
+    "R32"
+   ],
+   "groups": 1,
+   "necessaryGroups": 1,
+   "sufficient": null,
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.318481,
+    "doubledUA": 65.924092409,
+    "excluded": []
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "reserve",
+   "input": "examples/power-off/SenseQ.enet",
+   "options": [
+    "--target-ua",
+    "100",
+    "--source-v",
+    "4"
+   ],
+   "components": 8,
+   "nets": 5,
+   "port": [
+    "BT22.1",
+    "BT22.2"
+   ],
+   "status": "over",
+   "perV": 33.00330033,
+   "limitV": 3.030000000004,
+   "baseUA": 131.848184818,
+   "floorUA": 131.848184818,
+   "pins": [],
+   "proof": [
+    "R31",
+    "R32"
+   ],
+   "groups": 1,
+   "necessaryGroups": 1,
+   "sufficient": null,
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.318481,
+    "doubledUA": 65.924092409,
+    "excluded": []
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "first",
+   "input": "examples/twin/SQ02/SQ02.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "open",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 9.885988598,
+   "pins": [],
+   "proof": [
+    "R1"
+   ],
+   "groups": 1,
+   "necessaryGroups": 0,
+   "sufficient": null,
+   "next": "TP3.1",
+   "editCheck": null,
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "pin",
+   "input": "examples/twin/SQ02/SQ02.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 241.946513599,
+   "pins": [
+    "TP3.1"
+   ],
+   "proof": [
+    "R1",
+    "R2"
+   ],
+   "groups": 2,
+   "necessaryGroups": 1,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.612976,
+    "doubledUA": 120.973256799,
+    "excluded": [
+     "R1"
+    ]
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "pinNetlist",
+   "input": "examples/twin/SQ02.enet",
+   "options": [
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 241.946513599,
+   "pins": [
+    "TP3.1"
+   ],
+   "proof": [
+    "R1",
+    "R2"
+   ],
+   "groups": 2,
+   "necessaryGroups": 1,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.612976,
+    "doubledUA": 120.973256799,
+    "excluded": [
+     "R1"
+    ]
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "joint",
+   "input": "examples/twin/SQ02/SQ02.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642",
+    "--pin-v",
+    "JP1.1",
+    "0"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 298.241479176,
+   "pins": [
+    "TP3.1",
+    "JP1.1"
+   ],
+   "proof": [
+    "R1",
+    "R2",
+    "R3"
+   ],
+   "groups": 2,
+   "necessaryGroups": 1,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.988276,
+    "doubledUA": 149.120739588,
+    "excluded": [
+     "R1",
+     "R3"
+    ]
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "two",
+   "input": "examples/twin/SQ02/SQ02.eprj3",
+   "options": [
+    "--project-files",
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642",
+    "--pin-v",
+    "TP4.1",
+    ".642"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 474.0070386,
+   "pins": [
+    "TP3.1",
+    "TP4.1"
+   ],
+   "proof": [
+    "R1",
+    "R2",
+    "R4"
+   ],
+   "groups": 3,
+   "necessaryGroups": 2,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 3.160046,
+    "doubledUA": 237.0035193,
+    "excluded": [
+     "R1",
+     "R2",
+     "R4"
+    ]
+   },
+   "reading": null,
+   "settled": false
+  },
+  {
+   "id": "mismatch",
+   "input": "examples/twin/SQ02.enet",
+   "options": [
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642",
+    "--measured-ua",
+    "100",
+    "--whole-input"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 241.946513599,
+   "pins": [
+    "TP3.1"
+   ],
+   "proof": [
+    "R1",
+    "R2"
+   ],
+   "groups": 2,
+   "necessaryGroups": 1,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.612976,
+    "doubledUA": 120.973256799,
+    "excluded": [
+     "R1"
+    ]
+   },
+   "reading": "conflict",
+   "settled": false
+  },
+  {
+   "id": "conditional",
+   "input": "examples/twin/SQ02.enet",
+   "options": [
+    "--target-ua",
+    "150",
+    "--source-v",
+    "3.3",
+    "--port-nets",
+    "DUT",
+    "GND",
+    "--pin-v",
+    "TP3.1",
+    ".642",
+    "--measured-ua",
+    "100"
+   ],
+   "components": 15,
+   "nets": 7,
+   "port": [
+    "TP1.1",
+    "TP2.1"
+   ],
+   "status": "over",
+   "perV": 3.00030003,
+   "limitV": 49.99500000005,
+   "baseUA": 9.885988598,
+   "floorUA": 241.946513599,
+   "pins": [
+    "TP3.1"
+   ],
+   "proof": [
+    "R1",
+    "R2"
+   ],
+   "groups": 2,
+   "necessaryGroups": 1,
+   "sufficient": [
+    "SCL"
+   ],
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.612976,
+    "doubledUA": 120.973256799,
+    "excluded": [
+     "R1"
+    ]
+   },
+   "reading": "unbound",
+   "settled": false
+  },
+  {
+   "id": "external",
+   "input": "examples/feather.enet",
+   "options": [
+    "--target-ua",
+    "20",
+    "--source-v",
+    "4.2",
+    "--port-nets",
+    "VBAT",
+    "GND"
+   ],
+   "components": 3,
+   "nets": 3,
+   "port": [
+    "R1.2",
+    "R3.1"
+   ],
+   "status": "over",
+   "perV": 4.950495049,
+   "limitV": 4.040000000413,
+   "baseUA": 20.767326732,
+   "floorUA": 20.767326732,
+   "pins": [],
+   "proof": [
+    "R1",
+    "R3"
+   ],
+   "groups": 1,
+   "necessaryGroups": 1,
+   "sufficient": null,
+   "next": null,
+   "editCheck": {
+    "minFactor": 1.038366,
+    "doubledUA": 10.383663366,
+    "excluded": []
+   },
+   "reading": null,
+   "settled": false
+  }
+ ],
+ "simulation": {
+  "seed": 129871,
+  "trials": 1200,
+  "graphs": {
+   "series": 300,
+   "parallel": 300,
+   "bridge": 300,
+   "mesh": 300
+  },
+  "referenceSolves": 3984,
+  "held": 1200,
+  "windowChecks": 2869,
+  "refinedChecks": 2869,
+  "tighter": 2848,
+  "certified": 1200,
+  "lessRestrictive": 1200,
+  "close": 1200,
+  "loose": 0,
+  "scaleChecks": 1200,
+  "singleEditChecks": 1200
+ }
+}

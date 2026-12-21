@@ -1,0 +1,63 @@
+{
+ "format": "senseq-loss-route-1",
+ "input": "examples/power-off/SenseQ",
+ "sameParsedNetlist": true,
+ "previousRevision": "1b8e70b086144fce075595019924166b68429f0c",
+ "command": "node loss-ui-test.cjs offline/SenseQ.html <previous>/offline/SenseQ.html",
+ "scope": "Browser replay from the imported directory, after file selection. Excludes test instrumentation. Different endpoints (nominal current vs budget lower bound), no timing or physical readings.",
+ "network": "Chromium offline, no HTTP(S) requests observed",
+ "runs": [
+  {
+   "version": "2.17.0",
+   "fields": 2,
+   "presses": 4,
+   "actions": [
+    {
+     "button": "plMeter",
+     "text": "填写读数"
+    },
+    {
+     "field": "plBudget",
+     "value": 100
+    },
+    {
+     "button": "plSaveMeter",
+     "text": "保存读数"
+    },
+    {
+     "button": "plBattery",
+     "text": "试算电池电压"
+    },
+    {
+     "field": "sqBatV",
+     "value": 4
+    },
+    {
+     "button": "plBatCalc",
+     "text": "更新试算"
+    }
+   ],
+   "sha256": "3b247a400d5ce399a2e11179c1580fede02d9c9946b03fccecc6a7ab57992f67"
+  },
+  {
+   "version": "2.18.0",
+   "fields": 2,
+   "presses": 1,
+   "actions": [
+    {
+     "field": "lfFastGoal",
+     "value": 100
+    },
+    {
+     "field": "lfFastV",
+     "value": 4
+    },
+    {
+     "button": "plLossFast",
+     "text": "核对目标"
+    }
+   ],
+   "sha256": "5d998c0491183a281a3e221775f385184dc070bde82bcd5207265545eddff0b2"
+  }
+ ]
+}

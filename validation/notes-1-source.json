@@ -1,0 +1,14 @@
+{
+  "commit": "7943095bd33cd9e3a9cd4f9639cc94789a06b5dd",
+  "release": "2.1",
+  "taskSHA256": "2103284f69ba2b9068e66513b40bf446e844d488ab352b01832f251fc4b6a00e",
+  "implementation": "ab13ddc426fde26ef42a4ea5a2e477d66cfa6ab1bb1d0d91765ca2ce557db47b",
+  "files": {
+    "condition-notes.js": "138c90855aee371b838a5d51a4204ad4e0b5144281a59c9f7ce462970fc9db48",
+    "note-model.cjs": "bd53f03f69f04ceea0d23b1f16e2b388603069a11896043957d7507628ffbdb4",
+    "models.cjs": "f35240ff2bfd26dc91e8f8b7c2676da1c059a3c03a1290ee706e87a8e9e51831",
+    "providers.json": "9067d312e0945ab63757b3424d54ffd34ae81523acab68c068ff23566839a159",
+    "note-models.json": "402b8da0b2a71a79bf43e89bdb748bcf8e92e09aaac3da781d34b4e8a55f254e",
+    "examples/note-cases.json": "35bc5e8befd1fbac5ce64d1fc2286ffaf21c0280e43b285481bcb65eb833e572"
+  }
+}

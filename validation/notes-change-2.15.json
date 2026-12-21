@@ -1,0 +1,213 @@
+{
+  "baseline": "7943095bd33cd9e3a9cd4f9639cc94789a06b5dd",
+  "task": "fixed source lines, candidate eligibility before mandatory human review",
+  "invalid": 18,
+  "allowedBefore": 12,
+  "allowedNow": 0,
+  "control": [
+    "active-vs-sleep",
+    "milliamp-average",
+    "device-only"
+  ],
+  "batch": {
+    "note": "【A】\n整板休眠目标 20 µA\n整板休眠实测 0.30 mA\n\n【B】\n整板休眠目标 20 µA\n整板休眠实测 8000 nA",
+    "choices": [
+      [
+        2,
+        3
+      ],
+      [
+        6,
+        7
+      ]
+    ],
+    "before": 0,
+    "now": 2,
+    "deltaUA": [
+      280,
+      -12
+    ]
+  },
+  "rejected": [
+    {
+      "reason": "未实测",
+      "note": "整板休眠目标 20 µA\n整板休眠未实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "上界",
+      "note": "整板休眠目标 20 µA\n整板休眠实测上限 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": false,
+      "now": false
+    },
+    {
+      "reason": "下界",
+      "note": "整板休眠目标 20 µA\n整板休眠实测下限 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "仿真",
+      "note": "整板休眠目标 20 µA\n整板休眠仿真实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "约数",
+      "note": "整板休眠目标 20 µA\n整板休眠实测约 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": false,
+      "now": false
+    },
+    {
+      "reason": "假设",
+      "note": "整板休眠目标 20 µA\n假设整板休眠实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "阶段",
+      "note": "整板休眠目标 20 µA\n整板待机实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "范围",
+      "note": "整板休眠目标 20 µA\n整机休眠实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "测量点",
+      "note": "整板休眠目标 20 µA\n供电：USB\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "批次",
+      "note": "整板休眠目标 20 µA\n\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "样板",
+      "note": "整板休眠目标 20 µA\n【样板二】\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "固件",
+      "note": "整板休眠目标 20 µA\n固件版本：B\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "待测",
+      "note": "整板休眠目标 20 µA\n样机尚未实测\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "演练",
+      "note": "整板休眠目标 20 µA\n# SenseQ: synthetic\n整板休眠实测 0.30 mA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": true,
+      "now": false
+    },
+    {
+      "reason": "局部",
+      "note": "整板休眠目标 20 µA\n传感器休眠实测 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": false,
+      "now": false
+    },
+    {
+      "reason": "缺单位",
+      "note": "整板休眠目标 20 µA\n整板休眠实测 300",
+      "pick": [
+        1,
+        2
+      ],
+      "before": false,
+      "now": false
+    },
+    {
+      "reason": "峰值",
+      "note": "整板休眠目标 20 µA\n整板休眠实测峰值 300 uA",
+      "pick": [
+        1,
+        2
+      ],
+      "before": false,
+      "now": false
+    },
+    {
+      "reason": "冲突",
+      "note": "整板休眠目标 20 µA\n整板休眠实测 0.30 mA\n整板休眠实测 320 µA",
+      "pick": [
+        1,
+        3
+      ],
+      "before": false,
+      "now": false
+    }
+  ]
+}

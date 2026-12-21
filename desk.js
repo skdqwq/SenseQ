@@ -459,9 +459,9 @@
     metrics([['同题通过',p.distinctPassingProviders+' 家','同一提供方去重'],['实际运行',p.results.length+' 个模型','本地 GGUF 权重'],['公开样例',p.cases.length+' 组','小样本功能验证']])+
     rows(['模型及版本','权重来源','结果','逐题核对'],p.results.map(r=>[h(r.reportedModel),r.source==='publisher'?'原厂发布':'社区量化',
      tag(r.pass?'ok':'risk',r.passed+' / '+r.total),r.rows.map(t=>t.pass?'通过':'未通过').join('　')]))+
-    text('下方可查每题输入和每个模型的原始回复。网页不联网，也不收集密钥。通过结果仅限于这组输入。')+details+
-    more('怎样使用自己的测试记录',text('用本地推理程序生成候选，在“排查清单 → 填写读数”中打开。逐行确认供电位置和休眠阶段后再保存。')+
-     '<pre>node note-model.cjs --verify\nnode note-model.cjs --extract qwen Qwen3-1.7B-Q8_0.gguf out/note.json examples/sleep-note.txt</pre>'+
+    text('SenseQ '+h(p.release)+' · 下方可查每题输入和各模型的原始回复。网页不联网。通过结果仅限于这组输入。')+details+
+    more('怎样使用自己的测试记录',text('打开“排查清单 → 填写读数 → 从测试记录提取目标与实测”。可以直接粘贴、读入 TXT，或选择本地模型生成的 JSON。逐行核对原文、供电位置和休眠阶段后再保存。')+
+     '<pre>node note-model.cjs --scan examples/sleep-note.txt\nnode note-model.cjs --verify\nnode note-model.cjs --extract qwen Qwen3-1.7B-Q8_0.gguf out/note.json examples/sleep-note.txt</pre>'+
      text('运行器安装和公开样例见源码包 MODEL_TEST.md。任务摘要 '+h(p.taskSHA256)+ '。')));
  }
  function models(){
@@ -574,7 +574,7 @@
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
    const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
    if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.(?:[0-9]|10)$/.test(raw.version)))throw Error('普通网表限 16 MiB');
-   if(['SenseQ 2.14','SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.15','SenseQ 2.14','SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const M=require('./note-model.cjs');
 // Only bundle named, versioned records from our public test suite. Never import a user's out/ directory.
-function records(){
- return ['qwen','mistral','tiny','deepseek'].map(name=>JSON.parse(fs.readFileSync(path.join(__dirname,'validation','models',name+'.json'),'utf8')));
+function records(legacy=false){
+ return ['qwen','mistral','tiny','deepseek'].map(name=>JSON.parse(fs.readFileSync(path.join(__dirname,'validation',legacy?'models':'notes-2.15',name+'.json'),'utf8')));
 }
 function panel(){
  const raw=records(),data=M.summarize(raw);

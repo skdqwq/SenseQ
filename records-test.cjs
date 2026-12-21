@@ -13,4 +13,19 @@ for(const mutate of [r=>r.version='other',r=>r.release='2.0',r=>r.implementation
  const t=structuredClone(runs[0]);mutate(t);
  assert.throws(()=>gradeRecord(t));
 }
-console.log('PASS · four saved inference runs regraded, two passing model providers. No new inference or web calls.');
+const history=records(true),old=summarize(history),src=require('./validation/notes-1-source.json');
+assert.equal(old.release,'2.1');assert.equal(result.release,'2.15.0');
+assert.equal(old.implementation,src.implementation);
+assert.notEqual(result.implementation,old.implementation);
+assert.equal(old.taskSHA256,result.taskSHA256);
+assert.deepEqual(old.results.map(t=>t.passed),[3,3,2,0]);
+assert.deepEqual(runs.map(r=>r.runs.map(x=>x.prompt)),history.map(r=>r.runs.map(x=>x.prompt)));
+const mixed=summarize([...history,...runs]);
+assert.equal(mixed.release,'mixed');assert.equal(mixed.implementation,null);
+assert.equal(mixed.distinctPassingProviders,2);
+for(const [a,b] of [[history[0],runs[0]],[runs[0],history[0]]]){
+ for(const key of ['release','implementation','taskSHA256']){
+  const x=structuredClone(a);x[key]=key==='taskSHA256'?'bad':b[key];assert.throws(()=>gradeRecord(x));
+ }
+}
+console.log('PASS · eight saved inference runs regraded across two code versions, two passing model providers. No new inference or web calls.');

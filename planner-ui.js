@@ -255,34 +255,79 @@ function PlannerUI(api){
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
 
- let noteCandidate=null;
- async function loadNote(file,input){
+ let noteCandidate=null,noteGeneration=0;
+ function resetNote(){
+   ++noteGeneration;noteCandidate=null;
+   for(const id of ['plAlternatives','plCitations']){
+    const panel=$(id);if(panel)panel.textContent='';
+   }
+ }
+ function showNote(r,source){
    noteCandidate=null;
-   if(!file)return;
-   const panel=$('plCitations');
-   panel.textContent='';
-   if(file.size>65536)throw Error('工况候选文件不能超过 64 KiB');
-   const source=await file.text();
-   if(input!==$('plEvidence')||!$('panel').open)return;
-   let record;try{record=JSON.parse(source.replace(/^\uFEFF/,''))}catch{throw Error('请使用 note-model.cjs --extract 生成的 JSON 文件')}
-   if(record?.type!=='senseq-evidence'||record.version!==ConditionNotes.version)throw Error('请选择同版本的工况候选文件');
-   // Discard all saved amounts. Recompute against quoted lines on this computer.
-   const r=ConditionNotes.inspect(record.note,record.response);
-   const quote=(f,label)=>f?'<p><b>'+h(label)+'　'+h(f.valueUA)+' µA</b><br>第 '+f.line+' 行　'+h(f.quote)+'</p>':'<p>'+label+'　缺少原文</p>';
-   panel.innerHTML=hint(quote(r.fields.budget,'休眠目标')+quote(r.fields.measured,'整板实测'))+
+   const f=r.fields.budget||r.fields.measured;
+   const name=f?'第 '+f.group+' 组 · '+h(f.context||'无标题')+' · '+h(f.scope+f.state):'未选中原文';
+   const quote=(e,label)=>e?'<div class="pl-quote"><b>'+h(label)+'　'+h(e.valueUA)+' µA</b><br>第 '+e.line+' 行　'+h(e.quote)+'</div>':'<div>'+label+'　缺少原文</div>';
+   const delta=r.ready?+(r.measuredUA-r.budgetUA).toPrecision(12):null;
+   const gap=r.ready?text('实测减目标　'+(delta>0?'+':'')+h(delta)+' µA。尚未计入仪表误差。'):'';
+   $('plCitations').innerHTML=hint('<b>'+h(source)+'</b>　'+name+quote(r.fields.budget,'目标')+quote(r.fields.measured,'实测')+gap)+
     (r.ready?flag('plReviewed','我核对了原文、供电位置和休眠阶段，两项属于同一工况',false)+actions(btn('plUseEvidence','将两项填入上方表单')):
      text('缺少完整证据，未填入任何读数。请回到原始测试记录核实。'));
-   if(r.ready)noteCandidate=r;
+   if(r.ready)noteCandidate={source:$('plText').value,response:JSON.stringify(r.choice),meter:$('plSupply').value};
+ }
+ function chooseNote(index){
+   const source=$('plText').value,pair=ConditionNotes.review(source).pairs[index];
+   if(!pair)throw Error('测试记录已变化，请重新提取');
+   showNote(ConditionNotes.inspect(source,JSON.stringify(pair.choice)),'本地逐行复核');
+ }
+ function parseNotes(){
+   resetNote();
+   const scan=ConditionNotes.review($('plText').value),count=scan.pairs.length;
+   const rejected=scan.pending.map(p=>'第 '+p.lines.join('、')+' 行　'+p.reason)
+    .concat(scan.ignored.map(e=>'第 '+e.line+' 行　'+e.reason));
+   const title=count?(count===1?'找到 1 组，核对原文后方可填入。':'找到 '+count+' 组，先选择这次要排查的工况。'):'缺少完整证据，未填入任何读数。';
+   const options=count<2?'':scan.pairs.map((p,i)=>
+    '<div class="pl-note-option"><div><b>'+h(p.context||'第 '+p.group+' 组')+' · '+h(p.budget.scope+p.state)+'</b><br>目标 '+h(p.budget.valueUA)+' µA（第 '+p.budget.line+' 行） · 实测 '+h(p.measured.valueUA)+' µA（第 '+p.measured.line+' 行）</div>'+
+    btn('plChooseNote','核对这组','',i)+'</div>').join('');
+   $('plAlternatives').innerHTML=text(title)+options+
+    (scan.synthetic?text('原文标明是合成数据，不能作为实测。'):'')+
+    (rejected.length?more('未采用的记录与原因（'+rejected.length+'）',rejected.map(s=>text(h(s))).join(''),!count):'');
+   if(count===1)chooseNote(0);
+ }
+ async function loadNote(file,input){
+   resetNote();
+   if(!file)return;
+   const mine=noteGeneration,editor=$('plText');
+   editor.value='';
+   if(file.size>65536)throw Error('工况候选文件不能超过 64 KiB');
+   const current=()=>mine===noteGeneration&&input===$('plEvidence')&&editor===$('plText')&&$('panel').open;
+   let source;
+   try{source=await file.text()}catch{if(!current())return;throw Error('无法读取文件，请选择本地 UTF-8 文本')}
+   if(!current())return;
+   source=source.replace(/^\uFEFF/,'');
+   if(/[\u0000\uFFFD]/.test(source))throw Error('文本存在无法解码的字符，请检查 UTF-8 编码');
+   if(/\.txt$/i.test(file.name)){
+    ConditionNotes.lines(source);editor.value=source;return parseNotes();
+   }
+   let record;try{record=JSON.parse(source)}catch{throw Error('请选择 UTF-8 测试笔记 TXT 或 note-model.cjs --extract 生成的 JSON 文件')}
+   if(record?.type!=='senseq-evidence'||record.version!==ConditionNotes.version)throw Error('请选择同版本的工况候选文件');
+   ConditionNotes.lines(record.note);editor.value=record.note;
+   // Ignore saved scores, derived values and labels, including any claimed approval.
+   showNote(ConditionNotes.inspect(editor.value,record.response),'按模型行号复核');
  }
  function applyNote(){
-   if(!noteCandidate?.ready||!$('plReviewed')?.checked)throw Error('请先核对两条原文及测量条件');
-   $('plBudget').value=String(noteCandidate.budgetUA);
-   $('plMeasured').value=String(noteCandidate.measuredUA);
+   const c=noteCandidate;
+   if(!c||!$('plReviewed')?.checked||c.source!==$('plText').value||c.meter!==$('plSupply').value)
+    throw Error('请先核对两条原文及测量条件');
+   const checked=ConditionNotes.inspect(c.source,c.response);
+   if(!checked.ready)throw Error('缺少完整证据，未填入任何读数。');
+   $('plBudget').value=String(checked.budgetUA);
+   $('plMeasured').value=String(checked.measuredUA);
+   resetNote();$('plText').value='';
    $('plEvidence').closest('details').open=false;
    $('plMeasured').focus();toast('已填入候选。保存前请再次确认数字和误差。');
  }
  function meterDialog(){
-   noteCandidate=null;
+   resetNote();
    const {env,log,result}=read(),p=plan();
    const nets=Object.keys(result.power.rails).filter(k=>k!==result.analysis.circuit.ground);
    const choices=[['','仅记录整板读数'],...nets.map(v=>[v,v])];
@@ -292,9 +337,20 @@ function PlannerUI(api){
     fields(field('plDi','单次电流误差 ±µA',p.errorUA),field('plDv','单次电压误差 ±V',p.errorV),field('plMeterR','电压表输入阻抗 (MΩ)',env.meterMOhm??10))+
     text('默认 10 MΩ、±2 µA 与 ±0.02 V 只是演示设置。请按实际量程、仪表规格和重复性调整。')+
     (log?hint('当前有一段'+(log.synthetic?'合成':'本地')+'波形。保存手填值后暂停使用波形均值。'):'')+
-    more('从本地模型的测试记录中填入读数',text('选择 note-model.cjs --extract 生成的候选。逐行核对后仅写入两项数值，原文不会进入导出记录。')+
-     '<label>候选记录 JSON<input type="file" id="plEvidence" accept=".json"></label><div id="plCitations"></div>')+
+    more('从测试记录提取目标与实测',text('粘贴原文或选择本地文件。每行写清整板或整机、休眠状态、目标或实测、一项数值和单位。空行或【工况名称】分组。')+
+     '<div class="pl-notes"><label>测试记录原文（最多 40 行、2400 字）<textarea rows="5" id="plText" spellcheck="false" autocomplete="off" placeholder="请粘贴有明确电流单位的记录"></textarea></label>'+
+     actions(btn('plParseNotes','从原文提取'))+
+     '<label>或导入 UTF-8 笔记 TXT、模型候选 JSON<input type="file" id="plEvidence" accept=".txt,.json"></label>'+
+     text('在本机逐行核对。模型只提供行号。保存和导出仅使用两项数值，不附原文。')+
+     '<div aria-live="polite"><div id="plAlternatives"></div><div id="plCitations"></div></div></div>')+
     actions(btn('plSaveMeter','保存读数','primary'),btn('config','设置各路供电')));
+   const editor=$('plText');
+   editor.addEventListener('input',resetNote);
+   $('plSupply').addEventListener('change',resetNote);
+   $('panel').addEventListener('close',()=>{
+    editor.value='';
+    if(editor===$('plText'))resetNote();
+   },{once:true});
  }
  function saveMeter(){
    const {env}=read(),next=cl(env);
@@ -450,6 +506,8 @@ function PlannerUI(api){
    if(a==='plBattery')return batteryDialog(result.preflight.batteries.find(q=>q.id===k));
    if(a==='plBatCalc')return batteryCalc(result.preflight.batteries.find(q=>q.id===k));
   if(a==='plMeter')return meterDialog();
+  if(a==='plParseNotes')return parseNotes();
+  if(a==='plChooseNote')return chooseNote(Number(k));
   if(a==='plUseEvidence')return applyNote();
   if(a==='plSaveMeter')return saveMeter();
   if(a==='plAfterGroups')return download('SenseQ-after-bursts.csv',CurrentLog.groupCSV(b.after),'text/csv');

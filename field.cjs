@@ -16,7 +16,7 @@ function planFrom(input,id,stamp){
  if(!idOK(id))throw Error('匿名编号请用字母开头的 2 至 24 位字母、数字、横线或下划线');
  const d=parse(input),s=d.session||{},e=d.settings,pack=D.data();
  if(d.intakeId!=null&&d.intakeId!==id)throw Error('匿名编号与原交样包不符');
- if(!['SenseQ 2.1','SenseQ 2.2','SenseQ 2.3','SenseQ 2.4','SenseQ 2.5','SenseQ 2.6','SenseQ 2.7','SenseQ 2.8','SenseQ 2.9','SenseQ 2.10','SenseQ 2.11','SenseQ 2.12','SenseQ 2.13','SenseQ 2.14'].includes(d.version)||s.schema!==2||!s.raw||s.id!=='input'||!e||e.mux||!d.triage)throw Error('请提供用 CLI 读取网表后生成的 SenseQ 2.1 至 2.14 首轮 JSON');
+ if(!['SenseQ 2.1','SenseQ 2.2','SenseQ 2.3','SenseQ 2.4','SenseQ 2.5','SenseQ 2.6','SenseQ 2.7','SenseQ 2.8','SenseQ 2.9','SenseQ 2.10','SenseQ 2.11','SenseQ 2.12','SenseQ 2.13','SenseQ 2.14','SenseQ 2.15'].includes(d.version)||s.schema!==2||!s.raw||s.id!=='input'||!e||e.mux||!d.triage)throw Error('请提供用 CLI 读取网表后生成的 SenseQ 2.1 至 2.15 首轮 JSON');
  if(e.isolation?.readings?.length||e.isolation?.totalUA!=null)throw Error('首轮不能包含已筛选的测点记录');
  if(d.records&&Object.keys(d.records).length||s.book?.records?.length||s.book?.after||e.experiments?.length||e.repeatUA!=null||d.triage?.history?.length||d.triage?.comparison)throw Error('首轮不能包含干预、复测或之前的试验，请使用揭晓前的原始输入');
  const book=B.read(s.book||{}),log=B.log(s.log),fw=B.firmware(d.firmware);

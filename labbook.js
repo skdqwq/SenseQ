@@ -218,8 +218,9 @@ const Labbook=(()=>{
      if(t.joint.pin){
       const j=t.joint;
       if(j.sampling?.length)lines.push('  - 14 MHz 下的周期假设与满足限制的组数　'+j.sampling.map(x=>x.cycles+' 周期 '+x.count+' 组').join('，')+'。当前取 '+j.cycles+' 周期。');
-      if(j.choices?.length)lines.push(...j.choices.map((choice,i)=>'  - 联合筛选第 '+(i+1)+' 组　'+esc(planBattery.proposal(choice))));
+      if(j.choices?.length)lines.push(...j.choices.map((choice,i)=>'  - 纯电阻预算联合筛选第 '+(i+1)+' 组　'+esc(planBattery.proposal(choice))));
       else lines.push('  - 联合筛选　'+esc(planBattery.proposal(j)));
+      if(j.reserve)lines.push('  - '+esc(planBattery.reserveText(j.reserve)));
      }
      lines.push(...t.notes.map(n=>'  - '+esc(n)));
     }

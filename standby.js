@@ -3,6 +3,7 @@
 // estimates and actual meter readings separate. No battery chemistry model.
 const Standby=(()=>{
  const D=typeof require==='function'?require('./divider.js'):Divider;
+ const R=typeof require==='function'?require('./reserve.js'):Reserve;
  const finite=Number.isFinite,plain=o=>o&&typeof o==='object'&&!Array.isArray(o);
  const fmt=(v,k=3)=>finite(v)?String(+v.toFixed(k)):'—';
  const oneDay=86400e6;
@@ -103,7 +104,7 @@ const Standby=(()=>{
   const trial=D.compute(q,{...d,budgetUA:limit});
   if(!trial.eligible)return {pin,reason:'参考电位、源阻抗或动态条件未满足筛选要求。请核对分压面板。'};
   const choices=trial.trials.map(t=>({
-   values:t.values,ids:trial.order,nominalUA:t.nominalUA,stressUA:t.highUA,
+   values:t.values,ids:trial.order,extension:t.extension,nominalUA:t.nominalUA,stressUA:t.highUA,
    nominalMarginUA:r.roomUA-t.nominalUA,stressMarginUA:r.roomUA-t.highUA,
    sourceOhm:t.rthMax,sourceMarginOhm:trial.limits.maxSourceOhm-t.rthMax,
    errorMV:t.errorMV,errorMarginMV:d.maxErrorMV-t.errorMV,
@@ -111,7 +112,8 @@ const Standby=(()=>{
    daysCovered:wholeDays(v,t.nominalUA),stressDaysCovered:wholeDays(v,t.highUA)
   }));
   const sampling=d.stmCycles==null?[]:D.sweep(q,{...d,budgetUA:limit}).map(s=>({cycles:s.cycles,limit:s.limit,count:s.count}));
-  const result={pin,limitUA:limit,count:trial.count,caution:trial.caution,choices,sampling,
+  const reserve=R.evaluate(q,trial,d,r);
+  const result={pin,reserve,limitUA:limit,count:trial.count,caution:trial.caution,choices,sampling,
     cycles:d.stmCycles??null,maxErrorMV:d.maxErrorMV,sourceLimit:trial.limits.maxSourceOhm};
   if(!choices.length)return {...result,reason:'当前电量、采样与误差限制下没有等比例 E24 候选。'};
   return {...result,...choices[0]};
@@ -172,8 +174,8 @@ const Standby=(()=>{
  function proposal(j){
   if(!j?.values)return j?.reason||'';
   return (j.unchanged?'原值相同':'试算')+'　'+j.ids.map((id,i)=>id+' '+fmt(j.values[i])+' Ω').join('、')+
-   '。支路高压电流 '+fmt(j.stressUA)+' µA，已列负载余量 '+fmt(j.stressMarginUA)+' µA，静态误差上界 '+fmt(j.errorMV)+' mV，静态误差余量 '+fmt(j.errorMarginMV)+' mV。';
+   '。纯电阻支路高压电流 '+fmt(j.stressUA)+' µA，已列负载余量 '+fmt(j.stressMarginUA)+' µA，静态误差上界 '+fmt(j.errorMV)+' mV，静态误差余量 '+fmt(j.errorMarginMV)+' mV。'+D.extensionNote(j);
  }
- return {scan,compute,activity,spacing,bounds,summary,proposal,verdict,daysLabel};
+ return {scan,compute,activity,spacing,bounds,summary,proposal,verdict,daysLabel,reserveText:R.text};
 })();
 if(typeof module!=='undefined')module.exports=Standby;

@@ -189,6 +189,19 @@
 #sbPreview .table{margin:12px 0}
 #sbPreview table{font-size:13px}
 #sbPreview td,#sbPreview th{white-space:normal}
+.sb-reserve{margin:14px 0;padding:14px 16px;background:#f4faf8;color:#19433f;border-inline-start:4px solid #278471;border-radius:4px 10px 10px 4px;overflow-wrap:anywhere}
+.sb-reserve[data-case="conflict"],.sb-reserve[data-case="grid"]{background:#fff7e9;border-color:#c47a25;color:#683e0d}
+.sb-reserve h3{font-size:16px;line-height:1.5;margin:.35em 0}
+.sb-scale{margin:12px 0;padding:12px 14px;background:#fff;border:1px solid #d4e2e0;border-radius:10px}
+.sb-ends{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.sb-ends b{white-space:nowrap;color:#132f32}
+.sb-track{position:relative;height:6px;border-radius:6px;background:#dce4e7;margin:14px 0 9px}
+.sb-track span{position:absolute;min-width:1px;inset-block:-3px;background:#bde4dc;border-inline:2px solid #1c806b}
+.sb-reserve[data-case="conflict"] .sb-track span{background:repeating-linear-gradient(135deg,#ffebd2 0 5px,#ffd6a4 5px 10px);border-color:#c47a25}
+.sb-track i{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:#637881;border:2px solid #fff}
+.sb-track i.inside{background:#046b5d}
+.sb-scale small{font-size:12px;line-height:1.45;color:#475e66}
+.sb-reserve>small{color:inherit;font-weight:600}
 @media(max-width:665px){
  .sb-event{grid-template-columns:repeat(2,minmax(0,1fr))}
  .sb-event input{font-size:14px}
@@ -350,7 +363,7 @@ label.iq-tick input{width:17px;height:17px;flex:none;margin:0;accent-color:var(-
   <div id="tabs" aria-label="视图"></div>
   <div id="error" role="alert" hidden></div>
   <div id="main"></div>
-  <footer>SenseQ 2.13.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
+  <footer>SenseQ 2.14.0 · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
 <input id="projectDirectory" type="file" webkitdirectory multiple hidden>
@@ -3244,11 +3257,23 @@ const Divider=(()=>{
    if(value!==0&&value<1e-12)throw Error(label+'过小，请检查单位和指数');
    return value;
  }
+ // E24 grid shared by both the unloaded and continuously loaded cases.
+ // A rounded key is only an index. Confirm the ratio before accepting it.
+ function* scaled(q){
+  for(const first of values){
+   const factor=first/q.resistors[0].value;
+   if(q.resistors.every(e=>{
+    const x=factor*e.value,member=canonical.get(x.toPrecision(9));
+    return member!=null&&Math.abs(x-member)<=64*Number.EPSILON*member;
+   }))yield factor;
+  }
+ }
  function compute(q,v){
    if(v.sameReference!=null&&typeof v.sameReference!=='boolean')throw Error('同参考假设只接受 true 或 false');
    const voltage=number(v.sourceV,'计算电压',0,100);
    const peak=v.highV==null?voltage:number(v.highV,'最高电压',0,100);
    if(peak<voltage)throw Error('最高电压不能低于计算电压');
+   const series=v.seriesOhm==null?0:number(v.seriesOhm,'额外串联电阻上界 (Ω)',0,1e10,true);
    const maxLimit=v.maxSourceOhm==null?null:number(v.maxSourceOhm,'允许源阻抗 (Ω)',0,1e10);
    let limit=maxLimit;
    if(v.stmCycles!=null){
@@ -3263,9 +3288,11 @@ const Divider=(()=>{
    const maxError=v.maxErrorMV==null?null:number(v.maxErrorMV,'分压误差上限 (mV)',0,1e5);
    const range=v.maxInputV==null?null:number(v.maxInputV,'采样输入上限 (V)',0,100);
    if((maxError!==null||range!==null)&&(leakage===null||tol===null||!q.series))throw Error('核对输入范围和分压误差需要单一分压串、电阻公差及总漏电上界');
-   const limits={sourceV:voltage,highV:peak,maxSourceOhm:limit,stmCycles:v.stmCycles??null,tolerancePct:tol,leakUA:leakage,budgetUA:budget,maxErrorMV:maxError,maxInputV:range};
+   const limits={seriesOhm:series,sourceV:voltage,highV:peak,maxSourceOhm:limit,stmCycles:v.stmCycles??null,tolerancePct:tol,leakUA:leakage,budgetUA:budget,maxErrorMV:maxError,maxInputV:range};
    const reference=q.reference==='common'||v.sameReference===true;
    const caution=[];
+   if(q.stm&&/(?:board|module|[-_ ]card|核心板|模块|开发板)/i.test(q.pins[0]?.model||''))caution.push('器件标注疑似板卡。图中端点可能是排针，需确认板内走线、串阻、并联器件和实际芯片。'+(v.seriesOhm==null?'暂未计板内串阻。':''));
+   if(series>0)caution.push('按抽头至 ADC 输入另有串阻上界 '+R.ohms(series)+' 试算。保守假设全部漏电流过它，未把此电阻串入分压上下臂。');
    if(q.reference!=='common')caution.push(reference?'按所选工况假设采样参考与分压返回等电位，仍需实物确认。':'参考地未确认。保留相对分压返回端的估算，不筛选 ADC 改值。');
    if(q.capacitors.length)caution.push('中间节点含电容，未模拟采样间隔与动态恢复，暂停改值。');
    if(q.pins.length>1)caution.push('该点还接有 '+q.pins.slice(1).map(t=>t.pin).join('、')+'。核对外接负载、漏电及钳位状态。');
@@ -3273,15 +3300,17 @@ const Divider=(()=>{
    if(q.resistors.some(e=>e.tol!=null&&tol!=null&&e.tol>tol))caution.push('输入公差比网表标注更严，须核对原件与拟用料的实际等级。');
    if(tol===null)caution.push('没有填写公差，仅计算标称值。');
    if(leakage===null)caution.push('没有输入总漏电上界，未计算引脚及外接设备的静态误差。');
+   if(range==null&&tol!=null&&q.series&&leakage!=null)caution.push('已按单电源采样检查 0 V 下限。未提供输入电压上限。');
    if(limit===null)caution.push('未提供允许源阻抗，不筛选阻值。');
    if(q.stm&&v.stmCycles!=null)caution.push('仅按 14 MHz ADC 时钟和所选采样时间比较表 48。引脚复用、板上串联阻抗及固件设置需确认。');
    if(!q.series)caution.push('仅单一电阻串可等比例改值。');
    const order=q.resistors.map(t=>t.id);
    const attempt=factor=>{
     const ohm=q.ohm*factor,rth=q.rth*factor,nominalUA=voltage*1e6/ohm;
-    const rthMax=tol==null?null:rth*(1+tol/100);
+    const sourceOhm=rth+series,dividerMax=tol==null?null:rth*(1+tol/100);
+    const rthMax=tol==null?null:dividerMax+series;
     const highUA=peak*1e6/ohm/(1-(tol||0)/100);
-    const leakMV=leakage==null?null:leakage*(rthMax??rth)/1000;
+    const leakMV=leakage==null?null:leakage*(rthMax??sourceOhm)/1000;
     let minRatio=null,maxRatio=null,errorMV=null,maxV=null,minV=null;
     if(q.series&&tol!=null){
      const t=tol/100,a=q.top,b=q.bottom;
@@ -3293,20 +3322,33 @@ const Divider=(()=>{
      }
     }
     const misses=[];
-    if(limit!=null&&(rthMax??rth)>limit*(1+1e-10))misses.push('源阻抗');
+    if(limit!=null&&(rthMax??sourceOhm)>limit*(1+1e-10))misses.push('源阻抗');
     if(budget!=null&&highUA>budget*(1+1e-10))misses.push('支路电流');
     if(maxError!=null&&errorMV>maxError*(1+1e-10))misses.push('静态误差');
-    if(range!=null&&reference&&(maxV>range*(1+1e-10)||minV<0))misses.push('输入范围');
+    if(reference&&minV!=null&&(minV< -voltage*minRatio*1e-10||range!=null&&maxV>range*(1+1e-10)))misses.push('输入范围');
     for(const n of [ohm,rth,nominalUA,rthMax,highUA,leakMV,minRatio,maxRatio,errorMV,maxV,minV,nominalUA*.72])if(n!=null&&!finite(n))throw Error('分压计算超出范围，请核对输入');
-    return {factor,ohm,rth,nominalUA,highUA,mah30:nominalUA*.72,rthMax,leakMV,minRatio,maxRatio,errorMV,maxV,minV,misses,
+    // Series impedance is an upper bound outside the divider. Its DC drop
+    // can consume error allowance before the sample-time limit is reached.
+    let extension=null;
+    if(dividerMax!=null&&limit!=null&&q.series&&reference&&leakage!=null){
+     const caps=[['源阻抗',limit-dividerMax]];
+     const cap=(name,mv)=>{
+      if(leakage>0)caps.push([name,1000*mv/leakage-dividerMax]);
+      else if(mv<0)caps.push([name,-1]);
+     };
+     if(maxError!=null)cap('静态误差',maxError-1000*peak*Math.max(maxRatio-q.ratio,q.ratio-minRatio,0));
+     cap('输入下限',voltage*minRatio*1000);
+     if(range!=null)cap('输入上限',(range-peak*maxRatio)*1000);
+     const [kind,ohms]=caps.sort((a,b)=>a[1]-b[1])[0];
+     extension={kind,maxOhm:ohms>=0?ohms:null,roomOhm:ohms>=0?ohms-series:null};
+    }
+    return {factor,ohm,rth,sourceOhm,dividerMax,extension,nominalUA,highUA,mah30:nominalUA*.72,rthMax,leakMV,minRatio,maxRatio,errorMV,maxV,minV,misses,
       values:q.resistors.map(e=>factor===1?e.value:canonical.get((factor*e.value).toPrecision(9)))};
    };
    const original=attempt(1),options=[];
    const eligible=q.series&&reference&&!q.capacitors.length&&limit!=null&&tol!=null;
    if(eligible){
-    for(const first of values){
-     const factor=first/q.resistors[0].value;
-     if(!q.resistors.every(e=>canonical.has((factor*e.value).toPrecision(9))))continue;
+    for(const factor of scaled(q)){
      const trial=attempt(factor);
      if(!trial.misses.length)options.push(trial);
     }
@@ -3317,7 +3359,7 @@ const Divider=(()=>{
    if(pick&&pick.factor<=1)caution.push(pick.factor===1?'最低电流候选与原值相同。':'在所填限制内需更小阻值，支路电流会上升。');
    return {pin:q.pin,net:q.net,id:q.id,order,limits,original,reference,eligible,caution,count:options.length,trials,
     savedUA:pick?original.nominalUA-pick.nominalUA:null,sourceTapV:voltage*q.ratio,peakTapV:peak*q.ratio,
-    exampleCycles:q.stm?cycles(original.rthMax??original.rth):null};
+    exampleCycles:q.stm?cycles(original.rthMax??original.sourceOhm):null};
  }
 
  // Present the equivalent of changing only the firmware's sample time. Never
@@ -3335,11 +3377,19 @@ const Divider=(()=>{
  function constraints(t){
    const v=t.limits;
    const items=[fmt(v.sourceV)+' 至 '+fmt(v.highV)+' V',v.tolerancePct==null?'未填公差':'公差 ±'+fmt(v.tolerancePct)+'%',
-     v.leakUA==null?'未填漏电':'总漏电 ≤ '+fmt(v.leakUA)+' µA',v.budgetUA!=null?'最高电压下支路 ≤ '+fmt(v.budgetUA)+' µA':'',
+     v.seriesOhm?'另计串阻上界 '+fmt(v.seriesOhm)+' Ω':'',v.leakUA==null?'未填漏电':'总漏电 ≤ '+fmt(v.leakUA)+' µA',v.budgetUA!=null?'最高电压下支路 ≤ '+fmt(v.budgetUA)+' µA':'',
      v.maxErrorMV!=null?'分压误差 ≤ '+fmt(v.maxErrorMV)+' mV':'',v.maxInputV!=null?'输入 0 至 '+fmt(v.maxInputV)+' V':''];
    return items.filter(Boolean).join('，')+'。';
  }
 
+ function extensionNote(p){
+   const e=p?.extension;
+   if(!e)return '';
+   if(e.maxOhm==null)return '即使没有额外串阻，也需复核'+e.kind+'。';
+   const k=10**(4-Math.floor(Math.log10(e.maxOhm||1)));
+   const conservative=Math.floor((1+1e-12)*e.maxOhm*k)/k;
+   return '按'+e.kind+'约束，抽头至 ADC 可另有的串阻总上界约 '+conservative+' Ω（含公差）。';
+ }
  function summary(t){
   const x=t.original,p=t.trials[0],v=t.limits;
   const cond=(v.stmCycles!=null?'按 STM32F103 的 14 MHz / '+v.stmCycles+' 周期条件，':'')+
@@ -3347,7 +3397,7 @@ const Divider=(()=>{
   const state=x.misses.length?'超出已填限制（'+x.misses.join('、')+'）。':'仍需核对其他限制。';
   return cond+'原支路按 '+fmt(v.sourceV)+' V 约 '+fmt(x.nominalUA)+' µA，'+(x.rthMax!=null?'含公差的源阻抗上界 '+R.ohms(x.rthMax)+'，':'')+state+
     (p?'按所填条件筛选出的低电流候选　'+t.order.map((id,i)=>id+' '+R.ohms(p.values[i])).join('，')+'。约 '+fmt(p.nominalUA)+' µA，'+
-      '源阻抗上界 '+R.ohms(p.rthMax)+'。'+(p.errorMV!=null?'静态分压误差上界 '+fmt(p.errorMV)+' mV。':''):'');
+      '源阻抗上界 '+R.ohms(p.rthMax)+'。'+extensionNote(p)+(p.errorMV!=null?'静态分压误差上界 '+fmt(p.errorMV)+' mV。':''):'');
  }
  function scan(config,taps){
   if(config==null)return [];
@@ -3375,9 +3425,133 @@ const Divider=(()=>{
   }
   return out;
  }
- return {inspect,compute,scan,describe,summary,draft,ref,cycles,sweep,constraints};
+ return {inspect,compute,scan,describe,summary,draft,ref,cycles,sweep,constraints,scaled,extensionNote};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Divider;
+
+;
+'use strict';
+// Invert the standby budget for one proportional divider string. These bounds
+// are conditional on a DC current sink at its one tap. No ADC mode is inferred.
+const Reserve=(()=>{
+ const D=typeof require==='function'?require('./divider.js'):Divider;
+ const finite=Number.isFinite;
+ const le=(a,b)=>a<=b+Math.abs(b)*1e-12;
+ const labels={adc:'源阻抗',error:'静态误差',low:'输入下限',high:'输入上限',branch:'纯电阻预算',cell:'电池电流预算'};
+ const show=(x,n=3)=>x===0?'0':Math.abs(x)<10**(-n)||Math.abs(x)>1e7?x.toExponential(3):String(+x.toFixed(n));
+ // Use a value no higher than the exact ceiling for a trial typed back
+ // into the editor. Ordinary round-to-nearest can land just above the limit.
+ function trialLeak(x){
+  if(x==null||x<1e-12)return 0;
+  const k=10**(4-Math.floor(Math.log10(x)));
+  return Math.min(x,Math.floor(x*k)/k,1e6);
+ }
+ const ohms=v=>v.every(x=>x===v[0])?v.length+' × '+show(v[0])+' Ω':v.map(x=>show(x)).join(' / ')+' Ω';
+ function evaluate(q,trial,d,r){
+  if(!trial.eligible||!q.series||q.capacitors.length||!trial.reference||!finite(r.roomUA))return null;
+  const v=trial.limits,L=v.leakUA;
+  if(!finite(L)||!finite(v.maxErrorMV)||!finite(v.tolerancePct)||!finite(v.maxSourceOhm))return null;
+  const tol=v.tolerancePct/100,x=trial.original,S=q.top+q.bottom;
+  const series=v.seriesOhm,rRate=x.dividerMax/S,ratio=x.maxRatio;
+  const floorMV=1000*v.highV*Math.max(ratio-q.ratio,q.ratio-x.minRatio,0);
+  // For nominal total resistance s, actual arms are a*s and b*s.
+  // Icell = (1e6*V/s + L*b)/(a+b). Both partial derivatives have fixed
+  // sign along each edge, so four corners suffice even for large L.
+  const corners=[];
+  for(const f of [1-tol,1+tol])for(const g of [1-tol,1+tol]){
+   const a=q.top/S*f,b=q.bottom/S*g;
+   corners.push({k:1e6*v.highV/(a+b),share:b/(a+b)});
+  }
+  const cellUA=(s,l=L)=>Math.max(...corners.map(c=>c.k/s+l*c.share));
+  const pureK=1e6*v.highV/(1-tol);
+  const marginAt=(s,l=L)=>r.budgetUA-r.activityUA-cellUA(s,l);
+  // Keep the same conservative error model as divider.js. A contradiction
+  // here applies to those envelopes, not to every physical component.
+  // A sustained sink is not credible if the conservative lower bound
+  // crosses the return, even when the user has not entered an upper limit.
+  const caps=[{kind:'error',roomMV:v.maxErrorMV-floorMV},{kind:'low',roomMV:1000*v.sourceV*x.minRatio}];
+  if(v.maxInputV!=null)caps.push({kind:'high',roomMV:1000*(v.maxInputV-v.highV*ratio)});
+  const ceilings=caps.map(c=>({kind:c.kind,maxOhm:c.roomMV<0?0:L===0?null:Math.max(0,(1000*c.roomMV/L-series)/rRate)}));
+  const branchMin=d.budgetUA==null?0:pureK/d.budgetUA;
+  const saturated=corners.some(c=>r.roomUA<=L*c.share);
+  const cellMin=saturated?null:Math.max(...corners.map(c=>c.k/(r.roomUA-L*c.share)));
+  const minOhm=cellMin==null?null:Math.max(cellMin,branchMin);
+  const minBy=cellMin!=null&&branchMin>cellMin?'branch':'cell';
+  const grid=Array.from(D.scaled(q),factor=>{
+   const s=factor*S;
+   const values=q.resistors.map(e=>+(factor*e.value).toPrecision(9));
+   const bound=[...caps.map(c=>({kind:c.kind,ua:c.roomMV*1000/(s*rRate+series)})),
+    ...corners.map(c=>({kind:'cell',ua:(r.roomUA-c.k/s)/c.share}))].sort((a,b)=>a.ua-b.ua)[0];
+   const pureUA=pureK/s,loadedUA=Math.max(pureUA,cellUA(s));
+   const otherLimitUA=r.budgetUA-r.activityUA-loadedUA;
+   return {values,ohm:s,sourceOhm:s*rRate+series,pureUA,loadedUA,additionalUA:loadedUA-pureUA,
+    otherLimitUA,marginUA:otherLimitUA-(r.otherUA??0),maxLeakUA:bound.ua>=0?bound.ua:null,leakBy:bound.kind};
+  });
+  function solve(limit){
+   const bounds=[{kind:'adc',maxOhm:Math.max(0,(limit-series)/rRate)},...ceilings];
+   const max=bounds.filter(c=>c.maxOhm!=null).sort((a,b)=>a.maxOhm-b.maxOhm)[0];
+   const possible=minOhm!==null&&le(minOhm,max.maxOhm)&&max.maxOhm>0;
+   const available=grid.filter(t=>le(branchMin,t.ohm)&&le(t.ohm,max.maxOhm));
+   const allowed=available.filter(t=>le(t.loadedUA,r.roomUA));
+   const best=available.at(-1)??null;
+   // Invert all constraints again with leakage free to vary. A smaller
+   // resistor can have a higher leakage ceiling, at the expense of current.
+   const pick=grid.filter(t=>le(t.sourceOhm,limit)&&le(branchMin,t.ohm)&&t.maxLeakUA!=null)
+    .sort((a,b)=>b.maxLeakUA-a.maxLeakUA||b.ohm-a.ohm)[0]??null;
+   const inverse=pick&&{values:pick.values,ohm:pick.ohm,maxLeakUA:pick.maxLeakUA,leakBy:pick.leakBy,
+    checkLeakUA:trialLeak(pick.maxLeakUA),checkLoadedUA:cellUA(pick.ohm,trialLeak(pick.maxLeakUA))};
+   const count=allowed.length;
+   const state=count?'fit':!possible?'conflict':'grid';
+   const tighter=possible?[]:bounds.filter(c=>c.maxOhm!==null&&(minOhm==null||!le(minOhm,c.maxOhm))).map(c=>c.kind);
+   const nearest={below:null,above:null};
+   if(possible){
+    nearest.below=grid.filter(t=>t.ohm<minOhm).at(-1)?.ohm??null;
+    nearest.above=grid.find(t=>t.ohm>max.maxOhm)?.ohm??null;
+   }
+   return {state,count,points:allowed.map(t=>t.ohm),maxOhm:max.maxOhm,maxBy:max.kind,tighter,bounds,nearest,best,inverse};
+  }
+  const current=solve(v.maxSourceOhm);
+  const candidates=trial.trials.map(t=>{
+   const u=grid.find(m=>m.values.length===t.values.length&&m.values.every((x,i)=>x===t.values[i]));
+   return u?{loadedUA:u.loadedUA,marginUA:u.marginUA,maxLeakUA:u.maxLeakUA,checkLeakUA:u.maxLeakUA==null?null:trialLeak(u.maxLeakUA),powerFits:le(u.loadedUA,r.roomUA),fits:le(u.loadedUA,r.roomUA)&&le(u.ohm,current.maxOhm)}:null;
+  });
+  const schedule=v.stmCycles==null?[]:D.ref.samples.map(([cycles,limit])=>{
+   const {state,count,best}=solve(limit);
+   return {cycles,limit,state,count,values:best?.values??null,otherLimitUA:best?.otherLimitUA??null};
+  });
+  const next=!current.count?schedule.find(m=>m.cycles>v.stmCycles&&m.count):null;
+  const out={candidates,seriesOhm:series,assumption:'continuousTapSink',leakUA:L,otherUA:r.otherUA,highV:v.highV,roomUA:r.roomUA,
+   upperChecked:v.maxInputV!=null,minOhm,minBy,cellMinOhm:cellMin,branchMinOhm:d.budgetUA==null?null:branchMin,
+   floorMV,originalLoadedUA:cellUA(S),originalOtherLimitUA:marginAt(S),schedule,
+   nextCycles:next?.cycles??null,assumedReference:q.reference!=='common',...current};
+  return out;
+ }
+ const name=k=>labels[k]||'未列明';
+ function lines(a){
+  if(!a)return [];
+  const r=a.best,limit=a.otherUA==null?'未填其余常态电流，仍需测量。':'已列其余常态电流 '+show(a.otherUA)+' µA。';
+  const span=a.minOhm==null?'仅增大电阻无法解决。':
+   name(a.minBy)+'要求整串标称值至少约 '+show(a.minOhm)+' Ω，'+name(a.maxBy)+(a.maxOhm===0?'未留出可用范围。':'允许至约 '+show(a.maxOhm)+' Ω。');
+  const headline=a.state==='fit'?'计入持续漏电后有 '+a.count+' 组 E24 等比候选。':a.state==='grid'?'有可用阻值区间，但 E24 中没有合适的等比组合。':
+   a.minOhm==null?'持续漏电已用尽电池电流预算。':'当前的上下限冲突，单改等比阻值无法通过这组检查。';
+  const note=a.nextCycles?'只换采样假设时，14 MHz 表内首个可行档位为 '+a.nextCycles+' 周期。':
+    a.state==='grid'?'可核对其他系列，再用实际阻值重算。':
+    a.state==='conflict'&&a.schedule.length?'只切换表内采样周期仍无合适组合。':'';
+  const extra=r?(r.otherLimitUA<0?'即使没有其余常态电流，仍超出 '+show(-r.otherLimitUA)+' µA。':
+    '留给其余常态电路合计至多约 '+show(r.otherLimitUA)+' µA。')+limit+
+    (a.otherUA!=null?(r.marginUA<0?'还需减少约 ':'尚余约 ')+show(Math.abs(r.marginUA))+' µA。':''):'';
+  const top=r?'按满足采样与纯电阻限制的最低电流组合 '+ohms(r.values)+'，电池端该支路上界 '+show(r.loadedUA)+' µA，比纯电阻多 '+show(r.additionalUA)+' µA。'+extra:'';
+  const inv=a.inverse?'保持其他条件，至少有一组 E24 可用的总漏电上限约 '+show(a.inverse.maxLeakUA,7)+' µA，对应 '+ohms(a.inverse.values)+'，受'+name(a.inverse.leakBy)+'限制。'+
+    (!a.count?'如有依据，可按 '+a.inverse.checkLeakUA+' µA 重新试算。不能据此认定漏电已达标。':''):'仅降低漏电上界至零仍没有合适的 E24 等比组合。';
+  const base=a.candidates[0];
+  const flip=base?.fits===false&&base.powerFits?'纯电阻第一组未通过持续漏电下的电压复核。':
+    base?.powerFits===false?'仅算电阻时的第一组，计入漏电后超出 '+show(-base.marginUA)+' µA。'+
+    (base.checkLeakUA==null?'':'若维持这组阻值，抽头总漏电需控制在 '+base.checkLeakUA+' µA 以内。'):'';
+  return [headline+note,span,flip,top,inv,'按 '+show(a.highV)+' V、抽头持续吸取 '+show(a.leakUA)+' µA 复核。'+(a.seriesOhm?'另计抽头至输入串阻上界 '+show(a.seriesOhm)+' Ω。':'')+'其余常态电流须排除该支路与已列活动，避免重复相加。'+(a.assumedReference?'假设采样参考与返回端等电位，尚待确认。':'')+(a.upperChecked?'':'未设置输入电压上限。')+'静态误差按保守上界筛选，未计动态采样和断电钳位。'].filter(Boolean);
+ }
+ return {evaluate,lines,name,text:a=>lines(a).join('')};
+})();
+if(typeof module!=='undefined')module.exports=Reserve;
 
 ;
 'use strict';
@@ -3385,6 +3559,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=Divider;
 // estimates and actual meter readings separate. No battery chemistry model.
 const Standby=(()=>{
  const D=typeof require==='function'?require('./divider.js'):Divider;
+ const R=typeof require==='function'?require('./reserve.js'):Reserve;
  const finite=Number.isFinite,plain=o=>o&&typeof o==='object'&&!Array.isArray(o);
  const fmt=(v,k=3)=>finite(v)?String(+v.toFixed(k)):'—';
  const oneDay=86400e6;
@@ -3485,7 +3660,7 @@ const Standby=(()=>{
   const trial=D.compute(q,{...d,budgetUA:limit});
   if(!trial.eligible)return {pin,reason:'参考电位、源阻抗或动态条件未满足筛选要求。请核对分压面板。'};
   const choices=trial.trials.map(t=>({
-   values:t.values,ids:trial.order,nominalUA:t.nominalUA,stressUA:t.highUA,
+   values:t.values,ids:trial.order,extension:t.extension,nominalUA:t.nominalUA,stressUA:t.highUA,
    nominalMarginUA:r.roomUA-t.nominalUA,stressMarginUA:r.roomUA-t.highUA,
    sourceOhm:t.rthMax,sourceMarginOhm:trial.limits.maxSourceOhm-t.rthMax,
    errorMV:t.errorMV,errorMarginMV:d.maxErrorMV-t.errorMV,
@@ -3493,7 +3668,8 @@ const Standby=(()=>{
    daysCovered:wholeDays(v,t.nominalUA),stressDaysCovered:wholeDays(v,t.highUA)
   }));
   const sampling=d.stmCycles==null?[]:D.sweep(q,{...d,budgetUA:limit}).map(s=>({cycles:s.cycles,limit:s.limit,count:s.count}));
-  const result={pin,limitUA:limit,count:trial.count,caution:trial.caution,choices,sampling,
+  const reserve=R.evaluate(q,trial,d,r);
+  const result={pin,reserve,limitUA:limit,count:trial.count,caution:trial.caution,choices,sampling,
     cycles:d.stmCycles??null,maxErrorMV:d.maxErrorMV,sourceLimit:trial.limits.maxSourceOhm};
   if(!choices.length)return {...result,reason:'当前电量、采样与误差限制下没有等比例 E24 候选。'};
   return {...result,...choices[0]};
@@ -3554,9 +3730,9 @@ const Standby=(()=>{
  function proposal(j){
   if(!j?.values)return j?.reason||'';
   return (j.unchanged?'原值相同':'试算')+'　'+j.ids.map((id,i)=>id+' '+fmt(j.values[i])+' Ω').join('、')+
-   '。支路高压电流 '+fmt(j.stressUA)+' µA，已列负载余量 '+fmt(j.stressMarginUA)+' µA，静态误差上界 '+fmt(j.errorMV)+' mV，静态误差余量 '+fmt(j.errorMarginMV)+' mV。';
+   '。纯电阻支路高压电流 '+fmt(j.stressUA)+' µA，已列负载余量 '+fmt(j.stressMarginUA)+' µA，静态误差上界 '+fmt(j.errorMV)+' mV，静态误差余量 '+fmt(j.errorMarginMV)+' mV。'+D.extensionNote(j);
  }
- return {scan,compute,activity,spacing,bounds,summary,proposal,verdict,daysLabel};
+ return {scan,compute,activity,spacing,bounds,summary,proposal,verdict,daysLabel,reserveText:R.text};
 })();
 if(typeof module!=='undefined')module.exports=Standby;
 
@@ -5183,7 +5359,7 @@ const Sense=(()=>{
     totals.ask+=trace.modes.pins.length+trace.modes.controls.length;
     totals.ask+=trace.candidates.filter(q=>q.state!=='inactive').length;
     if(!Object.values(totals).some(Boolean)&&!power.passive.branches.length)totals.ask++;
-    return {version:'SenseQ 2.13',buildVersion:'2.13.0',analysis,power,trace,preflight,ac,mux,totals};
+    return {version:'SenseQ 2.14',buildVersion:'2.14.0',analysis,power,trace,preflight,ac,mux,totals};
  }
  function summary(r){
    const a=r.analysis;
@@ -5407,15 +5583,32 @@ const Revision=(()=>{
    const c=next.limits;
    const lessStrict=[x,y].some(s=>s.resistors.some(r=>finite(r.tol)&&r.tol>c.tolerancePct));
    if(lessStrict)return raw('网表标注公差比试算条件宽，先核对两版阻值精度。');
+   let loaded='';
+   const spec=config.standbyPlans?.find(t=>t.source===x.id);
+   const port=findings.find(f=>f.kind==='battery'&&f.ref===x.id&&f.standby);
+   if(spec&&port&&partSame(x.id)){
+    const plan=node?require('./standby.js'):Standby;
+    const check=p=>plan.compute(p.batteries.find(b=>b.id===x.id),spec,p,[cfg]).joint.reserve;
+    const u=check(left.preflight),v=check(right.preflight);
+    if(u&&v){
+     const margin=a=>a.originalOtherLimitUA-(spec.otherUA??0);
+     data.loaded={leakUA:u.leakUA,otherKnown:spec.otherUA!=null,beforeMarginUA:margin(u),afterMarginUA:margin(v)};
+     loaded='抽头持续吸取 '+fmt(u.leakUA)+' µA 时，按 '+spec.days+' 天目标，'+(spec.otherUA==null?'可留给其余常态电路的电流':'扣除已列负载后的余量')+
+       '从 '+fmt(margin(u))+' µA 变为 '+fmt(margin(v))+' µA。'+(margin(v)<0?'计入漏电后超出预算。':'')+
+       '此项假设其他负载不含抽头电流。';
+    }
+   }
    const old=prev.original,now=next.original;
    const added=now.misses.filter(name=>!old.misses.includes(name));
    const removed=old.misses.filter(name=>!now.misses.includes(name));
-   const state=added.length?'raised':removed.length&&!now.misses.length?'reduced':'remains';
+   const unpaid=data.loaded?.afterMarginUA<0;
+   const state=added.length||(unpaid&&data.loaded.beforeMarginUA>=0)?'raised':
+    !unpaid&&!now.misses.length&&(removed.length||data.loaded?.beforeMarginUA<0)?'reduced':'remains';
    const note=(c.stmCycles!=null?'按 14 MHz、'+c.stmCycles+' 周期，':'')+
     '源阻抗上界 '+R.ohms(old.rthMax)+' → '+R.ohms(now.rthMax)+'，限值 '+R.ohms(c.maxSourceOhm)+'。'+
     (added.length?'新增超限项为'+added.join('、')+'。':'')+(removed.length?'已消除的超限项为'+removed.join('、')+'。':'')+
     (finite(c.maxErrorMV)?'新版静态误差余量 '+fmt(c.maxErrorMV-now.errorMV)+' mV。':'')+
-    D.constraints(next)+(x.reference==='common'?'':'按所选假设，采样时参考地等电位。')+'仍需核对实际负载、采样方式与动态误差。';
+    loaded+D.constraints(next)+(x.reference==='common'?'':'按所选假设，采样时参考地等电位。')+'仍需核对实际负载、采样方式与动态误差。';
    add('divider',ref,state,label(x,old),label(y,now),note,
       {...data,limits:c,missesBefore:old.misses,missesAfter:now.misses,errorBeforeMV:old.errorMV,errorAfterMV:now.errorMV});
   });
@@ -7290,8 +7483,9 @@ const Labbook=(()=>{
      if(t.joint.pin){
       const j=t.joint;
       if(j.sampling?.length)lines.push('  - 14 MHz 下的周期假设与满足限制的组数　'+j.sampling.map(x=>x.cycles+' 周期 '+x.count+' 组').join('，')+'。当前取 '+j.cycles+' 周期。');
-      if(j.choices?.length)lines.push(...j.choices.map((choice,i)=>'  - 联合筛选第 '+(i+1)+' 组　'+esc(planBattery.proposal(choice))));
+      if(j.choices?.length)lines.push(...j.choices.map((choice,i)=>'  - 纯电阻预算联合筛选第 '+(i+1)+' 组　'+esc(planBattery.proposal(choice))));
       else lines.push('  - 联合筛选　'+esc(planBattery.proposal(j)));
+      if(j.reserve)lines.push('  - '+esc(planBattery.reserveText(j.reserve)));
      }
      lines.push(...t.notes.map(n=>'  - '+esc(n)));
     }
@@ -7834,7 +8028,7 @@ function DividerUI(api){
  function form(q){
   const stm=$('dvMode')?.value;
   const d={source:q.id,pin:q.pin,sourceV:number('dvSource'),highV:number('dvPeak'),
-   tolerancePct:number('dvTol'),leakUA:number('dvLeak'),maxErrorMV:number('dvError'),budgetUA:number('dvBudget'),
+   seriesOhm:number('dvSeries'),tolerancePct:number('dvTol'),leakUA:number('dvLeak'),maxErrorMV:number('dvError'),budgetUA:number('dvBudget'),
    maxInputV:number('dvRange'),maxSourceOhm:stm?null:number('dvLimit'),stmCycles:stm?Number(stm):null};
   if($('dvSame')?.checked)d.sameReference=true;
   for(const k of Object.keys(d))if(d[k]==null)delete d[k];
@@ -7848,7 +8042,7 @@ function DividerUI(api){
   const rowsA=[x,...t.trials];
   const conditions=rowsA.map((a,i)=>[
     (i?'候选 '+i:'原值')+'<br>'+valuesRow(q,a),
-    UA(a.highUA)+'<br><small>'+ohm(a.rthMax??a.rth)+'</small>',
+    UA(a.highUA)+'<br><small>'+ohm(a.rthMax??a.sourceOhm)+'</small>',
     mv(a.errorMV)+(a.maxV!=null?'<br><small>'+V(a.maxV)+'</small>':''),
     i?btn('plDivTrial','对比方案','',i-1):a.misses.length?'<span class="sq-over">'+h(a.misses.join('、'))+'</span>':'原支路'
   ]);
@@ -7857,7 +8051,7 @@ function DividerUI(api){
    text('空载采样点相对 '+h(q.returnNet)+' 为 '+V(t.sourceTapV)+'，按 '+V(v.highV)+' 计算为 '+V(t.peakTapV)+'。'+
      (v.maxSourceOhm!=null?'源阻抗限值 '+ohm(v.maxSourceOhm)+'。':'')+(x.errorMV!=null?'原值漏电项上界 '+mv(x.leakMV)+'。':''))+
    (best?'<div class="sq-spec"><b>满足所填限制的 E24 等比组合有 '+t.count+' 组</b>'+
-     text('其中电流最低的一组为 '+h(chain(q,best.values))+'。'+(Math.abs(d)>.001?'按 '+V(v.sourceV)+' 比原值'+(d>0?'少 ':'多 ')+UA(Math.abs(d)):'与原值相同')+margin(best,v)+'。')+'</div>':'')+
+     text('其中电流最低的一组为 '+h(chain(q,best.values))+'。'+(Math.abs(d)>.001?'按 '+V(v.sourceV)+' 比原值'+(d>0?'少 ':'多 ')+UA(Math.abs(d)):'与原值相同')+margin(best,v)+'。')+text(h(Divider.extensionNote(best)))+'</div>':'')+
    t.caution.map(a=>text(h(a))).join('')+
    rows(['取值与常态电流','高压电流<br>源阻抗','静态误差<br>最高电位','复核'],conditions)+
    text('高压电流按电阻下偏，源阻抗按上偏。未填公差时仅列标称值。漏电和 ADC 自身耗电未叠加到分压电流。')+
@@ -7902,12 +8096,14 @@ function DividerUI(api){
    (q.index==null&&d.sourceV?text('电压取自同一端口的供电试算，可修改。'):'')+
    (q.stm?text(ext(Divider.ref.url,Divider.ref.label)+'　选择周期即假设以 14 MHz ADC 时钟采样。'):'')+
    fields(q.stm?pick('dvMode','采样条件',choices,d.stmCycles??''):'',field('dvLimit','允许源阻抗 (Ω)',d.maxSourceOhm,'按器件手册'),
+     field('dvSeries','抽头至 ADC 额外串阻上界 (Ω)',d.seriesOhm,'含公差，未填暂按 0'),
      field('dvBudget','高压时支路上限 (µA)',d.budgetUA,'可选'),
      ...(q.series?[field('dvError','分压误差限 (mV)',d.maxErrorMV,'采样点，可选'),field('dvRange','采样输入上限 (V)',d.maxInputV,'可选')]:[]))+
    '<div class="actions"><span id="dvApply">'+btn('plDivApply','保存试算','primary',k)+'</span>'+(q.index!=null?btn('plDivClear','清除此条件','linkbtn',k):'')+'</div>'+
    '<div id="dvPreview" aria-live="polite"></div>'+
    more('计算依据与边界',text('输入电压、最高电压和公差为本次假设。静态误差取最高电压下分压比的最坏偏差，再加总漏电上界乘以最大等效源阻抗。电压范围按计算电压至最高电压核对。')+
     text('等效源阻抗以电池两端交流接地、从采样节点注入测试信号求得。仅检索 1 Ω 至 10 MΩ 的 E24 标称等比例改值。可以留下空白项，空白不代表已验收。')+
+    text('额外串阻只填网表未包含的抽头到采样输入间的串联电阻总上界。电阻公差和温度偏差应包含在输入值中。按总漏电全部流经这段电阻计算上界。不要把分压上下臂或芯片内部采样开关重复计入。')+
     text('未核实芯片实际运行模式、输入钳位、ADC 参考、增益、量化和板上动态效应。器件掉电时请单独核对引脚允许范围。'))+'</div>');
   const run=()=>preview(q);
   $('dvBox').addEventListener('input',run);
@@ -7971,23 +8167,60 @@ function StandbyUI(api){
     '<div class="sb-legend">'+chunks.map(([cls,k,v])=>'<span><i class="sb-'+cls+'"></i>'+k+' <b>'+(v==null?'未知':UA(v))+'</b></span>').join('')+'</div>'+
     text(h(label)+'。黑线表示预算上限。'+(t.otherUA==null?'没填其余常态电流，需另留余量。':''))+'</section>';
  }
+ function scale(a){
+  const lo=a.minOhm,hi=a.maxOhm;
+  if(lo==null||hi===0)return '';
+  const conflict=lo>hi;
+  const ticks=[...a.points,a.nearest.below,a.nearest.above].filter(Number.isFinite);
+  const left=Math.min(lo,hi,...ticks),right=Math.max(lo,hi,...ticks);
+  if(left<=0||right-left<right*1e-10)return '';
+  const pos=x=>4+92*Math.log(x/left)/Math.log(right/left);
+  const x=pos(lo),y=pos(hi);
+  return '<div class="sb-scale" role="img" aria-label="'+h('整串等比标称电阻，按比例对数刻度。下限 '+ohm(lo)+'，上限 '+ohm(hi)+'，区间中有 '+a.count+' 组。')+'">'+
+   '<div class="sb-ends"><span>'+h(conflict?'允许上限':'所需下限')+' <b>'+ohm(Math.min(lo,hi))+'</b></span><span>'+h(conflict?'所需下限':'允许上限')+' <b>'+ohm(Math.max(lo,hi))+'</b></span></div>'+
+   '<div class="sb-track" aria-hidden="true"><span style="left:'+Math.min(x,y)+'%;width:'+Math.abs(x-y)+'%"></span>'+
+   ticks.map(t=>'<i class="'+(a.points.includes(t)?'inside':'outside')+'" title="'+ohm(t)+'" style="left:'+pos(t)+'%"></i>').join('')+'</div>'+
+   '<small>'+(conflict?'两项限制没有交集':(a.state==='grid'?'灰点为相邻 E24 组合，均在区间外':'绿色区间为允许范围，实心点为入选 E24 组合'))+' · 整串阻值，对数刻度</small></div>';
+ }
+ function reserve(j){
+  const a=j.reserve;
+  if(!a)return '';
+  const lines=Reserve.lines(a),first=lines.shift(),range=lines.shift(),caution=lines.pop(),inverse=lines.pop();
+  const fixed=a.schedule.length?rows(['周期 · 14 MHz','计漏电后','其余常态上限'],a.schedule.map(c=>[
+    num(c.cycles,1)+(c.cycles===j.cycles?' · 当前':''),c.count?c.count+' 组':c.state==='grid'?'无 E24 落点':'约束冲突',
+    c.otherLimitUA==null?'—':c.otherLimitUA<0?'差 '+UA(-c.otherLimitUA):UA(c.otherLimitUA)])):'';
+  const near=a.nearest;
+  const steps=[near.below!=null?'低一档的整串标称值 '+ohm(near.below):'',near.above!=null?'高一档 '+ohm(near.above):''].filter(Boolean).join('，');
+  const limits=rows(['限制','整串标称值上限'],a.bounds.map(c=>[h(Reserve.name(c.kind)),c.maxOhm==null?'不限制':c.maxOhm===0?'无正值':ohm(c.maxOhm)]));
+  return '<section class="sb-reserve" data-case="'+a.state+'"><small>再核对一次 · 抽头持续吸取 '+UA(a.leakUA)+'</small>'+
+    '<h3>'+h(first)+'</h3>'+scale(a)+text(h(range))+(a.state==='grid'&&steps?text(h(steps)+'。'):'')+lines.map(t=>text(h(t))).join('')+
+    text(h(caution))+more('反推漏电上限与各项约束',text(h(inverse))+limits+fixed)+'</section>';
+ }
  function opportunity(t,editable){
   const j=t.joint;
   if(!j.pin)return '';
   const ohms=vs=>vs.every(x=>x===vs[0])?vs.length+' × '+ohm(vs[0]):vs.map(ohm).join(' / ');
   const options=editable&&j.choices?.length?
-   text('按支路电流从低到高，最多显示 3 组。静态误差限为 '+num(j.maxErrorMV,4)+' mV，允许源阻抗 '+ohm(j.sourceLimit)+'。未分配给其他负载的电流仍须核实。')+
-   rows(['等比候选','高压电流','电流余量','静态误差余量','操作'],j.choices.map((q,i)=>[h(ohms(q.values)),UA(q.stressUA),UA(q.stressMarginUA),
-    '<span class="'+(q.errorMarginMV<.1*j.maxErrorMV?'sb-negative':'')+'">'+num(q.errorMarginMV,4)+' mV</span>',
+   text('下表按纯电阻电流从低到高显示至多 3 组，同时核对抽头吸取电流后的余量。静态误差限为 '+num(j.maxErrorMV,4)+' mV，允许源阻抗 '+ohm(j.sourceLimit)+'。未分配给其他负载的电流仍须核实。')+
+   rows(['等比候选','纯电阻电流','纯电阻余量','计漏电后余量','误差余量<br>额外串阻上限','操作'],j.choices.map((q,i)=>[h(ohms(q.values)),UA(q.stressUA),UA(q.stressMarginUA),
+    j.reserve?.candidates[i]?'<span class="'+(j.reserve.candidates[i].powerFits?'':'sb-negative')+'">'+h(signed(j.reserve.candidates[i].marginUA))+'</span>':'—',
+    '<span class="'+(q.errorMarginMV<.1*j.maxErrorMV?'sb-negative':'')+'">'+num(q.errorMarginMV,4)+' mV</span>'+(q.extension?.maxOhm!=null?'<br><small>'+ohm(q.extension.maxOhm)+'</small>':''),
     q.unchanged?'同原值':btn('plSbTry','对比第 '+(i+1)+' 组',i===0?'primary':'',i)]))+
    text('余量较小的组合对额外漏电和误差敏感。对比会保存所填假设，只在内存副本替换阻值。'):'';
   const sampling=editable&&j.sampling?.length?
    '<div class="sb-cycles">'+j.sampling.map(c=>btn('plSbCycle',c.cycles+' 周期 · '+c.count+' 组',j.cycles===c.cycles?'primary':'',c.cycles)).join('')+'</div>'+
-   text('点击可切换 14 MHz ADC 时钟下的采样假设，数量同时受待机预算及采样条件限制。保存或对比时会写入分压试算条件。'+api.ext(Divider.ref.url,Divider.ref.label)):'';
-  return '<div class="sb-joint"><b>采样点 '+h(j.pin)+' · 联合筛选</b>'+text(h(B.proposal(j)))+
+   text('点击可切换 14 MHz ADC 时钟下的采样假设，按钮组数按纯电阻预算和采样限制统计。保存或对比时会写入分压试算条件。'+api.ext(Divider.ref.url,Divider.ref.label)):'';
+  return '<div class="sb-joint"><b>采样点 '+h(j.pin)+' · 联合筛选（纯电阻电流）</b>'+text(h(B.proposal(j)))+
    (j.values?text('在已填条件内有 '+j.count+' 组候选。此组的最大源阻抗为 '+ohm(j.sourceOhm)+'，按 '+V(t.sourceV)+' 在目标期内'+
      (j.savedMAh<0?'多用 ':'少用 ')+mah(Math.abs(j.savedMAh))+'。请核对器件、采样配置与高阻假设。'):'')+
-   sampling+options+(j.caution?.length?more('采样与适用条件',j.caution.map(x=>text(h(x))).join('')):'')+'</div>';
+   sampling+reserve(j)+options+(j.caution?.length?more('采样与适用条件',j.caution.map(x=>text(h(x))).join('')):'')+'</div>';
+ }
+ function reminder(a){
+  if(!a)return '';
+  const c=a.candidates[0];
+  if(c?.fits===false)return text('<b class="sb-negative">'+(c.powerFits?'第一组候选未通过持续漏电下的电压复核。':'第一组候选计入抽头漏电后超出 '+UA(-c.marginUA)+'。')+'</b>');
+  if(a.count&&a.best.otherLimitUA>=0)return text('计入抽头漏电，最低支路电流候选留给其余常态电路合计约 <b>'+UA(a.best.otherLimitUA)+'</b>。'+(a.otherUA==null?'仍需测量。':''));
+  return text(h(Reserve.lines(a)[0]));
  }
  function panel(){
   const all=sources();if(!all.length||read().result.mux)return '';
@@ -7997,7 +8230,7 @@ function StandbyUI(api){
     (t?text(t.days+' 天分配 '+mah(t.allocatedMAh)+'，按 '+V(t.sourceV)+' 仅常接电阻就占 '+num(t.sharePct,2)+'%。'):
      text('按容量和目标天数，算出可留给其他负载的平均电流。'))+
     '</div>'+btn('plSbOpen',t?'调整待机预算':'计算待机预算',t?'':'primary',i)+'</div>'+
-    (t?chart(t)+more('参考电压与采样条件',text(h(B.summary(t)))+opportunity(t,false)+text('仅为已列负载的设计估算，未读取整板实测值。')):'');
+    (t?chart(t)+reminder(t.joint.reserve)+more('参考电压与采样条件',text(h(B.summary(t)))+opportunity(t,false)+text('仅为已列负载的设计估算，未读取整板实测值。')):'');
   });
   return card('待机预算',labels.slice(0,2).join('')+(labels.length>2?more('其余电池端口',labels.slice(2).join('')):''));
  }
@@ -8069,7 +8302,7 @@ function StandbyUI(api){
    fields(field('sbCapacity','标称容量 (mAh)',d.capacityMAh,'按电池标注'),field('sbUsable','分配比例 (%)',d.usablePct,'留出余量后填写'),field('sbDays','目标天数',d.days,'整天'))+
    fields(field('sbV','参考电压 (V)',d.sourceV,'电池两端'),field('sbPeak','较高电压 (V)',d.highV,'空白同参考值'),field('sbTol','电阻公差 (±%)',d.tolerancePct,'空白按标称值'))+
    (d.sourceV&&!known(b)?text('已带入同一电池端口的已知试算条件，请核对。'):'')+
-   fields(field('sbLoad','其余常态电流 (µA，可选)',d.otherUA,'不含已计算的电阻电流和活动增量'))+
+   fields(field('sbLoad','其余常态电流 (µA，可选)',d.otherUA,'不含分压支路、抽头负载和活动增量'))+
    '<div class="between"><h3>周期活动</h3>'+btn('plSbAdd','＋ 添加活动')+'</div>'+
    text('填电池端相对常态的增量，矩形脉冲按固定周期重复。整板平均电流、其他电压轨的电流不能直接相加。')+
    '<div id="sbEvents">'+(d.events||[]).map(eventRow).join('')+'</div>'+
@@ -9802,7 +10035,7 @@ function PlannerUI(api){
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
    const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
    if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.(?:[0-9]|10)$/.test(raw.version)))throw Error('普通网表限 16 MiB');
-   if(['SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.14','SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

@@ -31,8 +31,24 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await act('plSbOpen');await has('sbPreview','77.73');
   assert.match(await txt('sbPreview'),/39\.15 mV/);
   assert.match(await txt('sbPreview'),/仅拉长周期仍不够/);
+  const panel=loc('#sbPreview .sb-reserve');
+  assert.match(await panel.innerText(),/27\.581 µA/);
+  assert.equal(await panel.locator('.sb-track i.inside').count(),1);
+  await edit('sbDays',245);
+  assert.equal(await panel.locator('.sb-track i.outside').count(),2);
+  assert.equal(await panel.locator('.sb-track i.inside').count(),0);
+  assert.match(await panel.innerText(),/E24 中没有合适的等比组合/);
+  assert.match(await panel.innerText(),/超出 0\.254 µA/);
+  assert.match(await panel.innerText(),/0\.49268 µA/);
+  await panel.locator('summary').click();assert.match(await panel.innerText(),/0\.96009 µA/);
+  await panel.scrollIntoViewIfNeeded();
+  await page.screenshot({path:path.join(folder,'grid.png')});
+  await edit('sbDays',260);assert.match(await panel.innerText(),/上下限冲突/);
+  await edit('sbDays',240);
+
   await loc('[data-act="plSbCycle"][data-key="7.5"]').click();
   assert.match(await txt('sbPreview'),/没有等比例 E24/);assert.equal(await loc('[data-act="plSbTry"]').count(),0);
+  assert.match(await panel.innerText(),/首个可行档位为 28\.5 周期/);
   await loc('[data-act="plSbCycle"][data-key="41.5"]').click();
   assert.match(await txt('sbPreview'),/同步保存采样假设 41.5 周期/);
   for(const width of [320,375,520,730,1080,1380]){
@@ -59,6 +75,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   const record=await save('compare'),pair=JSON.parse(fs.readFileSync(record));
   assert(pair.session.revision.simulated);assert.equal(pair.revision.totals.wires,0);
   assert.equal(pair.revision.findings.find(t=>t.kind==='battery').standby.afterDays,245);
+  assert.equal(pair.revision.findings.find(t=>t.kind==='divider').loaded.afterMarginUA.toFixed(3),'2.581');
   await loc('#tabs [data-key="plan"]').click();await act('plSbOpen');await act('plSbClear');
   assert(!await loc('#main .sb-chart').count());
   await id('load').setInputFiles(path.resolve('examples/power-off/SenseQ.enet'));

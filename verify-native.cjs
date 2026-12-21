@@ -101,6 +101,26 @@ for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','
   report.isolation={origin:t.origin,binding:t.binding,count:t.count,remaining:t.remaining.length,
    pins:[p.red,p.black],worst:p.worst,folderAnalysisMatch:true,allMeasurementPinsLocated:true};
  }
+ if(name==='power-off'){
+  const engine=require('./analysis.js'),app=require('./senseq.cjs').data(),config=require('./examples/reserve.json');
+  const exported=JSON.parse(fs.readFileSync(path.join(root,'examples',name,id+'.enet'),'utf8'));
+  const analyse=raw=>engine.run(raw,config,app).preflight.standbyPlans[0].joint;
+  const j=analyse(d.session.raw),a=j.reserve;
+  assert.deepEqual(j,analyse(exported));assert.deepEqual(j,analyse(local.raw));
+  assert.equal(j.pin,'U55.11');assert(marks.includes(j.pin));
+  assert.equal(j.count,1);assert.equal(a.state,'grid');assert.equal(a.count,0);
+  assert.deepEqual(j.values,[30000,30000]);assert(a.candidates[0].marginUA<0&&j.stressMarginUA>0);
+  assert(j.ids.every(t=>marks.includes(t+'.1')&&marks.includes(t+'.2')));
+  const withSeries=(raw,ohm)=>{
+   const cfg=structuredClone(config);cfg.dividerTrials[0].seriesOhm=ohm;
+   return engine.run(raw,cfg,app).preflight.standbyPlans[0].joint.count;
+  };
+  for(const raw of [d.session.raw,exported,local.raw])assert.deepEqual([withSeries(raw,850),withSeries(raw,851)],[1,0]);
+  assert(Math.abs(j.extension.maxOhm-850)<1e-6);
+  report.reserve={seriesBoundOhm:j.extension.maxOhm,checkOhm:[850,851],counts:[1,0],input:'examples/reserve.json',designOnly:true,pin:j.pin,parts:j.ids,values:j.values,
+   state:a.state,unloadedMarginUA:j.stressMarginUA,continuousMarginUA:a.candidates[0].marginUA,
+   minOhm:a.minOhm,maxOhm:a.maxOhm,maxLeakUA:a.inverse.maxLeakUA,rawNetFolderMatch:true};
+ }
  if(['twin','power-off','domain-host'].includes(name)){
   const boundary={twin:['DUT','GND',3.3],'power-off':['CELL_IN','GND',3.7],'domain-host':['VHOST','GND',3.3]}[name];
   const [from,ref,sourceV]=boundary,config={isolation:{origin:'plan',model:'single',from,ref,sourceV,

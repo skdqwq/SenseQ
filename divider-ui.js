@@ -42,7 +42,7 @@ function DividerUI(api){
  function form(q){
   const stm=$('dvMode')?.value;
   const d={source:q.id,pin:q.pin,sourceV:number('dvSource'),highV:number('dvPeak'),
-   tolerancePct:number('dvTol'),leakUA:number('dvLeak'),maxErrorMV:number('dvError'),budgetUA:number('dvBudget'),
+   seriesOhm:number('dvSeries'),tolerancePct:number('dvTol'),leakUA:number('dvLeak'),maxErrorMV:number('dvError'),budgetUA:number('dvBudget'),
    maxInputV:number('dvRange'),maxSourceOhm:stm?null:number('dvLimit'),stmCycles:stm?Number(stm):null};
   if($('dvSame')?.checked)d.sameReference=true;
   for(const k of Object.keys(d))if(d[k]==null)delete d[k];
@@ -56,7 +56,7 @@ function DividerUI(api){
   const rowsA=[x,...t.trials];
   const conditions=rowsA.map((a,i)=>[
     (i?'候选 '+i:'原值')+'<br>'+valuesRow(q,a),
-    UA(a.highUA)+'<br><small>'+ohm(a.rthMax??a.rth)+'</small>',
+    UA(a.highUA)+'<br><small>'+ohm(a.rthMax??a.sourceOhm)+'</small>',
     mv(a.errorMV)+(a.maxV!=null?'<br><small>'+V(a.maxV)+'</small>':''),
     i?btn('plDivTrial','对比方案','',i-1):a.misses.length?'<span class="sq-over">'+h(a.misses.join('、'))+'</span>':'原支路'
   ]);
@@ -65,7 +65,7 @@ function DividerUI(api){
    text('空载采样点相对 '+h(q.returnNet)+' 为 '+V(t.sourceTapV)+'，按 '+V(v.highV)+' 计算为 '+V(t.peakTapV)+'。'+
      (v.maxSourceOhm!=null?'源阻抗限值 '+ohm(v.maxSourceOhm)+'。':'')+(x.errorMV!=null?'原值漏电项上界 '+mv(x.leakMV)+'。':''))+
    (best?'<div class="sq-spec"><b>满足所填限制的 E24 等比组合有 '+t.count+' 组</b>'+
-     text('其中电流最低的一组为 '+h(chain(q,best.values))+'。'+(Math.abs(d)>.001?'按 '+V(v.sourceV)+' 比原值'+(d>0?'少 ':'多 ')+UA(Math.abs(d)):'与原值相同')+margin(best,v)+'。')+'</div>':'')+
+     text('其中电流最低的一组为 '+h(chain(q,best.values))+'。'+(Math.abs(d)>.001?'按 '+V(v.sourceV)+' 比原值'+(d>0?'少 ':'多 ')+UA(Math.abs(d)):'与原值相同')+margin(best,v)+'。')+text(h(Divider.extensionNote(best)))+'</div>':'')+
    t.caution.map(a=>text(h(a))).join('')+
    rows(['取值与常态电流','高压电流<br>源阻抗','静态误差<br>最高电位','复核'],conditions)+
    text('高压电流按电阻下偏，源阻抗按上偏。未填公差时仅列标称值。漏电和 ADC 自身耗电未叠加到分压电流。')+
@@ -110,12 +110,14 @@ function DividerUI(api){
    (q.index==null&&d.sourceV?text('电压取自同一端口的供电试算，可修改。'):'')+
    (q.stm?text(ext(Divider.ref.url,Divider.ref.label)+'　选择周期即假设以 14 MHz ADC 时钟采样。'):'')+
    fields(q.stm?pick('dvMode','采样条件',choices,d.stmCycles??''):'',field('dvLimit','允许源阻抗 (Ω)',d.maxSourceOhm,'按器件手册'),
+     field('dvSeries','抽头至 ADC 额外串阻上界 (Ω)',d.seriesOhm,'含公差，未填暂按 0'),
      field('dvBudget','高压时支路上限 (µA)',d.budgetUA,'可选'),
      ...(q.series?[field('dvError','分压误差限 (mV)',d.maxErrorMV,'采样点，可选'),field('dvRange','采样输入上限 (V)',d.maxInputV,'可选')]:[]))+
    '<div class="actions"><span id="dvApply">'+btn('plDivApply','保存试算','primary',k)+'</span>'+(q.index!=null?btn('plDivClear','清除此条件','linkbtn',k):'')+'</div>'+
    '<div id="dvPreview" aria-live="polite"></div>'+
    more('计算依据与边界',text('输入电压、最高电压和公差为本次假设。静态误差取最高电压下分压比的最坏偏差，再加总漏电上界乘以最大等效源阻抗。电压范围按计算电压至最高电压核对。')+
     text('等效源阻抗以电池两端交流接地、从采样节点注入测试信号求得。仅检索 1 Ω 至 10 MΩ 的 E24 标称等比例改值。可以留下空白项，空白不代表已验收。')+
+    text('额外串阻只填网表未包含的抽头到采样输入间的串联电阻总上界。电阻公差和温度偏差应包含在输入值中。按总漏电全部流经这段电阻计算上界。不要把分压上下臂或芯片内部采样开关重复计入。')+
     text('未核实芯片实际运行模式、输入钳位、ADC 参考、增益、量化和板上动态效应。器件掉电时请单独核对引脚允许范围。'))+'</div>');
   const run=()=>preview(q);
   $('dvBox').addEventListener('input',run);

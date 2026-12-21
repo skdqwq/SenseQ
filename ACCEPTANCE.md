@@ -4,7 +4,7 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
-| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[十工程记录](validation/native-2.13.0.json) | 已核对 10 个原生工程的 277 个引脚，原生检查均为 0 条，目录内容未变 |
+| 单板工程导入 | 读取完整 `.eprj3` 副本，取得网表和原生原理图检查，原目录不变 | `node verify-native.cjs`，[十工程记录](validation/native-2.14.0.json) | 已核对 10 个原生工程的 277 个引脚，原生检查均为 0 条，目录内容未变 |
 | 文件夹直读与查线 | 按图页、符号与导线恢复网表，与原生导出按脚名、网络、位置对照 | [直读说明](PROJECT_FILES.md)、[对照记录](validation/project-files-2.6.0.json)、`node project-files-test.cjs` | 9 份示例 269 个引脚一致，未覆盖任意工程，直读没有原生 DRC |
 | 离线网表 | 导出为 HTML、可恢复 JSON 和 Markdown，重复运行不误覆盖 | `node verify.cjs` | 已验证 15 组 CLI 输入 |
 | 改版对比 | 同一个工况分别求解两版，验证缺件、断线或丢失模型时不会误报解决 | [说明](REVISION.md)、`node revision-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 两组原生改版和 42 组参数、网名变体回归通过。普通网表无原图坐标 |
@@ -13,6 +13,7 @@
 | 未知负载位置和阻值 | 由电流和电压反推等效阻值，单解后独立复核，读数矛盾时尝试独立分支 | [方法](LOADS.md)、[构造试验](validation/load-2.10.0.json)、`node reproduce-load.cjs --native` | 400 组单处输入中有限次保证缩小的测量后 313 组唯一，最多再补一次为 332 组。160 组两处、144 组桥式试验。均为合成或计算数据 |
 | 未知负载状态下选测点 | 从工程提取支路，考虑表计负载和电阻误差，结合总电流与电压选下一针，发现矛盾读数 | [方法](ISOLATION.md)、[复算记录](validation/isolation-2.9.0.json)、`node isolation-test.cjs`、`node isolation-bench.cjs` | 2 个原生工程，216 个区间独立复算吻合，72 张桥式网表，144 个决策树对照。按键样例 8 个状态合计 8 次，逐触点 14 次，熟知公共点也只需 8 次。均为仿真 |
 | 指示灯分组 | 找出两种串联顺序、低电平驱动和同脚双灯，试算电阻电流区间与导通上限 | [计算方法](INDICATORS.md)、`node indicators-test.cjs`、`node indicators-ui-test.cjs` | 120 组电路、5760 组极限参数复算，9 种视窗。手录支路与整板测量分开处理 |
+| 持续漏电与选阻 | 将抽头电流折回电池端，区分 E24 无落点与上下限冲突，反推漏电上限 | [设计试算](RESERVE.md)、`node reserve-test.cjs`、[原图核验](validation/native-2.14.0.json) | 核对 1,200 组参数、109,136 组阻值及额外串阻边界。教学工程 245 天工况中，同一候选从余 0.246 µA 变为差 0.254 µA，未作实物测量 |
 | 待机预算 | 按目标天数、分配比例与周期增量计算剩余电流，联动分压阻抗与误差 | [条件与复现](STANDBY.md)、`node standby-test.cjs`、`node standby-ui-test.cjs` | 7140 组脉冲与 7840 组周期反推对照。未验证整板续航 |
 | 关机电位 | 追踪开关、分压两条通路，按相同测点和电表反推两组净电流 | [原理图与输入](POWER_OFF.md)、`node power-off-test.cjs` | 原生图页 20 个端点一致，640 组构造对照，无实物测量 |
 | 电池分压 | 比较常接电流、源阻抗、误差与等比例改值，参考不明时暂停建议 | [输入与限制](DIVIDER.md)、`node divider-test.cjs` | 120 个网络与 960 个误差极限组合，含两版独立复算，尚未实测 |

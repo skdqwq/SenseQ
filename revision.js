@@ -208,15 +208,32 @@ const Revision=(()=>{
    const c=next.limits;
    const lessStrict=[x,y].some(s=>s.resistors.some(r=>finite(r.tol)&&r.tol>c.tolerancePct));
    if(lessStrict)return raw('网表标注公差比试算条件宽，先核对两版阻值精度。');
+   let loaded='';
+   const spec=config.standbyPlans?.find(t=>t.source===x.id);
+   const port=findings.find(f=>f.kind==='battery'&&f.ref===x.id&&f.standby);
+   if(spec&&port&&partSame(x.id)){
+    const plan=node?require('./standby.js'):Standby;
+    const check=p=>plan.compute(p.batteries.find(b=>b.id===x.id),spec,p,[cfg]).joint.reserve;
+    const u=check(left.preflight),v=check(right.preflight);
+    if(u&&v){
+     const margin=a=>a.originalOtherLimitUA-(spec.otherUA??0);
+     data.loaded={leakUA:u.leakUA,otherKnown:spec.otherUA!=null,beforeMarginUA:margin(u),afterMarginUA:margin(v)};
+     loaded='抽头持续吸取 '+fmt(u.leakUA)+' µA 时，按 '+spec.days+' 天目标，'+(spec.otherUA==null?'可留给其余常态电路的电流':'扣除已列负载后的余量')+
+       '从 '+fmt(margin(u))+' µA 变为 '+fmt(margin(v))+' µA。'+(margin(v)<0?'计入漏电后超出预算。':'')+
+       '此项假设其他负载不含抽头电流。';
+    }
+   }
    const old=prev.original,now=next.original;
    const added=now.misses.filter(name=>!old.misses.includes(name));
    const removed=old.misses.filter(name=>!now.misses.includes(name));
-   const state=added.length?'raised':removed.length&&!now.misses.length?'reduced':'remains';
+   const unpaid=data.loaded?.afterMarginUA<0;
+   const state=added.length||(unpaid&&data.loaded.beforeMarginUA>=0)?'raised':
+    !unpaid&&!now.misses.length&&(removed.length||data.loaded?.beforeMarginUA<0)?'reduced':'remains';
    const note=(c.stmCycles!=null?'按 14 MHz、'+c.stmCycles+' 周期，':'')+
     '源阻抗上界 '+R.ohms(old.rthMax)+' → '+R.ohms(now.rthMax)+'，限值 '+R.ohms(c.maxSourceOhm)+'。'+
     (added.length?'新增超限项为'+added.join('、')+'。':'')+(removed.length?'已消除的超限项为'+removed.join('、')+'。':'')+
     (finite(c.maxErrorMV)?'新版静态误差余量 '+fmt(c.maxErrorMV-now.errorMV)+' mV。':'')+
-    D.constraints(next)+(x.reference==='common'?'':'按所选假设，采样时参考地等电位。')+'仍需核对实际负载、采样方式与动态误差。';
+    loaded+D.constraints(next)+(x.reference==='common'?'':'按所选假设，采样时参考地等电位。')+'仍需核对实际负载、采样方式与动态误差。';
    add('divider',ref,state,label(x,old),label(y,now),note,
       {...data,limits:c,missesBefore:old.misses,missesAfter:now.misses,errorBeforeMV:old.errorMV,errorAfterMV:now.errorMV});
   });

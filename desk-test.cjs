@@ -67,6 +67,11 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await page.reload();await load(trial);await check();assert.match(await s(),/323\.53/);
   await caseId('divider');await check();assert.match(await s(),/0.85 mV/);
   await act('plDivide');assert.match(await at('dvPreview').innerText(),/39.15 mV/);
+  assert.match(await at('dvPreview').innerText(),/串阻总上界/);
+  await at('dvSeries').fill('851');assert.equal(await page.locator('[data-act="plDivTrial"]').count(),1);
+  await at('dvSeries').fill('850');assert.equal(await page.locator('[data-act="plDivTrial"]').count(),2);
+  await at('dvSeries').fill('-1');assert(!await page.locator('[data-act="plDivTrial"]').count());
+  await at('dvSeries').fill('');
   await at('dvPeak').fill('3');assert(!await page.locator('[data-act="plDivTrial"]').count());
   assert(await at('dvApply').locator('button').isDisabled());
   await at('dvPeak').fill('4.8');await at('dvMode').selectOption('7.5');assert.match(await at('dvPreview').innerText(),/没有同时满足/);
@@ -146,6 +151,6 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
     await act('rvSpot');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('PASS. Offline UI, twenty demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
+  console.log('PASS. Offline UI, 21 demos, four viewport sizes, CSV and code hints, JSON round trips, reload, bad input, no remote requests.',artifacts);
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

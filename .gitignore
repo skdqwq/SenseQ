@@ -8,6 +8,7 @@ geom.txt
 quick.cjs
 probe*.js
 !probe.js
+!probe-map.js
 test-service.js
 catalog.js
 scratch/

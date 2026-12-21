@@ -1,14 +1,17 @@
 {
  "name":"senseq",
- "version":"2.15.0",
+ "version":"2.16.0",
  "description":"Single-board low-power troubleshooting CLI for JLCEDA Pro",
  "private":true,
  "license":"MIT",
  "engines":{"node":">=24"},
  "scripts":{
-  "test":"node verify.cjs && node project-files-test.cjs && node standby-test.cjs && node verify-offline.cjs",
+  "test":"node assembly-test.cjs && node verify.cjs && node project-files-test.cjs && node standby-test.cjs && node verify-offline.cjs",
   "project-ui":"node project-ui-test.cjs offline/SenseQ.html",
-  "native":"node verify-native.cjs",
+  "native":"node verify-native.cjs && node verify-assembly-native.cjs",
+  "assembly":"node senseq.cjs --assembly --demo out/Assembly.html",
+  "verify-assembly":"node assembly-test.cjs && node verify-assembly.cjs",
+  "assembly-ui":"node assembly-ui-test.cjs offline/Assembly.html",
   "demo":"node senseq.cjs --demo out/SenseQ.html"
  }
 }

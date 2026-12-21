@@ -1,0 +1,2908 @@
+{
+ "method": "Synthetic SQ01 and random resistor bridges. No physical readings. See ASSEMBLY.md for stop rules, bounds and limitations.",
+ "independent": {
+  "seed": 240716,
+  "cases": 1000,
+  "normal": 250,
+  "swap": 250,
+  "open": 250,
+  "wrong": 250,
+  "wrongWithNominalStillPossible": 2,
+  "directVoltageSolves": 5000,
+  "negativeMV": 502,
+  "continuousEnclosures": 248,
+  "discreteRetained": 750,
+  "uniqueCorrect": 523,
+  "ambiguous": 477
+ },
+ "nominal": {
+  "seed": 0,
+  "description": "SQ01 · synthetic, 3 returns requested low, nominal parts and meter, one common current reading excluded from probe counts. Stop when the inspection site is unique or no further voltage guarantees any separation.",
+  "trials": 78,
+  "byOrder": [
+   "TP3→TP4→TP5",
+   "TP3→TP5→TP4",
+   "TP4→TP3→TP5",
+   "TP4→TP5→TP3",
+   "TP5→TP3→TP4",
+   "TP5→TP4→TP3"
+  ],
+  "total": {
+   "adaptive": 102,
+   "TP3→TP4→TP5": 175,
+   "TP3→TP5→TP4": 170,
+   "TP4→TP3→TP5": 178,
+   "TP4→TP5→TP3": 176,
+   "TP5→TP3→TP4": 169,
+   "TP5→TP4→TP3": 172
+  },
+  "solved": {
+   "adaptive": 73,
+   "TP3→TP4→TP5": 73,
+   "TP3→TP5→TP4": 73,
+   "TP4→TP3→TP5": 73,
+   "TP4→TP5→TP3": 73,
+   "TP5→TP3→TP4": 73,
+   "TP5→TP4→TP3": 73
+  },
+  "retest": {
+   "proposed": 5,
+   "current": 0,
+   "additionalSites": 5,
+   "oneJumperOnly": 5
+  },
+  "bestFixed": "TP5→TP3→TP4",
+  "paired": {
+   "cases": 73,
+   "adaptive": 97,
+   "fixed": 159,
+   "faster": 47,
+   "same": 22,
+   "slower": 4
+  },
+  "steps": [
+   {
+    "hidden": "按图装配",
+    "totalUA": 375.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     2,
+     3,
+     3,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R2 对调",
+    "totalUA": 526.38,
+    "adaptive": {
+     "count": 1,
+     "done": false,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": {
+     "change": "JP1",
+     "kind": "voltage",
+     "point": "node:TAP_A",
+     "mv": 3194.6,
+     "done": true
+    },
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R3 对调",
+    "totalUA": 932.43,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R4 对调",
+    "totalUA": 415.35,
+    "adaptive": {
+     "count": 1,
+     "done": false,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": {
+     "change": "JP2",
+     "kind": "voltage",
+     "point": "node:TAP_B",
+     "mv": 3194.6,
+     "done": true
+    },
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R5 对调",
+    "totalUA": 465.06,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R6 对调",
+    "totalUA": 390.15,
+    "adaptive": {
+     "count": 1,
+     "done": false,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": {
+     "change": "JP3",
+     "kind": "voltage",
+     "point": "node:TAP_C",
+     "mv": 3194.6,
+     "done": true
+    },
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   {
+    "hidden": "R1 ↔ R7 对调",
+    "totalUA": 390.15,
+    "adaptive": {
+     "count": 1,
+     "done": false,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": {
+     "change": "JP3",
+     "kind": "voltage",
+     "point": "node:TAP_C",
+     "mv": 3267.3,
+     "done": true
+    },
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   {
+    "hidden": "R1 开路",
+    "totalUA": 365.97,
+    "adaptive": {
+     "count": 3,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:TAP_B",
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 7.5 kΩ",
+    "totalUA": 805.97,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 3.9 kΩ",
+    "totalUA": 1212.13,
+    "adaptive": {
+     "count": 0,
+     "done": true,
+     "points": []
+    },
+    "extra": null,
+    "fixedCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 33 kΩ",
+    "totalUA": 465.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     2,
+     3,
+     3,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 22 kΩ",
+    "totalUA": 515.97,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 100 kΩ",
+    "totalUA": 398.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     2,
+     3,
+     3,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R1 装成 3300 kΩ",
+    "totalUA": 366.97,
+    "adaptive": {
+     "count": 3,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:TAP_B",
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 ↔ R3 对调",
+    "totalUA": 375.97,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 ↔ R4 对调",
+    "totalUA": 227.8,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 ↔ R5 对调",
+    "totalUA": 235.39,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 ↔ R6 对调",
+    "totalUA": 132.46,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 ↔ R7 对调",
+    "totalUA": 132.46,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 开路",
+    "totalUA": 86.5,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 330 kΩ",
+    "totalUA": 96.38,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 3.9 kΩ",
+    "totalUA": 509.58,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 33 kΩ",
+    "totalUA": 175.93,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 22 kΩ",
+    "totalUA": 213.91,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 100 kΩ",
+    "totalUA": 118.26,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 750 Ω",
+    "totalUA": 796.18,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R2 装成 75 kΩ",
+    "totalUA": 128.33,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 ↔ R4 对调",
+    "totalUA": 235.39,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 ↔ R5 对调",
+    "totalUA": 227.8,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 ↔ R6 对调",
+    "totalUA": 132.46,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 ↔ R7 对调",
+    "totalUA": 132.46,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 开路",
+    "totalUA": 86.5,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:RET_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 330 kΩ",
+    "totalUA": 96.28,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 7.5 kΩ",
+    "totalUA": 306.5,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 33 kΩ",
+    "totalUA": 167.98,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 22 kΩ",
+    "totalUA": 198.36,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 100 kΩ",
+    "totalUA": 117.2,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 390 Ω",
+    "totalUA": 504.75,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R3 装成 39 kΩ",
+    "totalUA": 157.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     1,
+     1,
+     2,
+     3,
+     2,
+     3
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 ↔ R5 对调",
+    "totalUA": 375.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 ↔ R6 对调",
+    "totalUA": 351.33,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 ↔ R7 对调",
+    "totalUA": 351.33,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 开路",
+    "totalUA": 315.97,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 330 kΩ",
+    "totalUA": 325.35,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 7.5 kΩ",
+    "totalUA": 427.84,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 3.9 kΩ",
+    "totalUA": 443.39,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 22 kΩ",
+    "totalUA": 390.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 100 kΩ",
+    "totalUA": 343.02,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R4 装成 3.3 kΩ",
+    "totalUA": 446.41,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 ↔ R6 对调",
+    "totalUA": 351.33,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 ↔ R7 对调",
+    "totalUA": 351.33,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 开路",
+    "totalUA": 315.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:RET_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 330 kΩ",
+    "totalUA": 325.06,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 7.5 kΩ",
+    "totalUA": 397.46,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 3.9 kΩ",
+    "totalUA": 405.4,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 33 kΩ",
+    "totalUA": 365.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 100 kΩ",
+    "totalUA": 340.79,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R5 装成 2.2 kΩ",
+    "totalUA": 409.72,
+    "adaptive": {
+     "count": 1,
+     "done": false,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": {
+     "change": "JP2",
+     "kind": "voltage",
+     "point": "node:TAP_B",
+     "mv": 3289.1,
+     "done": true
+    },
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ]
+   },
+   {
+    "hidden": "R5 装成 220 kΩ",
+    "totalUA": 329.02,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     2,
+     3,
+     1,
+     1,
+     3,
+     2
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 开路",
+    "totalUA": 359.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 330 kΩ",
+    "totalUA": 367.15,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 7.5 kΩ",
+    "totalUA": 390.17,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 3.9 kΩ",
+    "totalUA": 391.23,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 33 kΩ",
+    "totalUA": 384.29,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 22 kΩ",
+    "totalUA": 386.52,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 10 kΩ",
+    "totalUA": 389.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R6 装成 1000 kΩ",
+    "totalUA": 362.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 开路",
+    "totalUA": 359.47,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:RET_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 330 kΩ",
+    "totalUA": 367.15,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 7.5 kΩ",
+    "totalUA": 390.17,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 3.9 kΩ",
+    "totalUA": 391.23,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 33 kΩ",
+    "totalUA": 384.29,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 22 kΩ",
+    "totalUA": 386.52,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 10 kΩ",
+    "totalUA": 389.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "R7 装成 1000 kΩ",
+    "totalUA": 362.47,
+    "adaptive": {
+     "count": 1,
+     "done": true,
+     "points": [
+      "node:TAP_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     3,
+     2,
+     3,
+     2,
+     1,
+     1
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "JP1 · RET_A 未拉低",
+    "totalUA": 86.5,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_A",
+      "node:RET_A"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "JP2 · RET_B 未拉低",
+    "totalUA": 315.97,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_B",
+      "node:RET_B"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   {
+    "hidden": "JP3 · RET_C 未拉低",
+    "totalUA": 359.47,
+    "adaptive": {
+     "count": 2,
+     "done": true,
+     "points": [
+      "node:TAP_C",
+      "node:RET_C"
+     ]
+    },
+    "extra": null,
+    "fixedCounts": [
+     6,
+     6,
+     6,
+     6,
+     6,
+     6
+    ],
+    "fixedResolved": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ]
+   }
+  ]
+ },
+ "varied": [
+  {
+   "seed": 1,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 75,
+    "TP3→TP4→TP5": 75,
+    "TP3→TP5→TP4": 75,
+    "TP4→TP3→TP5": 75,
+    "TP4→TP5→TP3": 75,
+    "TP5→TP3→TP4": 75,
+    "TP5→TP4→TP3": 75
+   },
+   "retest": {
+    "proposed": 3,
+    "current": 0,
+    "additionalSites": 3,
+    "oneJumperOnly": 3
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 75,
+    "adaptive": 99,
+    "fixed": 163,
+    "faster": 47,
+    "same": 24,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 2,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 76,
+    "TP3→TP4→TP5": 76,
+    "TP3→TP5→TP4": 76,
+    "TP4→TP3→TP5": 76,
+    "TP4→TP5→TP3": 76,
+    "TP5→TP3→TP4": 76,
+    "TP5→TP4→TP3": 76
+   },
+   "retest": {
+    "proposed": 2,
+    "current": 0,
+    "additionalSites": 2,
+    "oneJumperOnly": 2
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 76,
+    "adaptive": 100,
+    "fixed": 164,
+    "faster": 48,
+    "same": 24,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 3,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 0,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 98,
+    "fixed": 161,
+    "faster": 48,
+    "same": 22,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 4,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 1,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 96,
+    "fixed": 160,
+    "faster": 47,
+    "same": 23,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 5,
+   "trials": 78,
+   "total": {
+    "adaptive": 103,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 76,
+    "TP3→TP4→TP5": 76,
+    "TP3→TP5→TP4": 76,
+    "TP4→TP3→TP5": 76,
+    "TP4→TP5→TP3": 76,
+    "TP5→TP3→TP4": 76,
+    "TP5→TP4→TP3": 76
+   },
+   "retest": {
+    "proposed": 2,
+    "current": 0,
+    "additionalSites": 2,
+    "oneJumperOnly": 2
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 76,
+    "adaptive": 101,
+    "fixed": 166,
+    "faster": 48,
+    "same": 24,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 6,
+   "trials": 78,
+   "total": {
+    "adaptive": 101,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 0,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 97,
+    "fixed": 160,
+    "faster": 47,
+    "same": 23,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 7,
+   "trials": 78,
+   "total": {
+    "adaptive": 103,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 75,
+    "TP3→TP4→TP5": 75,
+    "TP3→TP5→TP4": 75,
+    "TP4→TP3→TP5": 75,
+    "TP4→TP5→TP3": 75,
+    "TP5→TP3→TP4": 75,
+    "TP5→TP4→TP3": 75
+   },
+   "retest": {
+    "proposed": 3,
+    "current": 0,
+    "additionalSites": 3,
+    "oneJumperOnly": 3
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 75,
+    "adaptive": 100,
+    "fixed": 161,
+    "faster": 46,
+    "same": 25,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 8,
+   "trials": 78,
+   "total": {
+    "adaptive": 103,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 76,
+    "TP3→TP4→TP5": 76,
+    "TP3→TP5→TP4": 76,
+    "TP4→TP3→TP5": 76,
+    "TP4→TP5→TP3": 76,
+    "TP5→TP3→TP4": 76,
+    "TP5→TP4→TP3": 76
+   },
+   "retest": {
+    "proposed": 2,
+    "current": 0,
+    "additionalSites": 2,
+    "oneJumperOnly": 2
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 76,
+    "adaptive": 101,
+    "fixed": 166,
+    "faster": 48,
+    "same": 24,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 9,
+   "trials": 78,
+   "total": {
+    "adaptive": 103,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 73,
+    "TP3→TP4→TP5": 73,
+    "TP3→TP5→TP4": 73,
+    "TP4→TP3→TP5": 73,
+    "TP4→TP5→TP3": 73,
+    "TP5→TP3→TP4": 73,
+    "TP5→TP4→TP3": 73
+   },
+   "retest": {
+    "proposed": 5,
+    "current": 0,
+    "additionalSites": 5,
+    "oneJumperOnly": 5
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 73,
+    "adaptive": 98,
+    "fixed": 160,
+    "faster": 46,
+    "same": 23,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 10,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 0,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 98,
+    "fixed": 162,
+    "faster": 48,
+    "same": 22,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 11,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 1,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 96,
+    "fixed": 161,
+    "faster": 49,
+    "same": 21,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 12,
+   "trials": 78,
+   "total": {
+    "adaptive": 101,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 75,
+    "TP3→TP4→TP5": 75,
+    "TP3→TP5→TP4": 75,
+    "TP4→TP3→TP5": 75,
+    "TP4→TP5→TP3": 75,
+    "TP5→TP3→TP4": 75,
+    "TP5→TP4→TP3": 75
+   },
+   "retest": {
+    "proposed": 3,
+    "current": 0,
+    "additionalSites": 3,
+    "oneJumperOnly": 3
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 75,
+    "adaptive": 98,
+    "fixed": 163,
+    "faster": 48,
+    "same": 23,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 13,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 74,
+    "TP3→TP4→TP5": 74,
+    "TP3→TP5→TP4": 74,
+    "TP4→TP3→TP5": 74,
+    "TP4→TP5→TP3": 74,
+    "TP5→TP3→TP4": 74,
+    "TP5→TP4→TP3": 74
+   },
+   "retest": {
+    "proposed": 4,
+    "current": 0,
+    "additionalSites": 4,
+    "oneJumperOnly": 4
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 74,
+    "adaptive": 98,
+    "fixed": 162,
+    "faster": 48,
+    "same": 22,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 14,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 176,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 179,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 76,
+    "TP3→TP4→TP5": 76,
+    "TP3→TP5→TP4": 76,
+    "TP4→TP3→TP5": 76,
+    "TP4→TP5→TP3": 76,
+    "TP5→TP3→TP4": 76,
+    "TP5→TP4→TP3": 76
+   },
+   "retest": {
+    "proposed": 2,
+    "current": 0,
+    "additionalSites": 2,
+    "oneJumperOnly": 2
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 76,
+    "adaptive": 100,
+    "fixed": 164,
+    "faster": 47,
+    "same": 25,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 15,
+   "trials": 78,
+   "total": {
+    "adaptive": 102,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 75,
+    "TP3→TP4→TP5": 75,
+    "TP3→TP5→TP4": 75,
+    "TP4→TP3→TP5": 75,
+    "TP4→TP5→TP3": 75,
+    "TP5→TP3→TP4": 75,
+    "TP5→TP4→TP3": 75
+   },
+   "retest": {
+    "proposed": 3,
+    "current": 0,
+    "additionalSites": 3,
+    "oneJumperOnly": 3
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 75,
+    "adaptive": 99,
+    "fixed": 163,
+    "faster": 48,
+    "same": 23,
+    "slower": 4
+   }
+  },
+  {
+   "seed": 16,
+   "trials": 78,
+   "total": {
+    "adaptive": 101,
+    "TP3→TP4→TP5": 175,
+    "TP3→TP5→TP4": 170,
+    "TP4→TP3→TP5": 178,
+    "TP4→TP5→TP3": 176,
+    "TP5→TP3→TP4": 169,
+    "TP5→TP4→TP3": 172
+   },
+   "solved": {
+    "adaptive": 75,
+    "TP3→TP4→TP5": 75,
+    "TP3→TP5→TP4": 75,
+    "TP4→TP3→TP5": 75,
+    "TP4→TP5→TP3": 75,
+    "TP5→TP3→TP4": 75,
+    "TP5→TP4→TP3": 75
+   },
+   "retest": {
+    "proposed": 3,
+    "current": 0,
+    "additionalSites": 3,
+    "oneJumperOnly": 3
+   },
+   "bestFixed": "TP5→TP3→TP4",
+   "paired": {
+    "cases": 75,
+    "adaptive": 98,
+    "fixed": 163,
+    "faster": 48,
+    "same": 24,
+    "slower": 3
+   }
+  }
+ ],
+ "totals": {
+  "trials": 1248,
+  "adaptive": 1633,
+  "bestFixedPerSeed": 2704,
+  "adaptiveSites": 1196,
+  "bestFixedSites": 1196,
+  "extra": 52,
+  "extraCurrent": 2,
+  "extraSites": 52,
+  "singleChange": 52
+ }
+}

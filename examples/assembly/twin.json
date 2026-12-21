@@ -1,0 +1,24 @@
+{
+  "origin": "scenario",
+  "from": "DUT",
+  "ref": "GND",
+  "sourceV": 3.3,
+  "sourceErrorMV": 5,
+  "resTolerancePct": 1,
+  "meterMOhm": 10,
+  "meterTolerancePct": 1,
+  "meterErrorMV": 2,
+  "conditions": [
+    {
+      "low": [
+        "RET_SCL"
+      ],
+      "readings": [
+        {
+          "point": "node:SCL",
+          "mv": 2657
+        }
+      ]
+    }
+  ]
+}

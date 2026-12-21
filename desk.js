@@ -510,6 +510,18 @@
    if(next.meterNet&&!Object.hasOwn(next.rails,next.meterNet)&&!Object.hasOwn(next.sleep,next.meterNet)&&!Object.hasOwn(result.power.rails,next.meterNet))throw Error('请先指定所选测量电源的电压');
    return edits(next);
  }
+ function assemblyPage(){
+  const page=JSON.parse($('assemblyPage').textContent),marker='<script id="transfer" type="application/json">null</script>';
+  const current=item?.raw?.components?{name:item.name,raw:item.raw}:null;
+  if(!page.includes(marker))throw Error('未找到装配反查页面。');
+  const body=current?page.replace(marker,()=>marker.replace('null',()=>JSON.stringify(current).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0')))):page;
+  const url=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}));
+  showDialog('装配反查 · 单板读数定位',text('从同一组电流和电压读数排查电阻互换、拿错阻值、开路和跳帽未接通。')+
+   box(current?'带入当前原始网表 '+h(item.name)+'。将重新确认仪表和边界，临时改值和已有读数不会带入。':'当前案例没有嘉立创网表，将从 SQ01 演练开始。')+
+   text('只在本机计算。独立页也支持导入 .enet 和工程文件夹。需要实际 PCB 坐标时可在源码目录执行 <code>node senseq.cjs --assembly 工程.eprj3 装配反查.html</code>。')+
+   '<div class="actions"><a id="benchOpen" target="_blank" rel="noopener" href="'+h(url)+'">打开反查页 ↗</a><a id="benchSave" download="SenseQ-Assembly.html" href="'+h(url)+'">保存离线 HTML</a></div>');
+  $('panel').addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),1500),{once:true});
+ }
  function guide(){
    showDialog('怎样用自己的板子验证',stack([
     ['从单板开始','在嘉立创 EDA 专业版导出 JLCEDA 格式的原理图网表 .enet，再点“导入网表”。可直接拖入文件。也可拖入 SenseQ 交样页生成的原始 ZIP，同时加载网表和工况。不会修改原工程。'],
@@ -652,6 +664,7 @@
    if(act==='fwLoad'){$('fwFile').click();return}
    if(act==='fwClear'){files.set(item.id,null);render();return}
    if(act==='open'){if(form)d();$('load').click();return}
+   if(act==='assembly'){assemblyPage();return}
    if(act==='guide'){guide();return}
    if(act==='captures'){captures();return}
    if(act==='config'){config();return}

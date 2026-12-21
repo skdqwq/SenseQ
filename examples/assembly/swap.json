@@ -1,0 +1,30 @@
+{
+  "origin": "scenario",
+  "from": "DUT",
+  "ref": "GND",
+  "sourceV": 3.3,
+  "sourceErrorMV": 5,
+  "resTolerancePct": 1,
+  "meterMOhm": 10,
+  "meterTolerancePct": 1,
+  "meterErrorMV": 2,
+  "conditions": [
+    {
+      "low": [
+        "RET_A"
+      ],
+      "totalUA": 299.47,
+      "currentErrorUA": 1,
+      "otherUA": {
+        "lo": 0,
+        "hi": 0
+      },
+      "readings": [
+        {
+          "point": "node:TAP_A",
+          "mv": 2171
+        }
+      ]
+    }
+  ]
+}

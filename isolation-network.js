@@ -38,7 +38,59 @@ const IsolationNetwork=(()=>{
   const g=nodes.filter(n=>names.get(n).some(x=>ground.test(x)));
   const isRail=n=>!!names.get(n)?.some(x=>Object.hasOwn(c.rails||{},x)||c.candidates?.some(q=>q.net===x)||/^(?:B\+|BVCC|VBAT|VBUS|VCC|VDD|VS|DUT|VIN|VIO|VHOST|[+]?\d+([.]\d+)?V|[+]?\d+V\d+)$/i.test(x));
   const feeds=nodes.filter(n=>!g.includes(n)).sort((a,b)=>Number(isRail(b))-Number(isRail(a))||adj.get(b).length-adj.get(a).length);
-  return {parts,net,pins,dups,adj,bad,names,nodes,feeds,g,resistors,ref:names.get(net(c.ground))?.find(x=>x===c.ground)||names.get(g[0])?.[0]||''};
+  const batteries=[...parts.values()].map(N.batteryPort).filter(v=>v?.inferred&&net(v.a)!==net(v.b));
+  return {parts,net,pins,dups,adj,bad,names,nodes,feeds,g,resistors,batteries,ref:names.get(net(c.ground))?.find(x=>x===c.ground)||names.get(g[0])?.[0]||''};
+ }
+
+ // A name can suggest a return. Only an assembled resistor path (including
+ // the explicit zero-ohm union above) establishes DC reachability here.
+ function boundary(ix,from,ref){
+  const {net,adj,names}=ix;
+  const pos=net(from),neg=net(ref),parent=new Map([[pos,null]]),queue=[pos];
+  for(let i=0;i<queue.length;i++){
+   const q=queue[i];
+   for(const edge of adj.get(q)||[]){
+    const next=edge.a===q?edge.b:edge.a;
+    if(parent.has(next))continue;
+    parent.set(next,{prev:q,edge});queue.push(next);
+   }
+  }
+  function trace(k){
+   if(!parent.has(k)||k===pos)return null;
+   const path=[];
+   while(k!==pos){const q=parent.get(k);path.unshift({id:q.edge.id,ohm:q.edge.ohm});k=q.prev}
+   return path;
+  }
+  const ports=ix.batteries.filter(v=>net(v.a)===pos);
+  const battery=ports.find(v=>net(v.b)===neg)||null;
+  const candidates=new Map();
+  for(const v of ports)if(net(v.b)!==pos&&parent.has(net(v.b)))candidates.set(net(v.b),v.b);
+  for(const k of ix.g)if(k!==pos&&parent.has(k)&&!candidates.has(k))candidates.set(k,names.get(k).find(x=>ground.test(x)));
+  const alternatives=[...candidates].filter(([k])=>k!==neg).map(([id,name])=>({net:name,path:trace(id)}));
+  const chosen=trace(neg);
+  const batteryReturns=[...new Set(ports.filter(v=>parent.has(net(v.b))).map(v=>net(v.b)))];
+  const suggested=batteryReturns.length===1?candidates.get(batteryReturns[0]):candidates.size===1?[...candidates.values()][0]:null;
+  const other=ix.ref&&names.has(net(ix.ref))&&net(ix.ref)!==neg?ix.ref:null;
+  return {from,ref,battery,chosen,alternatives,suggested,other};
+ }
+ function preferred(ix){
+  const eligible=ix.batteries.filter(v=>ix.adj.has(ix.net(v.a))&&ix.adj.has(ix.net(v.b)));
+  if(eligible.length<=24){
+   const pairs=eligible.filter(v=>boundary(ix,v.a,v.b).chosen);
+   if(pairs.length===1)return {from:pairs[0].a,ref:pairs[0].b};
+  }
+  const n=ix.feeds[0],from=ix.names.get(n)?.[0];
+  if(!from)return {from:'',ref:ix.ref};
+  const q=boundary(ix,from,ix.ref);
+  return {from,ref:q.suggested||ix.ref};
+ }
+ function boundaryNote(q){
+  if(!q.chosen&&q.alternatives.length){
+   const alt=q.alternatives[0];
+   return q.from+' 到 '+q.ref+' 没有固定电阻回路，但 '+alt.path.map(z=>z.id).join(' → ')+' 通向 '+alt.net+'。请核对参考端，不能把这条支路记作零电流。';
+  }
+  if(q.other)return q.ref+' 与 '+q.other+' 在网表中没有通过已装零欧或同名网络相连，未假设它们等电位。';
+  return '';
  }
  function build(ix,from,ref){
   const {net,pins,dups,adj,bad,names}=ix;
@@ -174,7 +226,8 @@ const IsolationNetwork=(()=>{
     const edges=group.edges.concat(loads).map(edge).filter(e=>e.a!==e.b),pts=group.points.map(edge);
     const values=[],variable=[];
     for(const [i,e] of edges.entries()){
-     const f=(e.id!=null?Math.max(e.tol??0,resTolerancePct):e.tol)/100;
+     // An inverse search evaluates an actual (already manufactured) resistance.
+     const f=e.fixedActual?0:(e.id!=null?Math.max(e.tol??0,resTolerancePct):e.tol)/100;
      values.push(e.ohm);
      if(f>0)variable.push({i,min:e.ohm*(1-f),max:e.ohm*(1+f)});
     }
@@ -216,8 +269,8 @@ const IsolationNetwork=(()=>{
    states.push({id:code.join('.'),code,load,mv,openMV});
   }
   generate([]);
-  return {states,maxResidual,solves};
+  return {states,maxResidual,solves,work};
  }
- return {index,build,run,solve};
+ return {index,build,run,solve,boundary,boundaryNote,preferred};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=IsolationNetwork;

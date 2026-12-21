@@ -4,11 +4,17 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.15.0 开发版
+嘉立创 EDA 工具生态赛道 · CLI · 2.16.0 开发版
 
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
+
+## 总电流正常，能发现两只电阻焊反了吗
+
+打开 [装配反查页](offline/Assembly.html)，试试 SQ01。3.3 V 下，R2 与 R3 一上一下串联。互换 7.5 kΩ 与 3.9 kΩ，总电流几乎不变，分压点却会从约 1.13 V 变到 2.17 V。给出 299.47 µA 这笔演练电流，仍有 38 种解释。按焊盘图选出的红笔 TP3.1 和黑笔 TP2.1，输入 `2171` mV，只剩 R2 与 R3 对调。撤销后输入 `1129`，工具保留按图装配并建议检查另一条支路。
+
+[复算这两种装法](ASSEMBLY.md)或运行 `node senseq.cjs --assembly examples/assembly/SQ01.enet out/check.html --config examples/assembly/start.json`。接入嘉立创原生工程可再核对实际 PCB 焊盘。读数均为演练输入。仅适用于可隔离的稳态电阻网络，不能单凭一次结果确定故障。
 
 ## 下单前，查位号、料号和合购数量
 
@@ -84,14 +90,15 @@
 
 [2.1.1 投板前复核](PREFLIGHT.md) 会从电池两端查找始终相连的电阻通路，即使电池负端和逻辑地不同。输入电池电压可试算分压损耗。按手册指定供电端口和负载要求后，还可以复核串联开关的电流能力。
 
-[下载完整 ZIP](https://github.com/skdqwq/SenseQ/archive/refs/heads/main.zip) 并解压，打开 `offline` 文件夹。两份页面可以双击离线使用，无需安装或登录。代码根目录的 HTML 为开发模板。
+[下载完整 ZIP](https://github.com/skdqwq/SenseQ/archive/refs/heads/main.zip) 并解压，打开 `offline` 文件夹。三份页面可以双击离线使用，无需安装或登录。代码根目录的 HTML 为开发模板。
 
 | 文件 | 用途 |
 |---|---|
 | `offline/SenseQ.html` | 排查板子。试用 21 个案例，拖入本机网表、交样 ZIP 或电流 CSV。退出前请导出需要留存的记录 |
+| `offline/Assembly.html` | [装配反查](ASSEMBLY.md)。用电流和电压逐次排除错料、开路与跳帽未导通的可能，选择下一测点或下一工况 |
 | `offline/Intake.html` | 准备盲测输入。提供方选 `.enet` 和对应工况，核对后导出只含精简网表及读数配置的 ZIP。先用“试填演练样例”走一遍 |
 
-`node verify-offline.cjs` 从本次源码重新生成两份页面，在内存中逐字节比对下载版本。打开源工程 `.eprj3` 和封存盲测结果使用下面的 CLI。
+`node verify-offline.cjs` 从本次源码重新生成三份页面，在内存中逐字节比对下载版本。打开源工程 `.eprj3` 和封存盲测结果使用下面的 CLI。
 
 ## 安装与首次运行
 
@@ -169,7 +176,7 @@ node verify-native.cjs
 
 程序在独立会话中打开副本，等候原理图稳定，导出 JLCEDA 网表和原生检查，再关闭自己的会话。`--locate` 请求渲染所选图页，并按位号和脚号关联坐标。多页可用 `--page 图页UUID` 选择图页。受客户端版本或图页结构限制时，以报告中的实际读取范围为准。没有 EDA 的环境可用导出的 `.enet` 离线复核。
 
-[十份原生回归](validation/native-2.15.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
+[十份原生回归](validation/native-2.16.0.json)记录实际版本、命令、图页、引脚数、检查条数、前后文件哈希核对和测点。投板前请独立检查原理图和 PCB。
 
 ## 用自己的板子
 

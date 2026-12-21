@@ -121,16 +121,20 @@ const Isolation=(()=>{
   });
   return {count:states.length,solves,maxResidual,remaining,history,conflict};
  }
- function run(c,v,env={}){
-  fields(v,['origin','model','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV','sites','totalUA','currentErrorUA','otherUA','readings','skip','confirmed','binding'],'测点条件 isolation');
-  if(v.model!==undefined&&!['states','single'].includes(v.model))throw Error('model 应选择 states 或 single。');
-  if(!Object.hasOwn(origins,v.origin))throw Error('测点条件 origin 请选择 plan、scenario 或 entered。');
+ function instruments(v){
   const limits={
    sourceV:number(v.sourceV,.001,100,'端间电压 V'),sourceErrorMV:number(v.sourceErrorMV,0,100000,'端间误差 mV'),
    resTolerancePct:number(v.resTolerancePct,0,50,'电阻公差下限 %'),meterMOhm:number(v.meterMOhm,.001,100000,'电压表输入阻抗 MΩ'),
    meterTolerancePct:number(v.meterTolerancePct,0,50,'输入阻抗公差 %'),meterErrorMV:number(v.meterErrorMV,0,100000,'电压表总误差 mV')
   };
   const full=sourceRange(limits);if(full.lo<.000001)throw Error('电压扣除误差后必须大于零。');
+  return {limits,full};
+ }
+ function run(c,v,env={}){
+  fields(v,['origin','model','from','ref','sourceV','sourceErrorMV','resTolerancePct','meterMOhm','meterTolerancePct','meterErrorMV','sites','totalUA','currentErrorUA','otherUA','readings','skip','confirmed','binding'],'测点条件 isolation');
+  if(v.model!==undefined&&!['states','single'].includes(v.model))throw Error('model 应选择 states 或 single。');
+  if(!Object.hasOwn(origins,v.origin))throw Error('测点条件 origin 请选择 plan、scenario 或 entered。');
+  const {limits,full}=instruments(v);
   const ix=N.index(c),graph=N.build(ix,v.from,v.ref),sites=prepare(graph,v);
   const {rules,seen}=constraints(v,graph),binding=stamp(c,graph,limits,sites);
   const changed=Object.keys(env.overrides||{}).length>0;
@@ -151,6 +155,8 @@ const Isolation=(()=>{
    '理想低态是接近参考电位的假设，不要求短接。请只在确认安全且可接触的测点核对同一稳定工况。每次只接一只电压表，测总电流时撤去电压表。',
    '匹配按区间保守筛选，共用端电压。其他公差的相关性未完全约束，保留项仍需核对。手录和演练均不计入整板实测。'
   ];
+  const returnPath=N.boundary(ix,v.from,v.ref);
+  if(!returnPath.chosen&&returnPath.alternatives.length)notes.unshift(N.boundaryNote(returnPath));
   if(graph.taps.some(t=>t.aliases.some(n=>Object.hasOwn(env.sleep||{},n))))notes.push('整板模型中的休眠电位没有带入本组假设。请核对该状态能否视作未知。');
   if(changed)notes.push('含临时改值，结果仅作设计试算。');
   if(c.ground&&c.ground!=='__NO_REFERENCE__'&&ix.net(c.ground)!==graph.neg)notes.push('参考端 '+v.ref+' 与 '+c.ground+' 在网表中不同网。不可据此认定器件低态回到 '+v.ref+'。');
@@ -197,6 +203,6 @@ const Isolation=(()=>{
   const limit=v=>v>0?'低于 '+f.ohms(v):'无保证';
   return q.site+'　红 '+q.red+'，黑 '+q.black+'。同一测点的保守检出条件，单独读数 '+limit(q.unpaired)+'，有同板高阻基准 '+limit(q.below)+'。';
  }
- return {run,prepare,describe,describeState,precision,interval,loadName,origins,detection,verify,optional,comparison};
+ return {run,prepare,input:{fields,number,list,instruments,constraints},describe,describeState,precision,interval,loadName,origins,detection,verify,optional,comparison};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Isolation;

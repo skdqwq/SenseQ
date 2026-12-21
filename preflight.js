@@ -3,8 +3,6 @@
 const Preflight=(()=>{
  const node=typeof require==='function',N=node?require('./network.js'):Network,R=node?require('./engine.js'):Review;
  const f=x=>String(x??'').trim(),pin=(u,p)=>u.id+'.'+p.no;
- const gnd=/^(?:[A-Z]*GND[0-9]*|VSS[0-9]*|0V|0|BAT[-_]?N|B-|BAT-|VBAT-|BATT-)$/i;
- const pos=/^(?:VBAT(?:TERY)?[0-9]*|VBATT|BATT?(?:ERY)?(?:[+_]?P|\+)?|BVCC|B\+|BAT_VCC|V_BAT|V_BATT|VBAT\+)$/i;
  const contact=/^(SW|S|K)\d/i,capUnit=/^(\d+(?:\.\d+)?)\s*([pnuµμm])F$/i;
  const edge=(map,a,b,o)=>{if(!map.has(a))map.set(a,[]);map.get(a).push({to:b,e:o})};
  function capacityMismatch(u){
@@ -16,18 +14,6 @@ const Preflight=(()=>{
     const other=R.capUF(m[1]);if(!(other>0)||Math.abs(other-rated)<Math.max(other,rated)*1e-8)continue;
     return {kind:'cap',id:u.id,field:key,declaredUF:rated,listedUF:other,text:u.id+' 的设计值为 '+val+'，'+key+' 标注 '+m[1]+(u.part?'（'+u.part+'）':'')+'。按电路要求统一容值、料号和封装。'};
    }
- }
- function port(u){
-   if(u.pins.length!==2||!u.pins.every(t=>t.net))return;
-   const names=u.pins.map(t=>[f(t.net),f(t.name)]);
-   const negative=names.map(a=>a.some(v=>gnd.test(v)||v==='-'||v==='−'));
-   const positive=names.map(a=>a.some(v=>pos.test(v)||v==='+'));
-   const named=/^(?:BT|BAT|BATT|BATTERY|CELL|GB)[_-]?\d/i.test(u.id);
-   const strong=names.map(a=>a.some(v=>pos.test(v)));
-   if(!named&&(!/^(?:J|P|CN|CON|X|H)\d/i.test(u.id)||!(strong[0]&&negative[1]||strong[1]&&negative[0])))return;
-   const direction=negative[0]&&!negative[1]&&!positive[0]?1:negative[1]&&!negative[0]&&!positive[1]?0:positive[0]&&!positive[1]&&!negative[0]?0:positive[1]&&!positive[0]&&!negative[1]?1:null;
-   const a=u.pins[direction??0],b=u.pins[1-(direction??0)];
-   return {id:u.id,a:a.net,b:b.net,pa:pin(u,a),pb:pin(u,b),inferred:direction!==null,basis:named?'电池位号':'双针接口与电池网名'};
  }
  function solvePort(src,adj,at,dividers){
    const {a,b}=src;
@@ -95,7 +81,7 @@ const Preflight=(()=>{
     const properties=attrs.get(part.id)||{};
     const u={...part,properties,original:properties.Value||properties.Capacitance||properties['容值']||properties['值'],part:properties['Manufacturer Part']};
     parts.set(u.id,u);
-    const src=port(u);if(src)ports.push(src);
+    const src=N.batteryPort(u);if(src)ports.push(src);
     if(u.kind==='C'){const conflict=capacityMismatch(u);if(conflict)result.checks.push(conflict)}
     const groundOpen=u.pins.filter(p=>!p.net&&/^(?:[ADP]?GND|VSS)\d*$/i.test(p.name));
     if(/^(U|IC)\d/i.test(u.id)&&groundOpen.length&&u.pins.some(p=>p.net&&/^(?:[ADP]?GND|VSS)\d*$/i.test(p.name))){

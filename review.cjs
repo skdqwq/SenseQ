@@ -7,7 +7,7 @@ function json(p){
  if(!isFileSize(p,16))throw Error('需要 16 MiB 以内的 JSON 文件或 .enet 网表。');
  return JSON.parse(fs.readFileSync(p,'utf8').replace(/^\uFEFF/,''));
 }
-function source(file,page,locate=false){
+function source(file,page,locate=false,layout=null){
  const suffix=path.extname(file).toLowerCase();
  if(suffix==='.enet'||suffix==='.json')return {raw:json(file),drc:null};
  if(!['.eprj3','.eprj2'].includes(suffix))throw Error('支持 .enet、同结构 .json、.eprj3、.eprj2。');
@@ -26,7 +26,8 @@ function source(file,page,locate=false){
   }
   return isolated(copy,(run,cli)=>{
    const {netlist,issues,passed,pages,overlaps,map,mapNotice}=run('snapshot.js',{page,locate});
-   return {raw:netlist,drc:{cli,issues,passed,pages,overlaps:overlaps.overlaps},map,mapNotice};
+   const pcb=layout?run('pad-snapshot.js',{pcb:layout.pcb}):undefined;
+   return {raw:netlist,drc:{cli,issues,passed,pages,overlaps:overlaps.overlaps},map,mapNotice,...(layout?{pcb}:{})};
   });
  }finally{
   const resolved=fs.realpathSync(temp);

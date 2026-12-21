@@ -11,7 +11,7 @@
 <header>
  <div class="top">
  <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#086655"/><path d="M5 21H12L16 11 22 29 27 17 30 21H35" stroke="#ACF4D6" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>SenseQ<span>单板低功耗排障</span></div>
- <div class="actions"><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button data-act="folder">打开工程文件夹</button><button class="primary" data-act="open">＋ 导入网表</button></div>
+ <div class="actions"><button data-act="assembly">装配反查</button><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button data-act="folder">打开工程文件夹</button><button class="primary" data-act="open">＋ 导入网表</button></div>
  </div>
 </header>
 <div class="layout">
@@ -37,6 +37,7 @@
 <dialog id="panel"><div class="dhead"><h2 id="dtitle"></h2><button aria-label="关闭" data-act="close">关闭 ×</button></div><div id="dbody"></div><div id="derror" role="alert" hidden></div></dialog>
 <div id="csvStatus" hidden role="status" aria-live="polite"><span id="csvNotice"></span><progress id="csvProgress" max="100" value="0" aria-label="电流记录读取进度"></progress><button id="csvCancel">取消读取</button></div>
 <output id="toast" hidden aria-live="polite"></output>
+<script id="assemblyPage" type="application/json">/* ASSEMBLY */</script>
 <script id="bundle" type="application/json">/* DATA */</script>
 <script>/* CODE */</script>
 </body>

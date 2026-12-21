@@ -257,6 +257,30 @@ const Network=(()=>{
    }
    return {volts,ac:acs,currents:Object.fromEntries(I),railCurrent:curr,maxKCL,groups,errors:z.errors,unknown:[...z.all].filter(n=>volts[n]===null),shorts:z.shorts.map(v=>v.id)};
  }
- return {solve,solveSparse,setup,nodes,union};
+ // Stable change detector for circuit records, not a signature.
+ function fingerprint(data){
+  function ordered(k,x){return x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(t=>[t,x[t]])):x}
+  const s=JSON.stringify(data,ordered);
+  let a=2166136261,b=5381;
+  for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n}
+  return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
+ }
+ // Detect two-terminal battery candidates without joining named returns.
+ function batteryPort(u){
+   const f=x=>String(x??'').trim(),pin=(u,p)=>u.id+'.'+p.no;
+   const gnd=/^(?:[A-Z]*GND[0-9]*|VSS[0-9]*|0V|0|BAT[-_]?N|B-|BAT-|VBAT-|BATT-)$/i;
+   const pos=/^(?:VBAT(?:TERY)?[0-9]*|VBATT|BATT?(?:ERY)?(?:[+_]?P|\+)?|BVCC|B\+|BAT_VCC|V_BAT|V_BATT|VBAT\+)$/i;
+   if(u.pins.length!==2||!u.pins.every(t=>t.net))return;
+   const names=u.pins.map(t=>[f(t.net),f(t.name)]);
+   const negative=names.map(a=>a.some(v=>gnd.test(v)||v==='-'||v==='−'));
+   const positive=names.map(a=>a.some(v=>pos.test(v)||v==='+'));
+   const named=/^(?:BT|BAT|BATT|BATTERY|CELL|GB)[_-]?\d/i.test(u.id);
+   const strong=names.map(a=>a.some(v=>pos.test(v)));
+   if(!named&&(!/^(?:J|P|CN|CON|X|H)\d/i.test(u.id)||!(strong[0]&&negative[1]||strong[1]&&negative[0])))return;
+   const direction=negative[0]&&!negative[1]&&!positive[0]?1:negative[1]&&!negative[0]&&!positive[1]?0:positive[0]&&!positive[1]&&!negative[0]?0:positive[1]&&!positive[0]&&!negative[1]?1:null;
+   const a=u.pins[direction??0],b=u.pins[1-(direction??0)];
+   return {id:u.id,a:a.net,b:b.net,pa:pin(u,a),pb:pin(u,b),inferred:direction!==null,basis:named?'电池位号':'双针接口与电池网名'};
+ }
+ return {solve,solveSparse,setup,nodes,union,fingerprint,batteryPort};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Network;

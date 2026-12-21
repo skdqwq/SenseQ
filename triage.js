@@ -8,13 +8,7 @@ const Triage=(()=>{
  const key=(...xs)=>JSON.stringify(xs),pin=t=>t.id+'.'+t.no,unique=a=>[...new Set(a.filter(Boolean))];
  const labels={ready:'待测',support:'变化支持',lower:'本轮暂缓',uncertain:'需要复核',mixed:'无法归因',voltage:'已测电压',warning:'优先复核',record:'仅记录',idle:'未纳入',changed:'条件已变',stale:'已被更新',simulated:'仅演练',opposite:'变化相反'};
  // Compact change detection only. Never treated as authentication of evidence.
- function fingerprint(data){
-  function ordered(k,x){return x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(t=>[t,x[t]])):x}
-  const s=JSON.stringify(data,ordered);
-  let a=2166136261,b=5381;
-  for(let i=0;i<s.length;i++){const n=s.charCodeAt(i);a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n}
-  return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)+'-'+s.length;
- }
+ const {fingerprint}=node?require('./network.js'):Network;
  const bounds=node?require('./reading-bounds.js'):ReadingBounds;
  const pre=node?require('./preflight.js'):Preflight;
  const budgetCheck=bounds.budget;

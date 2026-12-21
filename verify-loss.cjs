@@ -44,6 +44,7 @@ function main(args){
    port:[f.port.pa,f.port.pb],status:f.state,perV:f.perV,limitV:f.limitV,baseUA:f.baseUA??null,floorUA:f.floorUA,
    pins:f.pins.map(t=>t.pin),proof:(f.proof||f.unitProof).map(q=>q.id),groups:f.paths?.count??null,
    necessaryGroups:f.paths?.minimum??null,sufficient:f.sufficient?.nets??null,next:f.probes?.[0]?.pin??null,
+   toleranceReview:f.toleranceReview?{unmarked:f.toleranceReview.ids,widerUA:f.toleranceReview.trialUA??null,probe:f.toleranceReview.probe??null,over:f.toleranceReview.over??null}:null,
    editCheck:f.edits?{minFactor:f.edits.minFactor,doubledUA:f.edits.twiceUA,excluded:f.edits.excluded.map(t=>t.id)}:null,
    reading:row.triage.lossCheck?.state??null,settled:row.triage.settled});
   return row;
@@ -54,6 +55,9 @@ function main(args){
  assert.equal(study('alone').state,'over');assert.equal(study('alone').floorUA,study('reserve').floorUA);
  assert.deepEqual(study('alone').proof,study('reserve').proof);
  assert.deepEqual(study('pin').proof,study('pinNetlist').proof);
+ assert.equal(study('alone').toleranceReview,null);
+ assert.deepEqual(study('pin').toleranceReview.ids,['R1','R2']);
+ assert(Math.abs(study('pin').toleranceReview.trialUA-232.729504)<.000001);
  assert.equal(study('first').state,'open');assert.equal(study('first').probes[0].pin,'TP3.1');
  assert(Math.abs(study('first').probes[0].lo-1.235082)<.000001);
  assert(Math.abs(study('pin').floorUA-241.946514)<.000001);

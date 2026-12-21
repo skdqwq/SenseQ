@@ -69,9 +69,12 @@ async function main(page,previous){
   await click('plLossOpen');assert.equal(await el('#lfFrom').inputValue(),'DUT');assert.equal(await el('#lfRef').inputValue(),'GND');
   await fill('lfGoal',150);await fill('lfV',3.3);await click('plLossSave');await has('lfReport','TP3.1');
   assert.match(await txt('lfReport'),/至少 1\.23508 V/);
+  assert.match(await txt('lfReport'),/放宽为至少 1\.19186 V/);
   await click('plLossNext');assert.equal(await el('#lfPin0').inputValue(),'TP3.1');
   assert(await el('#lfFrom').getAttribute('readonly')!==null);
   await fill('lfValue0',.642);assert.match(await txt('lfPreview'),/241\.9465/);
+  assert.match(await txt('lfPreview'),/R1、R2 的器件公差未识别/);
+  assert.match(await txt('lfPreview'),/232\.7295 µA，仍超标/);
   await click('plLossAdd');await fill('lfPin1','U1.6');await fill('lfValue1',1);
   assert.match(await txt('lfPreview'),/同网引脚/);assert(await by('plLossSave').isDisabled());
   await fill('lfValue1',.642);assert.match(await txt('lfPreview'),/241\.9465/);

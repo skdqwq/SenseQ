@@ -40,6 +40,7 @@
    "necessaryGroups": null,
    "sufficient": null,
    "next": null,
+   "toleranceReview": null,
    "editCheck": null,
    "reading": null,
    "settled": false
@@ -74,6 +75,7 @@
    "necessaryGroups": 1,
    "sufficient": null,
    "next": null,
+   "toleranceReview": null,
    "editCheck": {
     "minFactor": 1.318481,
     "doubledUA": 65.924092409,
@@ -111,6 +113,7 @@
    "necessaryGroups": 1,
    "sufficient": null,
    "next": null,
+   "toleranceReview": null,
    "editCheck": {
     "minFactor": 1.318481,
     "doubledUA": 65.924092409,
@@ -151,6 +154,23 @@
    "necessaryGroups": 0,
    "sufficient": null,
    "next": "TP3.1",
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2",
+     "R3",
+     "R4",
+     "R5"
+    ],
+    "widerUA": 9.509379509,
+    "probe": {
+     "pin": "TP3.1",
+     "net": "SCL",
+     "lo": 1.191867084417,
+     "hi": 5.411105543559
+    },
+    "over": false
+   },
    "editCheck": null,
    "reading": null,
    "settled": false
@@ -195,6 +215,15 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2"
+    ],
+    "widerUA": 232.729503557,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 1.612976,
     "doubledUA": 120.973256799,
@@ -244,6 +273,15 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2"
+    ],
+    "widerUA": 232.729503557,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 1.612976,
     "doubledUA": 120.973256799,
@@ -299,6 +337,16 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2",
+     "R3"
+    ],
+    "widerUA": 286.879899017,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 1.988276,
     "doubledUA": 149.120739588,
@@ -355,6 +403,16 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2",
+     "R4"
+    ],
+    "widerUA": 455.949627605,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 3.160046,
     "doubledUA": 237.0035193,
@@ -409,6 +467,15 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2"
+    ],
+    "widerUA": 232.729503557,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 1.612976,
     "doubledUA": 120.973256799,
@@ -460,6 +527,15 @@
     "SCL"
    ],
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R2"
+    ],
+    "widerUA": 232.729503557,
+    "probe": null,
+    "over": true
+   },
    "editCheck": {
     "minFactor": 1.612976,
     "doubledUA": 120.973256799,
@@ -502,6 +578,15 @@
    "necessaryGroups": 1,
    "sufficient": null,
    "next": null,
+   "toleranceReview": {
+    "unmarked": [
+     "R1",
+     "R3"
+    ],
+    "widerUA": 19.976190476,
+    "probe": null,
+    "over": false
+   },
    "editCheck": {
     "minFactor": 1.038366,
     "doubledUA": 10.383663366,

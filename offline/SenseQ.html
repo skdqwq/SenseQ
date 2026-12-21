@@ -5717,7 +5717,7 @@ const LossFloor=(()=>{
    if(e.value===0){links++;zero.link(e.a,e.b);used.add(e.id);continue}
    if(!(e.value>0&&finite(e.value)))continue;
    const pct=Math.max(tolerance,e.tol??0,spec.get(e.id)??0);
-   edges.push(S.edge({id:e.id,a:e.a,b:e.b,ohms:e.value,pct}));
+   edges.push(S.edge({id:e.id,a:e.a,b:e.b,ohms:e.value,pct,bomPct:e.tol??null}));
    at.add(e.a);at.add(e.b);used.add(e.id);
   }
   edges.sort((a,b)=>cmp(a.id,b.id));
@@ -5742,7 +5742,7 @@ const LossFloor=(()=>{
  }
  function support(z){
   return [...z.q].filter(([,value])=>value!==0n).map(([e,flow])=>({
-   id:e.id,from:e.a,to:e.b,ohms:e.ohms,tolerancePct:e.pct,maxOhms:e.upper,flow:String(flow)
+   id:e.id,from:e.a,to:e.b,ohms:e.ohms,tolerancePct:e.pct,maxOhms:e.upper,bomPct:e.bomPct??null,flow:String(flow)
   }));
  }
  function probes(windows,ports,lowerV,upperV,pinErrorMV){
@@ -5825,7 +5825,7 @@ const LossFloor=(()=>{
   const proof=support(all),paths=S.partition(all,target);
   const enough=blocked&&!bareBlocked?sufficient(G.edges,terminals,merged,ports,all,target):null;
   return {...info,state,sourceLo,sourceHi,baseUA:fixed.ua,floorUA:all.ua,powerUW:all.ua*sourceLo,proof,
-   paths,edits:blocked?screen(all,target,merged.length>0):null,sufficient:enough,activeNets:all.active,marginUA:finite(target)?target-all.ua:null,
+   paths,toleranceReview:tolerances(all,target,possible[0]),edits:blocked?screen(all,target,merged.length>0):null,sufficient:enough,activeNets:all.active,marginUA:finite(target)?target-all.ua:null,
    bareBlocked,loose:all.gap>Math.max(.00001,all.ua*.0001),probeCount:possible.length,probes:possible.slice(0,16)};
  }
 
@@ -5848,6 +5848,57 @@ const LossFloor=(()=>{
    }
   }
   return {nets:group.map(t=>t.net),ua:witness.ua,ids:support(witness).map(t=>t.id)};
+ }
+ // A generic precision setting does not establish the part's tolerance.
+ // Repeat with a wider illustrative range on unmarked parts only. Keep the
+ // user's inputs, primary decision and identified component specs intact.
+ function tolerances(z,target,next){
+  // A floating tap can carry zero flow in the first solution but set
+  // the next measurement threshold. Include its network in this check.
+  const unmarked=[...z.q].filter(([e,q])=>(q!==0n||next)&&e.bomPct==null).map(([e])=>e);
+  if(!unmarked.length)return null;
+  const trialPct=5;
+  const info={ids:unmarked.map(e=>e.id),applied:[...new Set(unmarked.map(e=>e.pct))].sort((a,b)=>a-b)};
+  if(info.applied[0]>=trialPct||z.q.size*z.sys.anchors.length>4000)return info;
+  try{
+   const trial=z.sys.edges.map(e=>e.bomPct==null&&e.pct<trialPct?S.edge({...e,pct:trialPct}):e);
+   const q=S.solve(trial,z.sys.anchors);
+   if(q.ua>z.ua+1e-8)return info;
+   const claim=finite(target)?S.exceeds(q,target):null;
+   let probe=null;
+   if(next&&claim===false){
+    const range=S.windows(q,target).get(next.net);
+    if(range){
+     let wide=range;
+     try{wide=S.refine(q,target,next.net,range)}catch(_){/* keep the path bound */}
+     // Retain the union with the primary interval if either solve is loose.
+     const lo=Math.min(next.lo,wide.lo),hi=Math.max(next.hi,wide.hi);
+     if(lo<next.lo-.0001||hi>next.hi+.0001)probe={pin:next.pin,net:next.net,lo,hi};
+    }
+   }
+   return {...info,trialPct,trialUA:q.ua,over:claim,probe,
+    twice:claim!=null?S.scaleBound(q,target):null};
+  }catch(_){return info}
+ }
+ function toleranceText(f){
+  const t=f?.toleranceReview;
+  if(!t)return '';
+  const ids=[...t.ids].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+  const names=ids.length>5?ids.slice(0,3).join('、')+' 等 '+ids.length+' 只电阻':ids.join('、');
+  const basis=t.applied.length===1?'±'+fmt(t.applied[0],6)+'%':'表内各阻值上限';
+  const start=names+' 的器件公差未识别，本次按 '+basis+' 核算。';
+  if(t.trialUA==null)return start+'请对照实装规格。';
+  const trial='将未识别项的公差放宽至至少 ±'+t.trialPct+'% 后，输入下限为 '+down(t.trialUA,4)+' µA';
+  const limit=t.over===null?'。':t.over?'，仍超标。':f.state==='over'?'，此时无法仅凭下限判定超标。':'。';
+  const edit=f.edits?.twiceOver&&!t.twice?.twiceOver?
+   '若再把阻值翻倍，下限为 '+down(t.twice.twiceUA,4)+' µA，无法仅凭此值判定超标。':'';
+  return start+trial+limit+edit;
+ }
+ function probeTolerance(f){
+  const t=f?.toleranceReview,p=t?.probe;
+  if(!p)return '';
+  return '未识别项若按至少 ±'+t.trialPct+'% 计算，'+p.pin+' 的功耗条件'+
+   (p.lo<=0&&p.hi>=f.sourceHi?'不再排除两端电压之间的电位。':'放宽为'+restriction(f,p)+'。');
  }
  // Give a best-case test of a one-resistor edit. Drop only that
  // resistor's heat and relax all unobserved node voltages again. The
@@ -5961,11 +6012,12 @@ const LossFloor=(()=>{
   if(f.pins.length)d.push('相对 '+f.port.pb+' 的同一稳态条件　'+f.pins.map(t=>t.pin+'（'+t.net+'）'+fmt(t.v,6)+' V ±'+fmt(t.errorMV)+' mV').join('、')+'。未指定这些电位时下限为 '+down(f.baseUA,5)+' µA。');
   if(groups(f))d.push(groups(f));
   if(editAdvice(f))d.push(editAdvice(f));
+  if(toleranceText(f))d.push(toleranceText(f));
   for(const e of f.edits?.excluded||[])d.push('暂不计 '+e.id+' 的发热，剩余电阻仍需要至少 '+down(e.ua,4)+' µA。');
   if(need(f))d.push(need(f));
   if(check)d.push(check.detail);
   if(f.loose)d.push('数值计算只给出较松的可证下限，不能当作可达到的最低值。');
-  d.push(question(f));return d;
+  d.push(question(f));if(probeTolerance(f))d.push(probeTolerance(f));return d;
  }
 
  // Only transfer a hypothetical source and numeric limits. Reconstruct the
@@ -6007,7 +6059,7 @@ const LossFloor=(()=>{
    loss:{sourceV:left.sourceV,sourceErrorMV:left.sourceErrorMV,targetUA:left.targetUA,
      beforeUA:left.floorUA,afterUA:right.floorUA,beforePerV:before,afterPerV:after,terminals:[port.pa,port.pb]}};
  }
- return {revision,contacts,choose,inspect,scan,assess,editAdvice,restriction,groups,need,summary,headline,question,plan,lines,down,up,fmt,premise,note};
+ return {revision,contacts,choose,inspect,scan,assess,editAdvice,toleranceText,probeTolerance,restriction,groups,need,summary,headline,question,plan,lines,down,up,fmt,premise,note};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LossFloor;
 
@@ -9938,7 +9990,7 @@ function LossUI(api){
    rows(['暂不计损耗','剩余输入下限','仍需核对'],excluded.map(e=>[h(e.id),ua(e.ua),h(e.remaining.join('、'))])):'';
   const ps=z.pins.length?'<p><b>同一稳态下的电位条件</b>　相对 '+h(z.port.pb)+'</p>'+
    rows(['引脚','网络','电位','误差'],z.pins.map(p=>[h(p.pin),h(p.net),mv(p.v),'±'+h(p.errorMV)+' mV'])):'';
-  const review=r.length?rows(['位号','端点','标称值','核算上限'],r.slice(0,60).map(t=>[h(t.id),h(t.from)+' / '+h(t.to),h(t.ohms)+' Ω',h(t.maxOhms)+' Ω'])):'<p>尚无强制产生压降的电阻路径。可补充与本次工况对应的引脚电位。</p>';
+  const review=r.length?rows(['位号','端点','标称值','器件公差','核算上限'],r.slice(0,60).map(t=>[h(t.id),h(t.from)+' / '+h(t.to),h(t.ohms)+' Ω',t.bomPct==null?'未识别':'±'+h(t.bomPct)+'%',h(t.maxOhms)+' Ω'])):'<p>尚无强制产生压降的电阻路径。可补充与本次工况对应的引脚电位。</p>';
   return more(z.probes?.length?'备选测点、电阻和假设':'核对电阻、误差与适用条件',other+ps+skipped+review+
    '<p>'+h(z.port.basis)+'。'+(r.length>60?'仅列前 60 只。':'')+'每只电阻只计一次。电阻公差至少按 ±'+h(z.tolerancePct)+'%，较大的已知公差优先。'+
    (z.links?'另有 '+z.links+' 只零欧器件，未当作理想导线。':'')+(z.omitted?'另有 '+z.omitted+' 只电阻未参与。':'')+'</p>'+
@@ -9956,7 +10008,7 @@ function LossUI(api){
    warning?check.detail:over&&z.bareBlocked?'就算所有未知引脚都处在使电阻发热最少的电位，仍会超出预算。先核对这些电阻是否始终接在输入两端。':
    over?'单看接线时还不能否定目标。加入 '+h(z.activeNets.join('、'))+' 的电位条件后，所需输入已超过目标。':
    z.floorUA===0?'只看这些连接还无法给出非零下限。可加入同一稳态下的电位。':'下限以外还要留出芯片工作、唤醒和转换损耗。';
-  const c=z.probes[0],next=c?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
+  const c=z.probes[0],next=c?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，按主结果公差，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。'+h(F.probeTolerance(z))+'计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
    btn(dialog?'plLossAdd':'plLossNext','补充电位','',c.pin)+'</div>':'';
   return '<div class="lf-result'+(warning||over?' lf-over':'')+'"><div class="lf-main"><div>'+
    '<div class="lf-eyeline">'+rail(z)+'　·　'+h(source)+'</div><h3>'+h(name)+'</h3><p>'+explain+'</p>'+
@@ -9964,6 +10016,7 @@ function LossUI(api){
    (parts?'<p class="lf-parts">涉及 '+h(parts.length>95?parts.slice(0,92)+'…':parts)+'</p>':'')+'</div>'+chart(z)+'</div>'+
    (F.groups(z)||F.need(z)?'<p class="lf-check">'+h([F.need(z),F.groups(z)].filter(Boolean).join(' '))+'</p>':'')+
    (!warning&&F.editAdvice(z)?'<p class="lf-check"><b>改值前先核对</b>　'+h(F.editAdvice(z))+'</p>':'')+
+   (z.toleranceReview?'<p class="lf-check lf-tol"><b>公差依据</b>　'+h(F.toleranceText(z))+'</p>':'')+
    (!warning&&check?'<p class="lf-check">'+h(check.detail)+'</p>':'')+next+'</div>';
  }
  function supported(){

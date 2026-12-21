@@ -30,7 +30,7 @@ function LossUI(api){
    rows(['暂不计损耗','剩余输入下限','仍需核对'],excluded.map(e=>[h(e.id),ua(e.ua),h(e.remaining.join('、'))])):'';
   const ps=z.pins.length?'<p><b>同一稳态下的电位条件</b>　相对 '+h(z.port.pb)+'</p>'+
    rows(['引脚','网络','电位','误差'],z.pins.map(p=>[h(p.pin),h(p.net),mv(p.v),'±'+h(p.errorMV)+' mV'])):'';
-  const review=r.length?rows(['位号','端点','标称值','核算上限'],r.slice(0,60).map(t=>[h(t.id),h(t.from)+' / '+h(t.to),h(t.ohms)+' Ω',h(t.maxOhms)+' Ω'])):'<p>尚无强制产生压降的电阻路径。可补充与本次工况对应的引脚电位。</p>';
+  const review=r.length?rows(['位号','端点','标称值','器件公差','核算上限'],r.slice(0,60).map(t=>[h(t.id),h(t.from)+' / '+h(t.to),h(t.ohms)+' Ω',t.bomPct==null?'未识别':'±'+h(t.bomPct)+'%',h(t.maxOhms)+' Ω'])):'<p>尚无强制产生压降的电阻路径。可补充与本次工况对应的引脚电位。</p>';
   return more(z.probes?.length?'备选测点、电阻和假设':'核对电阻、误差与适用条件',other+ps+skipped+review+
    '<p>'+h(z.port.basis)+'。'+(r.length>60?'仅列前 60 只。':'')+'每只电阻只计一次。电阻公差至少按 ±'+h(z.tolerancePct)+'%，较大的已知公差优先。'+
    (z.links?'另有 '+z.links+' 只零欧器件，未当作理想导线。':'')+(z.omitted?'另有 '+z.omitted+' 只电阻未参与。':'')+'</p>'+
@@ -48,7 +48,7 @@ function LossUI(api){
    warning?check.detail:over&&z.bareBlocked?'就算所有未知引脚都处在使电阻发热最少的电位，仍会超出预算。先核对这些电阻是否始终接在输入两端。':
    over?'单看接线时还不能否定目标。加入 '+h(z.activeNets.join('、'))+' 的电位条件后，所需输入已超过目标。':
    z.floorUA===0?'只看这些连接还无法给出非零下限。可加入同一稳态下的电位。':'下限以外还要留出芯片工作、唤醒和转换损耗。';
-  const c=z.probes[0],next=c?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
+  const c=z.probes[0],next=c?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，按主结果公差，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。'+h(F.probeTolerance(z))+'计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
    btn(dialog?'plLossAdd':'plLossNext','补充电位','',c.pin)+'</div>':'';
   return '<div class="lf-result'+(warning||over?' lf-over':'')+'"><div class="lf-main"><div>'+
    '<div class="lf-eyeline">'+rail(z)+'　·　'+h(source)+'</div><h3>'+h(name)+'</h3><p>'+explain+'</p>'+
@@ -56,6 +56,7 @@ function LossUI(api){
    (parts?'<p class="lf-parts">涉及 '+h(parts.length>95?parts.slice(0,92)+'…':parts)+'</p>':'')+'</div>'+chart(z)+'</div>'+
    (F.groups(z)||F.need(z)?'<p class="lf-check">'+h([F.need(z),F.groups(z)].filter(Boolean).join(' '))+'</p>':'')+
    (!warning&&F.editAdvice(z)?'<p class="lf-check"><b>改值前先核对</b>　'+h(F.editAdvice(z))+'</p>':'')+
+   (z.toleranceReview?'<p class="lf-check lf-tol"><b>公差依据</b>　'+h(F.toleranceText(z))+'</p>':'')+
    (!warning&&check?'<p class="lf-check">'+h(check.detail)+'</p>':'')+next+'</div>';
  }
  function supported(){

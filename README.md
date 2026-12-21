@@ -6,9 +6,15 @@
 
 嘉立创 EDA 工具生态赛道 · CLI · 2.14.0 开发版
 
-[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO-2.7.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 ![原生工程中的 SDA、SCL、VDDIO 和两处上拉接点](docs/pin-group.png)
+
+## 在本机复算视频里的六份报告
+
+下载并完整解压源码，在根目录用 Node.js 24 或更高版本运行 `node reproduce-guide.cjs`。默认直读工程文件夹。有匹配的嘉立创 EDA 专业版 CLI 时加 `--native`，用原生图页和检查结果核对测点。每次新建 `build/guide-…` 保存输入哈希、报告与汇总。也可直接双击 [offline/SenseQ.html](offline/SenseQ.html)。
+
+[输入、操作与逐项预期](docs/DEMO-2.14.md)包括三组可改变条件的演示。只移除合成波形中的额外脉冲，窗口外贡献从 19.93 µA 降至 0。分组频率减半、单组额外电量翻倍，两次均值都是 110 µA。最后核对 245 天分压预算，并在 240 天条件下只改 1 Ω 外部串阻，对比候选数如何从 1 变成 0。
 
 ## 只差 0.25 µA，还能达到待机目标吗
 

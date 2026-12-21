@@ -32,7 +32,7 @@
 | 选配模型 | 同一版本同一输入，记录真实厂商、版本、命令、预期、原始输出和重新评分 | `node note-model.cjs --verify`，[样例、命令与证据](MODEL_TEST.md) | 四个本地模型中两家通过三题，另外两个版本有失败记录。十家云端接口模拟不参与计数 |
 | 交样与接收 | 从 `.enet` 精简字段，填写分开计量的读数，预览后导出，拖入 ZIP 或命令行直接锁定 | `node intake-test.cjs`、`node intake-ui-test.cjs`、`node verify-practice.cjs`、[交样方法](BLIND_TEST.md) | 17 个网表工况的电气结果和排查顺序一致，6 种视窗测试通过。网络名和器件属性仍需人工核对 |
 | 实板盲测 | 至少 3 个已知故障，在揭晓根因前固定输入和前三项 | [本地记录器](BLIND_TEST.md)、`node field-test.cjs` | 首轮冻结、测量记录、结果复核和排除重复案例已验证。实际样机 0 / 3 |
-| 演示与提交 | 输入、操作、结果、异常处理、复现和限制均可见，README 和视频简介均含统一话题 | [逐步复现](docs/DEMO-2.7.md)、[视频检查记录](validation/video-2.7.json)、[中文字幕](docs/demo-2.7.srt) | 本地视频 165.52 秒、1080p，完整解码 4138 帧，核验 29 段配音和字幕。`node reproduce-demo.cjs` 与 `--native` 均通过七项复核。尚未发布视频或提交最终作品 |
+| 演示与提交 | 输入、操作、结果、异常处理、复现和限制均可见，README 和视频简介均含统一话题 | [逐步复现](docs/DEMO-2.14.md)、[视频检查记录](validation/video-2.14.json)、[中文字幕](docs/demo-2.14.srt) | 本地视频 168.80 秒、1080p，完整解码 4220 帧，核验 28 段配音和字幕。`node reproduce-guide.cjs` 与 `--native` 两种模式均完成六份报告。尚未发布视频或提交最终作品 |
 
 ## 浏览器回归
 

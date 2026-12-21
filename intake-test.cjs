@@ -30,7 +30,7 @@ function test(){
    assert.deepEqual(S.summary(a),S.summary(b));
    assert.deepEqual(T.run(a,env).queue,T.run(b,env).queue);cases++;
  }
- assert.equal(cases,16);
+ assert.equal(cases,17);
  assert.deepEqual(pack.examples.find(q=>q.id==='paired').raw,pack.examples.find(q=>q.id==='poweroff').raw);
  assert(pack.examples.some(q=>q.id==='rails'&&q.raw?.components));
  assert(pack.examples.some(q=>q.id==='indicators'&&q.raw?.components));

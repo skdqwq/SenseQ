@@ -4,6 +4,7 @@
 
 | 文件 | 原始来源和改动 | 声明 |
 |---|---|---|
+| `validation/sync-meter-2.13.0.json` 与 [同步核对](SYNC.md) | [victorstoica114 / energy-profiling](https://github.com/victorstoica114/energy-profiling/tree/0e1498d2b6c41f44d1ff37b6a3c72993699ad417) 的 RP2040 采样与窗口参考。另依据 [Nordic 导出格式](https://github.com/nordicsemi/pc-nrfconnect-ppk/blob/553f70786be4992419061999db3affdbafccb8e3/src/actions/exportChartAction.ts) 独立实现 CSV 解析 | 仅发布输入指纹、复算脚本和核对结论。不分发外部 CSV、第三方分析文件或导出工具源码 |
 | `validation/meter-*.json`、`validation/bursts-*.json` 与离线波形浏览 | xaver-zak 的 [OpenThread Sleepy End Device 数据集](https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561)。按时间积分，从原始 CSV 提取包络、统计、等长时窗、越阈分组和重复间隔线索。原始文件未随包分发 | [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt)，[复核方法与单位条件](METER_DATA.md) |
 | `examples/okapi.enet` | [NorthernWidget Project-Okapi](https://github.com/NorthernWidget/Project-Okapi/tree/b4032d4910b64ccfc178d552618d53bd5e04cf68) 的 `Hardware/Okapi.sch`，用 `eagle.py` 转成引脚和网络关系，省略图形与布局 | NorthernWidget，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `examples/feather.enet` | [Adafruit HUZZAH32 ESP32 Feather](https://github.com/adafruit/Adafruit-HUZZAH32-ESP32-Feather-PCB/tree/e23514c6f9e124a60f9d1de6567c791561b43e73)，仅保留电池采样支路的逻辑端点 | Limor Fried / Ladyada for Adafruit Industries，[原始说明](licenses/Adafruit-HUZZAH32-README.txt) 和 [CC BY-SA 3.0](licenses/Adafruit-HUZZAH32-license.txt) |

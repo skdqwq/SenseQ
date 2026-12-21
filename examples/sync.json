@@ -1,0 +1,14 @@
+{
+  "ground": "GND",
+  "rails": {
+    "DUT": 3.3,
+    "VIN": 3.3
+  },
+  "sleep": {
+    "DUT": 3.3,
+    "VIN": 3.3
+  },
+  "meterNet": "DUT",
+  "budgetUA": 20,
+  "resTol": 1
+}

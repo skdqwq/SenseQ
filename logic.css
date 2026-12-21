@@ -1,0 +1,23 @@
+.sq-timing{display:block;width:100%;max-height:365px;margin:16px auto 10px;background:#f8fbfa;border:1px solid var(--hair);border-radius:12px;padding:8px 0}
+.sq-stack{display:flex;height:12px;border-radius:7px;overflow:hidden;margin:20px 0 15px;background:var(--muted)}
+.sq-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-bottom:4px}
+.sq-key>div{display:grid;gap:2px;border-left:1px solid var(--hair);padding-left:12px;min-width:0}
+.sq-key>div:first-child{border-left:0;padding-left:2px}
+.sq-key span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--weak)}
+.sq-key strong{font-size:19px;font-variant-numeric:tabular-nums}
+.sq-key i{width:10px;height:10px;display:inline-block;border-radius:2px}
+.sq-wires{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:10px 26px;margin:12px 0}
+.sq-wire{display:grid;align-items:end;grid-template-columns:24px minmax(0,1fr) minmax(90px,38%);gap:10px}
+.sq-wire b{font-weight:600;line-height:39px}.sq-wire label{min-width:0}
+.sq-guard{max-width:290px;margin:15px 0 12px}
+#sqLogicPins svg{width:100%;max-height:60vh;border:1px solid var(--hair);border-radius:10px}
+#sqSync{min-width:0;overflow-wrap:anywhere}
+@media(max-width:540px){
+ .sq-key{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sq-key strong{font-size:16px}
+ .sq-timing{padding:0}
+ #sqSync .table :is(td,th){min-width:0;font-size:11px;padding:7px 3px}
+ #sqSync .table table{min-width:0;width:100%;table-layout:fixed}
+ #sqSync .table table th:first-child{width:14%}
+ #sqSync .table table th:nth-child(2){width:26%}
+}

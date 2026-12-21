@@ -32,6 +32,7 @@
  const tabs={plan:'排查清单',connections:'引脚与网络',revision:'改版对比',diagnose:'电路分析',wave:'电流波形',review:'工作余量',coverage:'依据与范围',models:'模型验证'};
  const explorer=ProjectUI({$,h,short,btn,card,tag,text,actions,rows,more,option,download,read:()=>({item,result,mode})});
  let pending=null,projectTicket=0;
+ const logicUI=LogicUI({$,h,u,num,UA,text,card,box,btn,pick,rows,more,field,actions,number,download,showDialog});
  const burstUI=BurstsUI({num,u,UA,h,card,text,box,more,rows,btn,fields,field,actions});
  const workspace=PlannerUI({burstUI,$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
@@ -64,6 +65,11 @@
    experiment=stored?.experiment||{};draftTrace=0;sim=!!stored?.sim;fieldMode=!!stored?.fieldMode;compareNote='';
    if(same){revisions.reset(item);cache.delete(k);logs.delete(k);files.delete(k)}
    if(item.fw&&!files.has(k))files.set(k,item.fw);
+   if(item.syncDemo&&!logs.has(k)){
+     const log=CurrentLog.fromText('SQ03-synthetic.csv',item.syncDemo.csv);
+     SyncTrace.attach(log,report.analysis.circuit,item.syncDemo.rules);
+     logs.set(k,log);
+   }
    if(item.log&&!logs.has(k))logs.set(k,k==='timed'?CurrentLog.fromText(item.log.title,CurrentLog.sample()):item.log);
    workspace.enter(same);
    render();window.scrollTo(0,0);
@@ -346,9 +352,13 @@
   }
   if(act==='waveClear'){LogFile.stop();workspace.replaceLog(null)}
   if(act==='waveDownload'){download('SenseQ-simulated.csv',CurrentLog.sample(),'text/csv');return}
-  if(act==='waveFocus'){
+  if(['waveWire','waveGates','wavePins','waveUnwire'].includes(act)){
+    if(logicUI.act(act,old,result.analysis.circuit,item))return;
+    mode='wave';render();$('sqSync')?.scrollIntoView({block:'start'});return;
+  }
+  if(act==='waveFocus'||act==='waveOutside'){
     if(!old?.series)throw Error('需要原始 CSV。');
-    const r=old.report,g=r.bursts,focus=BurstCharge.lead(g);
+    const r=old.report,g=r.bursts,focus=act==='waveOutside'?{...old.sync.stats.outside,count:1}:BurstCharge.lead(g);
     if(!focus)throw Error('请先分析高电流段。');
     const offset=old.window?.from||0;
     const pad=Math.max(r.typical*5,(focus.to-focus.from)*.12);
@@ -414,7 +424,7 @@
   const log=logs.get(item.id),r=log?.report;
   const lead=card('先区分持续耗电和周期活动',text('导入电流表或功耗分析仪导出的时间序列。波形按当前案例保存，不会当成该板的实测证据。')+
    actions(btn('waveLoad','导入电流 CSV','primary'),btn('captures','查看 7 份公开实测波形'),btn('waveExample','试算 300 µA 演练'),btn('waveDownload','下载演练 CSV'),...(r?[btn('waveClear','移除波形')]:[]))+
-   more('支持的文件格式与算法',text('CSV 单份上限 128 MiB、800 万个采样间隔。需要严格递增的时间和一列带单位电流。支持 time_ms,current_uA 和 PPK2 的 Timestamp(ms),Current(uA)。14585A 单通道 Current Avg 需确认时间为秒，电流为安培。时间支持 s、ms、us，电流支持 A、mA、uA、nA。允许额外列，逗号、制表符或分号分隔。')+
+   more('支持的文件格式与算法',text('CSV 单份上限 256 MiB、800 万个采样间隔。需要严格递增的时间和一列带单位电流。支持 time_ms,current_uA 和 PPK2 的 Timestamp(ms),Current(uA)。14585A 单通道 Current Avg 需确认时间为秒，电流为安培。时间支持 s、ms、us，电流支持 A、mA、uA、nA。数字通道可用 D0-D7 合并列或独立 D0 到 D7，值为 0、1、X 或 -。允许额外列，逗号、制表符或分号分隔。')+
    '<pre>time_ms,current_uA\n0,10\n10,12\n20,11</pre>'+text('每个读数保持到下一时间点，最后一个采样点用于界定结束时间。平均电流按实际时长积分。默认阈值由加权中位数、低分位噪声和幅度估算。连续越阈合并为一段。至少 4 段完整活动且间隔均在平均周期的 ±10% 内才标记周期性。波形只提示排查顺序，不能识别具体的唤醒源。')));
   if(!r)return lead+box('保持相同供电点和工作阶段再比较。若同时接着 USB 调试器，先核实它是否改变板子供电。','ask')+workspace.wave();
   const messages={
@@ -435,7 +445,7 @@
    (log.series?fields(field('waveCut','分段阈值 (µA)',num(r.threshold,6)))+actions(btn('waveThreshold','重新分段','primary'),btn('waveAuto','使用自动阈值')):box('记录保存的是统计结果和波形包络。重新导入原始 CSV 后可以修改阈值。','ask'))+
    r.warnings.map(t=>box(h(t),'risk')).join('')+
    (r.bouts.length?more('前 60 个高电流段',rows(['开始 (s)','持续时间 (ms)','峰值 (µA)','间隔数'],r.bouts.map(b=>[num(b.at,5),num(b.duration*1000,4),num(b.max,3),num(b.samples,0)]))):''));
-  const breakdown=burstUI.view(r,log.window?.from||0,!!log.series);
+  const breakdown=logicUI.view(log,result.analysis.circuit)+burstUI.view(r,log.window?.from||0,!!log.series);
   return out+(log.info?.assumption?box(h(log.info.assumption),'ask'):'')+(workspace.paired()?workspace.wave()+breakdown+detail:breakdown+detail+workspace.wave())+lead;
  }
  function modelProof(){
@@ -564,7 +574,7 @@
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
    const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
    if(large&&!(raw?.session?.schema===2&&raw?.settings&&/^SenseQ 2\.(?:[0-9]|10)$/.test(raw.version)))throw Error('普通网表限 16 MiB');
-   if(['SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
+   if(['SenseQ 2.13','SenseQ 2.12','SenseQ 2.11','SenseQ 2.10','SenseQ 2.9','SenseQ 2.8','SenseQ 2.7','SenseQ 2.6','SenseQ 2.5','SenseQ 2.4','SenseQ 2.3','SenseQ 2.2','SenseQ 2.1','SenseQ 2.0'].includes(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
     const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};

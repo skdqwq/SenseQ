@@ -10,10 +10,11 @@ function endpoints(raw){
 }
 const reports=[],pairs=[];
 console.log('run',path.basename(tmp));
-for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','power-off','indicators','rails']){
- const id=name==='twin'?'SQ02':'SenseQ',folder=path.join(root,'examples',name,id),first=tree(folder);
+for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','power-off','indicators','rails','sync']){
+ const id=name==='twin'?'SQ02':name==='sync'?'SQ03':'SenseQ',folder=path.join(root,'examples',name,id),first=tree(folder);
  const prefix=path.join(tmp,name),domain=name.startsWith('domain');
- const command=['senseq.cjs','examples/'+name+'/'+id+'/'+id+'.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html',...(name==='rails'?[]:['--config','examples/'+(domain?'domain':['power-off','indicators','keys','twin'].includes(name)?name:'conditions')+'.json']),'--locate','--markdown'];
+ const command=['senseq.cjs','examples/'+name+'/'+id+'/'+id+'.eprj3',path.relative(root,prefix).replaceAll('\\','/')+'.html',...(name==='rails'?[]:['--config','examples/'+(domain?'domain':['power-off','indicators','keys','twin','sync'].includes(name)?name:'conditions')+'.json']),'--locate','--markdown'];
+ if(name==='sync')command.push('--current','examples/sync/SQ03-synthetic.csv','--logic','D0','JP1.2','low','--logic','D1','R6.1','high','--gates-csv','--use-current');
  const run=child.spawnSync(process.execPath,command,{cwd:root,encoding:'utf8',windowsHide:true,timeout:230000});
  assert.deepEqual(tree(folder),first,'原目录有变化');
  assert.equal(run.status,0,run.stderr||run.error?.message);
@@ -28,7 +29,7 @@ for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','
  const coords=Object.fromEntries(local.project.pages[0].parts.flatMap(t=>t.pins.map(p=>[t.ref+'.'+p.no,[p.x,p.y]])));
  assert.deepEqual(coords,Object.fromEntries(map.pins.map(p=>[p.id+'.'+p.no,[p.x,p.y]])));
  const offline=require('./analysis.js').run(local.raw,d.settings,require('./senseq.cjs').data());
- const plan=require('./triage.js').run(offline,d.settings,{...d.session.book});
+ const plan=require('./triage.js').run(offline,d.settings,{...d.session.book,log:d.session.log});
  assert.deepEqual(plan.queue.map(t=>t.key),d.triage.queue);
  assert.deepEqual(tree(folder),first);
  const marks=map.pins.map(t=>t.id+'.'+t.no);
@@ -79,6 +80,21 @@ for(const name of ['keys','twin','domain-host','domain-local','risk','nominal','
  fs.writeFileSync(prefix+'.map.json',JSON.stringify(map)+'\n',{flag:'wx'});
  const report={case:name,command:['node',...command.map(t=>t.endsWith('.html')?'out/'+name+'.html':t)].join(' '),sourceSHA256:first,unchanged:true,version:d.drc.cli.version,mode:d.drc.cli.mode,pass:d.drc.passed,drcItems:d.drc.issues.length,pins:marks.length,
   page:map.pageName,width,height,alignedByPin:true,first:d.triage.items.find(t=>t.key===d.triage.queue[0]).title,focus:d.triage.items.find(t=>t.key===d.triage.queue[0]).points,rawMapSHA256:fileHash(prefix+'.map.json')};
+ if(name==='sync'){
+  const logic=require('./logic.js'),W=require('./current.js'),expectedLog=d.currentLog;
+  const project=require('./senseq.cjs').data(),demo=project.examples.find(q=>q.id===name);
+  for(const raw of [local.raw,demo.raw,d.session.raw]){
+    const c=require('./analysis.js').run(raw,d.settings,project).analysis.circuit;
+    const log=W.fromText('SQ03-synthetic.csv',demo.syncDemo.csv);
+    assert.deepEqual(logic.attach(log,c,demo.syncDemo.rules),expectedLog.sync);
+  }
+  const t=logic.describe(expectedLog);
+  assert.equal(report.pins,42);assert(report.focus.every(p=>marks.includes(p)));assert.equal(t.title,report.first);
+  assert.equal(d.triage.simulation,true);assert(expectedLog.synthetic);
+  assert(Math.abs(t.t-1100*22/1214)<1e-7);
+  report.synchronized={input:'examples/sync/SQ03-synthetic.csv',origin:'synthetic',rawNetFolderMatch:true,
+   channels:expectedLog.sync.mapping,stats:expectedLog.sync.stats,outsideUA:t.t};
+ }
  report.folderRead={pages:local.project.pages.length,componentProfilesMatch:true,pinCoordinatesMatch:true,netsMatch:true,queueKeysMatch:true};
  if(d.preflight.isolation){
   const t=d.preflight.isolation,p=t.choice.next;

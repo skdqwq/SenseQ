@@ -18,14 +18,14 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.12'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.13'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','pair-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','bursts-test.cjs','cadence-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','pair-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','bursts-test.cjs','cadence-test.cjs','logic-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }
@@ -69,6 +69,17 @@ assert(fs.readFileSync(path.join(dir,'compare.md'),'utf8').includes('改版对�
 for(const invalid of [['--battery-voltage','3.3'],['--compare-design','examples/standby.cir'],['--compare-page','P1']]){
  call('senseq.cjs',['examples/supply.enet',path.join(dir,'invalid-revision.html'),...invalid],true);
  assert(!fs.existsSync(path.join(dir,'invalid-revision.html')));
+}
+const syncOpts=['--current','examples/sync/SQ03-synthetic.csv','--logic','D0','JP1.2','low','--logic','D1','R6.1','high','--use-current','--gates-csv'];
+const wired=example('gates','examples/sync/SQ03.enet','sync',syncOpts);
+assert(wired.triage.simulation);assert(wired.currentLog.sync.stats.channels.every(q=>q.count===6));
+assert(!wired.currentLog.series);assert.match(fs.readFileSync(path.join(dir,'gates.md'),'utf8'),/19.9341/);
+assert.equal(fs.readFileSync(path.join(dir,'gates-gates.csv'),'utf8').trim().split('\n').length,13);
+for(const flags of [['--logic','D0','JP1.2','low'],['--current','examples/pulse-simulated.csv','--logic','D0','JP1.2','low'],
+  [...syncOpts,'--logic','D2','Q1.1','high'],[...syncOpts,'--edge-us','-1'],[...syncOpts,'--logic','D3','NO.3','high'],
+  ['--gates-csv'],['--edge-us','7']]){
+ const dest=path.join(dir,'invalid-gate.html');
+ call('senseq.cjs',['examples/sync/SQ03.enet',dest,...flags],true);assert(!fs.existsSync(dest));
 }
 const costOptions=['--current','examples/frequency-synthetic.csv','--compare-current','examples/charge-synthetic.csv','--use-current','--same-boundary','--single-change','--bursts-csv','--join-ms','2'];
 const diffCost=example('cost','examples/timed.cir','timed',costOptions);
@@ -130,9 +141,9 @@ const obs=path.join(dir,'trial.json');fs.writeFileSync(obs,JSON.stringify(p));
 const observed=example('followup','examples/standby.cir','standby',['--observations',obs]);
 assert.equal(observed.triage.done.length,1);assert.equal(observed.triage.items.find(t=>t.key===observed.triage.queue[0]).probe.id,'R3');
 const image=require('./pin-map.js');
-for(const k of ['domain-host','domain-local','risk','nominal','power-off','indicators','rails','keys','twin']){
+for(const k of ['domain-host','domain-local','risk','nominal','power-off','indicators','rails','keys','twin','sync']){
  const m=image.validated(require('./examples/'+k+'/pin-map.json')),s=image.project(m);
- assert.equal(s.pins.length,k.startsWith('domain')?27:k==='power-off'?20:k==='keys'?17:k==='twin'?32:['indicators','rails'].includes(k)?22:34);
+ assert.equal(s.pins.length,k.startsWith('domain')?27:k==='power-off'?20:k==='keys'?17:k==='twin'?32:k==='sync'?42:['indicators','rails'].includes(k)?22:34);
  assert(s.pins.every(p=>p.x>=0&&p.x<=s.width&&p.y>=0&&p.y<=s.height));
  assert.throws(()=>image.validated({...m,png:'invalid'}));
 }

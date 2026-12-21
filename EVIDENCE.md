@@ -11,9 +11,13 @@
 | 只改界面 | 关掉浏览器，执行 `node isolation-test.cjs` 与 `node isolation-bench.cjs`。可直接核对[电阻网络](isolation-network.js)、[读数约束](isolation.js)和[测量决策](isolation-policy.js) | 核心在本地独立运行，不需要模型密钥 |
 | 需求脱离实际 | 打开 [SQ02](examples/twin/SQ02/)，用 302 µA 演练相同电流的两条支路。核对[公开问题事后复盘](README.md)和[仪表原始数据出处](METER_DATA.md) | 有真实工程和公开采样。该板的电流、电压数值是演练，实物盲测仍为 0 / 3 |
 | 无法说明提升 | [版本对照](validation/baseline-2.9.0.json)与[测量次数](validation/isolation-2.9.0.json)分别量化功能差异与选点效果。三键例遍历 6 个固定顺序，8 个状态总计从 14 次降到 8 次 | 熟悉公共点的人也只需 8 次。SQ02 的测量次数持平。没有把模拟次数换算成节省工时 |
-| 套用演示答案 | `node verify-native.cjs` 在原生客户端检查 9 个工程、235 个引脚。新案例还逐一比较客户端与文件夹直读得到的完整候选和测点。[原生记录](validation/native-2.11.0.json)包含输入目录散列 | `.enet` 和文件夹直读不会额外运行客户端的检查。网页内置原图只用于定位 |
+| 套用演示答案 | `node verify-native.cjs` 在原生客户端检查 10 个工程、277 个引脚。新案例还逐一比较客户端与文件夹直读得到的完整候选和测点。[原生记录](validation/native-2.13.0.json)包含输入目录散列 | `.enet` 和文件夹直读不会额外运行客户端的检查。网页内置原图只用于定位 |
 | 赛前成品改名 | [仓库元数据](https://api.github.com/repos/skdqwq/SenseQ)记录创建时间为北京时间 2026 年 12 月 20 日 05:21:55。[首笔本地提交](https://github.com/skdqwq/SenseQ/commit/3ff9a318ca8e08304c810ef4dcdfe223b858e6ce)为同日 02:24:25，随后保留[开发记录](https://github.com/skdqwq/SenseQ/commits/main/)和[素材来源](THIRD_PARTY.md) | 时间线可核查。格式生成工具、外部电路和波形另列来源，不将它们计为自研 |
 | 与公开项目重叠 | 见下方资料与可执行的对照任务。重点看相同电流、未知负载状态、表内阻与误差约束下的分辨能力 | 公开说明只能覆盖已发表的功能。未公开申报、后续版本和未检出的项目仍可能重叠 |
+
+## 有同步信号时如何验证
+
+[2.12.0](https://github.com/skdqwq/SenseQ/commit/eb940b877f05e70dbcece800e904be202d807aff)可以定位一串活动，仍要手工对照控制信号。2.13 增加[同步通道的时间与引脚复核](SYNC.md)。以同一份 SQ03 演练为例，D0 和 D1 各有 6 个窗口，各自整窗电量约 1472.64 µC。若直接相加就会重复计算。SenseQ 把两路共同有效时段单列，将全部无效时的约 19.93 µA 指回具体时间，再用真实工程查 JP1.2、Q1.1、Q1.3 与 R6.1。数字通道必须来自同一次采样，实际接点和极性由工程师确认。
 
 ## 波形不规则时能定位到哪一段
 
@@ -45,6 +49,7 @@
 |---|---|---|
 | [嘉立创 EDA 原理图设计规则](https://prodocs.lceda.cn/cn/schematic/design-design-rule/)、[原理图检查](https://prodocs.lceda.cn/cn/schematic/design-check-drc/) | 按原理图规则发现违规并定位图元 | 在原生检查结果为零条的板上，用带误差的读数区分直流耗电路径 |
 | [首板排障助手](https://github.com/CrescentDunes/eda-bringup-assistant) | 结合原理图、串口及测量反馈，选择有区分度的 I²C 模块故障检查 | 明确列出电阻与表负载方程，展示全部相容状态、读数区间和不能区分的状态对。无须模型推断 |
+| [zephyr-ppk2](https://github.com/rdagher/zephyr-ppk2) | 通过固件标记、PPK2 和 Zephyr 工具统计代码区间耗电。同步 GPIO 计量是已有方法 | 用嘉立创网表核对控制侧和负载侧测点，考虑极性、切换边沿、重叠与全部无效区间，将未覆盖活动指回采样时刻与本板端点。按相同输入重算，不宣称首创同步采样 |
 | [PCB 测点标注助手](https://github.com/09350935/pcb-testpoint-guide) | 从测量任务核对引脚、参考端并给出板图位置 | 当测量任务本身还未知时，比对多种观察的最坏剩余状态数。原理图引脚定位不能代替实物焊盘确认 |
 | [LCEDA-Bringup](https://github.com/Wyy3119/lceda-bringup)、[BoardBringup](https://github.com/sanbeitixigua123/BoardBringup) | 首次上电点测流程、可测性与测试点安排 | 面向已经进入稳定工作状态的低功耗板，允许跳过不可达端点，用真实引脚重新选点 |
 | [Power Budget](https://github.com/VinChan-Hi/Power-Budget)、[KiPIDA](https://github.com/easyeda/eext-kipida-integration) | 电源规划与直流电源完整性分析 | 在给定边界的总电流接近时，区分不同支路状态，核对表内阻改变读数的影响 |

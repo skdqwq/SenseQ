@@ -128,7 +128,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
   await caseId('core');await page.pdf({path:path.join(artifacts,'review.pdf'),format:'A4'});
   for(const width of [390,320,768,1280]){
     await page.setViewportSize({width,height:825});
-    for(const id of ['timed','twin','keys','paired','core','okapi','host','local','feather','standby','supply','divider','poweroff','rails','indicators','risk','nominal','bias','mux','filter']){
+    for(const id of ['timed','sync','twin','keys','paired','core','okapi','host','local','feather','standby','supply','divider','poweroff','rails','indicators','risk','nominal','bias','mux','filter']){
      await caseId(id);await check();
      if(id==='divider'){
       await act('plDivide');assert(await at('panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await act('close');

@@ -138,7 +138,7 @@ function PlannerUI(api){
    if(t.action==='review')return btn('tab','核对供电限制',css,'review');
    if(t.action==='config')return btn('config','补充工况',css);
    if(t.kind==='wave'&&item.id==='timed'&&log?.synthetic&&!log.info?.declaredSynthetic&&b.lab&&!b.after)return btn('plSamplePair','演示一次复测',css);
-   if(t.action==='wave')return btn('tab','对照两次波形',css,'wave');
+   if(t.action==='wave')return btn('tab',t.kind==='sync'?'对照控制窗口':'对照两次波形',css,'wave');
    if(t.action==='verify')return btn('plMarkdown','导出排查单',css);
    return btn('plEntry','记录测量',css,k);
  }
@@ -387,6 +387,7 @@ function PlannerUI(api){
    }else{
      log.report=CurrentLog.analyze(CurrentLog.windowed(a,log.window?.from,log.window?.to),threshold,joinMS);
    }
+   if(log.sync)SyncTrace.attach(log,read().result.analysis.circuit,log.sync.mapping,log.sync.stats.auto?undefined:log.sync.stats.edgeUS);
    b.waveBound=b.sameBoundary=b.oneChange=false;
  }
  async function importAfter(f){

@@ -13,7 +13,7 @@ const LogFile=(()=>{
      try{
       const log=await C.fromStream(file.name,file.stream(),threshold,{keysightSA,joinMS,progress:n=>self.postMessage({count:n})});
       const s=log.series;
-      self.postMessage({log},s.dense?[s.t.buffer,s.u.buffer]:[]);
+      self.postMessage({log},s.dense?[s.t.buffer,s.u.buffer,...(s.bits?[s.bits.buffer]:[])]:[]);
      }catch(e){self.postMessage({error:e.message})}
     };
    }).toString()+')();';
@@ -21,7 +21,7 @@ const LogFile=(()=>{
  async function read(file,threshold=null,joinMS){
    if(!file)return null;
    stop();
-   if(file.size>CurrentLog.maxBytes)throw Error('电流记录不能超过 128 MiB');
+   if(file.size>CurrentLog.maxBytes)throw Error('电流记录不能超过 256 MiB');
    const abort=new AbortController();running=abort;
    const pane=document.getElementById('csvStatus'),progress=document.getElementById('csvProgress'),label=document.getElementById('csvNotice');
    let worker,url;
@@ -32,7 +32,7 @@ const LogFile=(()=>{
     if(keysightSA&&!confirm('14585A 单通道导出文件没有在表头写单位。请确认 Time 为秒、Current Avg 为安培，确认后才能换算为微安。取消将保留原记录。'))return null;
     if(file.size<1024*1024){
       const body=await file.text();
-      return abort.signal.aborted?null:CurrentLog.fromText(file.name,body,threshold,{keysightSA});
+      return abort.signal.aborted?null:CurrentLog.fromText(file.name,body,threshold,{keysightSA,joinMS});
     }
     pane.hidden=false;progress.value=0;
     label.textContent='本地读取 '+file.name;

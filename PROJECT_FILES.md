@@ -50,6 +50,8 @@ node project-check.cjs examples/power-off/SenseQ/SenseQ.eprj3
 
 ## 复测范围
 
+[2.13.0 的原生记录](validation/native-2.13.0.json)加入 [SQ03 的双通道定位](SYNC.md)。现在共 10 个教学工程、277 个引脚。SQ03 的 42 个引脚逐个与原生图页对照，基于同一段合成波形复算测点、整窗和重叠时段，核对三种输入路径一致。
+
 [2.11.0 的原生记录](validation/native-2.11.0.json)增加[同板高阻对照](PAIR.md)。用关机分压原图的原生网表重算，检查与文件夹直读及保存网表的一致性。仅增加一组工况，仍为 9 份工程。
 
 [2.10.0 的原生回归](validation/native-2.10.0.json)在 SQ02、关机分压、主机侧上拉三张原图上额外核对[未知负载检测范围](LOADS.md)。同一工况下，客户端导出的网表、离线文件夹直读和保存的 `.enet` 三者所得结果一致。原图定位另用 `node reproduce-load.cjs --native` 核对示例中所有测点的引脚。

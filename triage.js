@@ -51,6 +51,14 @@ const Triage=(()=>{
     test:'先核实电压源、零欧电阻与地线的连接及输入条件，不进行通电对照。',expected:'消除冲突后重新计算。',action:'review'
    });
    if(w){
+    if(log.sync){
+      const sync=node?require('./logic.js'):SyncTrace;
+      sync.check(log,c);
+      const a=sync.describe(log);
+      add('sync',fingerprint([log.sync,log.window,w.threshold]),3.5,{
+       title:a.title,label:'同步引脚',points:a.points,nets:a.nets,why:a.why,test:a.test,expected:a.expected,action:'wave',simulation:!!log.synthetic
+      });
+    }
     const matched=fw?.synthetic&&!log.synthetic?[]:clock.match(w,fw),m=matched[0],simulation=!!log.synthetic;
     const focus=(node?require('./bursts.js'):BurstCharge).lead(w.bursts),start=log.window?.from||0;
     const right=focus?' 可先对照原文件 '+unit(start+focus.from,'s')+' 至 '+unit(start+focus.to,'s')+' 的同步记录。':'';
@@ -315,7 +323,7 @@ const Triage=(()=>{
        s.sharePct=Math.min(100,100*s.estimateUA/gap);
       }
       if(s.kind==='wave'&&s.simulation&&!lab)s.priority=75;
-      if(s.kind==='quality'&&s.simulation&&!lab)s.priority=75;
+      if(['sync','quality'].includes(s.kind)&&s.simulation&&!lab)s.priority=75;
       if(ev?.state==='warning'||ev?.state==='opposite')s.priority=s.kind==='pad'?0.5:3;
       if(ev?.state==='voltage'&&s.kind==='trace')s.priority=5;
       if(['lower','support'].includes(s.state))done.push(s);

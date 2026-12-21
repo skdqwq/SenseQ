@@ -128,7 +128,12 @@ function createCurrentLog(meter,bounds,bursts){
    if(data.dense){
     const t=data.t.slice(i,j+1),u=data.u.slice(i,j+1);
     t[0]=a;t[j-i]=b;if(at(j)!==b)u[j-i]=data.u[j-1];
-    return {dense:true,t,u,length:t.length};
+    const view={dense:true,t,u,length:t.length};
+    if(data.bits){
+      view.bits=data.bits.slice(i,j+1);view.digitalMask=data.digitalMask;
+      if(at(j)!==b)view.bits[j-i]=data.bits[j-1];
+    }
+    return view;
    }
    const sliced=[{t:a,u:data[i].u},...data.slice(i+1,j)];
    sliced.push({t:b,u:at(j)===b?data[j].u:data[j-1].u});
@@ -166,8 +171,14 @@ function createCurrentLog(meter,bounds,bursts){
  }
  function build(title,{series,info},threshold,joinMS){
    // Re-exported teaching traces remain exercises even after a unit conversion.
-   const synthetic=info.declaredSynthetic===true||series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
-    Math.abs(t-series[0].t-i/100)<1e-7&&Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))<1e-7));
+   const synthetic=info.declaredSynthetic===true||series.length===2001&&[false,true].some(flat=>{
+     const start=series.dense?series.t[0]:series[0].t;
+     for(let i=0;i<series.length;i++){
+       const t=series.dense?series.t[i]:series[i].t,u=series.dense?series.u[i]:series[i].u;
+       if(Math.abs(t-start-i/100)>=1e-7||Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))>=1e-7)return false;
+     }
+     return true;
+   });
    return {title,synthetic,info,report:analyze(series,threshold,joinMS),series};
  }
  function fromText(title,raw,threshold=null,options={}){
@@ -179,9 +190,10 @@ function createCurrentLog(meter,bounds,bursts){
  function portable(log){
    if(!log)return;
    const m=log.info,info=m?{format:String(m.format??'CSV').slice(0,60),assumption:m.assumption?String(m.assumption).slice(0,100):null,
+      ...(Number.isInteger(m.digitalMask)&&m.digitalMask>0&&m.digitalMask<=255?{digitalMask:m.digitalMask}:{}),
       ...(m.declaredSynthetic===true?{declaredSynthetic:true}:{}),
       ...(finite(m.stepSeconds)?{stepSeconds:m.stepSeconds}:{})}:undefined;
-   return {title:log.title,synthetic:log.synthetic===true||info?.declaredSynthetic===true,info,report:log.report,window:log.window};
+   return {title:log.title,synthetic:log.synthetic===true||info?.declaredSynthetic===true,info,report:log.report,window:log.window,...(log.sync?{sync:log.sync}:{})};
  }
  function groupCSV(log){
    const z=log?.report?.bursts;

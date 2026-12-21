@@ -1,0 +1,25 @@
+{
+  "input": {
+    "repository": "victorstoica114/energy-profiling",
+    "revision": "0e1498d2b6c41f44d1ff37b6a3c72993699ad417",
+    "dir": "captures_common160/rp2040/20260911T164516.965859Z_rp2040_001/",
+    "csv": {
+      "name": "capture.csv",
+      "bytes": 245522847,
+      "sha256": "f0c5f141b1f71c8ce1ba6128a5f5c2df33d0428325639a1fa8693f24c73badeb"
+    },
+    "reference": {
+      "name": "analysis/capture.analysis.json",
+      "bytes": 31127,
+      "sha256": "e23e7ec4faa47300ab4d0ee6355e9822f688bfb57d7a71a7a68e0441a6c1d14f"
+    }
+  },
+  "scope": "D0 high intervals on a published RP2040 measurement. No board mapping, inferred workload or physical diagnosis.",
+  "convention": "Right-open, signed integral of all active samples, no subtraction or guard. Last sample is the endpoint.",
+  "points": 6570496,
+  "windows": 12,
+  "exactStartsAndEnds": 12,
+  "peakRelativeChargeDifference": 1.8762769116165146e-14,
+  "fullTraceQuality": "review",
+  "negativeCurrent": true
+}

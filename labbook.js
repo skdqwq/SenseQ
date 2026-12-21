@@ -117,6 +117,11 @@ const Labbook=(()=>{
        const x=w.windows.top[0],offset=log.window?.from??0;
        lines.push('等长完整时窗中，电量最多的一段在原记录起点后 '+val(offset+x.from,'s')+' 至 '+val(offset+x.to,'s')+'，段内均值 '+val(x.mean)+'，电量 '+val(x.chargeUAh,'µAh')+'。末尾不足一窗的部分只参与总积分。','');
      }
+     if(log.sync){
+       const logic=node?require('./logic.js'):SyncTrace;
+       logic.check(log,r.analysis.circuit);
+       lines.push('### 同步引脚与电量','',...logic.lines(log).map(t=>'- '+esc(t)),'');
+     }
      if(w.warnings.length)lines.push(...w.warnings.map(t=>'- '+esc(t)),'');
      if(plan.comparison){
        const a=plan.comparison;

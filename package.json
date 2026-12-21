@@ -1,6 +1,6 @@
 {
  "name":"senseq",
- "version":"2.11.0",
+ "version":"2.12.0",
  "description":"Single-board low-power troubleshooting CLI for JLCEDA Pro",
  "private":true,
  "license":"MIT",

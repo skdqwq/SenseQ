@@ -1,7 +1,7 @@
 'use strict';
 // Two-column meter logs. Right-continuous sample-and-hold convention:
 // the measurement at t[i] represents [t[i],t[i+1]). Never assume the last interval.
-function createCurrentLog(meter,bounds){
+function createCurrentLog(meter,bounds,bursts){
  const finite=Number.isFinite;
  const parse=(text,options)=>meter.parse(text,options).series;
  // Equal-length intervals aligned to the selected origin. The trailing
@@ -27,7 +27,8 @@ function createCurrentLog(meter,bounds){
    windows.sort((a,b)=>Number(b.mean.toPrecision(11))-Number(a.mean.toPrecision(11))||a.from-b.from);
    return {width,full,tail:Math.max(0,duration-width*full),top:windows.slice(0,3)};
  }
- function analyze(data,threshold=null){
+ function analyze(data,threshold=null,joinMS=bursts.defaultMS,onGroups){
+   const collect=bursts.collector(joinMS);
    if((!Array.isArray(data)&&!data?.dense)||data.length<2)throw Error('采样不足');
    const n=data.length-1,tAt=data.dense?i=>data.t[i]:i=>data[i].t,uAt=data.dense?i=>data.u[i]:i=>data[i].u;
    const start=tAt(0),duration=tAt(n)-start;
@@ -53,6 +54,7 @@ function createCurrentLog(meter,bounds){
    let last=null,firstAt=null,minInterval=Infinity,maxInterval=0,low=0,lowArea=0,lowError=0;
    function finish(){
      if(!previous)return;
+     collect.add(previous,burstCharge);
      if(previous.samples<3){shortCount++;shortCharge+=burstCharge}
      if(previous.boundary)edge=true;
      else{
@@ -92,9 +94,11 @@ function createCurrentLog(meter,bounds){
    if(high>duration*.5)warnings.push('高电流段超过总时长的一半，需复核阈值和采样窗口。');
    const kind=sparse||undersampled||floor<0||base===null||high>duration*.5?'review':regular&&share>=.5*100?'periodic':share>=50?'pulse':'steady';
    const windows=energyWindows(duration,typical,tAt,uAt,n,start,floor<0?null:area);
-   return {duration,points:n+1,typical,maxGap,mean,median,peak,floor,p10,p90,chargeUAh:area/3600,base,excess,share,threshold:cutoff,automated:threshold==null,
+   const r={duration,points:n+1,typical,maxGap,mean,median,peak,floor,p10,p90,chargeUAh:area/3600,base,excess,share,threshold:cutoff,automated:threshold==null,
     windows,shortCount,shortChargeUAh:shortCharge/3600,shortShare:area>0&&floor>=0?100*shortCharge/area:null,
     complete,edge,count,highFraction:Math.min(1,high/duration),regular,period:regular?period:null,kind,warnings,bouts,bucket};
+   r.bursts=collect.finish(r,onGroups);
+   return r;
  }
  function sample(after=false){
    const rows=['time_ms,current_uA'];
@@ -148,26 +152,29 @@ function createCurrentLog(meter,bounds){
    const baseline=split?a.base-b.base:null,activity=split?a.excess-b.excess:null;
    const change=bounds.direction(a.mean,b.mean,error);
    const verdict=problems.length?'review':change>0?'lower':change<0?'higher':'same';
-   return {delta,baseline,activity,bound,split,problems,verdict,threshold:sameCutoff?a.threshold:null,
-    note:!split?'分段阈值不同或波形不适合拆分，只显示均值差。':Math.abs(activity)>Math.abs(baseline)+bound?'均值变化主要来自高电流段。':Math.abs(baseline)>Math.abs(activity)+bound?'均值变化主要来自低电流段。':'两部分的变化接近，不能单独归因。'};
+   const parts=bursts.compare(a,b);
+   const offset=parts&&!parts.sensitive&&!parts.review&&!problems.length&&parts.frequency*parts.charge<0&&
+      Math.min(Math.abs(parts.frequency),Math.abs(parts.charge))>Math.max(bound,1e-8);
+   return {delta,baseline,activity,bound,split,problems,verdict,bursts:parts,offset:!!offset,threshold:sameCutoff?a.threshold:null,
+    note:offset?'组频率和单组电量的变化方向相反，需同时复核间隔、宽度和峰值。':!split?'分段阈值不同或波形不适合拆分，只显示均值差。':Math.abs(activity)>Math.abs(baseline)+bound?'均值变化主要来自高电流段。':Math.abs(baseline)>Math.abs(activity)+bound?'均值变化主要来自低电流段。':'两部分的变化接近，不能单独归因。'};
  }
  function pair(before,after,opt={}){
    const a=windowed(before,opt.from??0,opt.to),b=windowed(after,opt.afterFrom??opt.from??0,opt.afterTo??opt.to);
    const cutoff=opt.threshold??Math.max(analyze(a).threshold,analyze(b).threshold);
-   const first=analyze(a,cutoff),second=analyze(b,cutoff);
+   const first=analyze(a,cutoff,opt.joinMS),second=analyze(b,cutoff,opt.joinMS);
    return {first,second,comparison:compare(first,second,opt)};
  }
- function build(title,{series,info},threshold){
+ function build(title,{series,info},threshold,joinMS){
    // Re-exported teaching traces remain exercises even after a unit conversion.
    const synthetic=info.declaredSynthetic===true||series.length===2001&&[false,true].some(flat=>series.every(({t,u},i)=>
     Math.abs(t-series[0].t-i/100)<1e-7&&Math.abs(u-(!flat&&i%500>=100&&i%500<110?14510:10))<1e-7));
-   return {title,synthetic,info,report:analyze(series,threshold),series};
+   return {title,synthetic,info,report:analyze(series,threshold,joinMS),series};
  }
  function fromText(title,raw,threshold=null,options={}){
-   return build(title,meter.parse(raw,options),threshold);
+   return build(title,meter.parse(raw,options),threshold,options.joinMS);
  }
  async function fromStream(title,input,threshold=null,options={}){
-   return build(title,await meter.stream(input,options),threshold);
+   return build(title,await meter.stream(input,options),threshold,options.joinMS);
  }
  function portable(log){
    if(!log)return;
@@ -176,8 +183,23 @@ function createCurrentLog(meter,bounds){
       ...(finite(m.stepSeconds)?{stepSeconds:m.stepSeconds}:{})}:undefined;
    return {title:log.title,synthetic:log.synthetic===true||info?.declaredSynthetic===true,info,report:log.report,window:log.window};
  }
- return {parse,analyze,sample,windowed,compare,pair,fromText,fromStream,portable,maxBytes:meter.maxBytes};
+ function groupCSV(log){
+   const z=log?.report?.bursts;
+   if(!log?.series||z?.state!=='ok')throw Error('需要原始 CSV 和可分组的高电流段。');
+   const start=log.window?.from??0,series=windowed(log.series,start,log.window?.to);
+   let rows;
+   const r=analyze(series,log.report.threshold,z.joinMS,a=>{rows=bursts.csv(a,start,log.synthetic)});
+   if(!rows||JSON.stringify(r.bursts)!==JSON.stringify(z))throw Error('分组与当前记录不一致，请重新分析。');
+   return rows;
+ }
+ function equalMean(after=false){
+   const lines=['# SenseQ: synthetic','time_ms,current_uA'];
+   const every=after?4000:2000,width=after?40:20;
+   for(let t=0;t<=20000;t+=5)lines.push(t+','+(t%every>=1000&&t%every<1000+width?10010:10));
+   return lines.join('\n')+'\n';
+ }
+ return {parse,analyze,sample,windowed,compare,pair,fromText,fromStream,portable,groupCSV,equalMean,maxBytes:meter.maxBytes};
 }
 const CurrentLog=createCurrentLog(typeof require==='function'?require('./meter.js'):MeterCSV,
- typeof require==='function'?require('./reading-bounds.js'):ReadingBounds);
+ typeof require==='function'?require('./reading-bounds.js'):ReadingBounds,typeof require==='function'?require('./bursts.js'):BurstCharge);
 if(typeof module!=='undefined')module.exports=CurrentLog;

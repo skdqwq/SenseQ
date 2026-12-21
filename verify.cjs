@@ -8,7 +8,9 @@ const call=(program,args,fail=false)=>{
  if(!fail)assert.equal(r.status,0,r.stderr||r.stdout);else assert.notEqual(r.status,0);
  return r;
 };
+let scenarioCount=0;
 function example(id,file,config,extra=[]){
+ scenarioCount++;
  const prefix=path.join(dir,id);
  const args=[file,prefix+'.html',...(config?['--config','examples/'+config+'.json']:[]),'--markdown',...extra];
  const w=call('senseq.cjs',args);
@@ -16,14 +18,14 @@ function example(id,file,config,extra=[]){
  assert.equal(j.session.schema,2);assert(j.session.raw);
  assert(j.triage.queue.length<=3);
  const body=fs.readFileSync(prefix+'.html','utf8');
- assert(body.includes('SenseQ 2.11'));assert(body.includes('connect-src \'none\''));
+ assert(body.includes('SenseQ 2.12'));assert(body.includes('connect-src \'none\''));
  assert(fs.readFileSync(prefix+'.md','utf8').includes('单板低功耗排查单'));
  const repeated=call('senseq.cjs',args,true);assert.match(repeated.stderr,/不会覆盖/);
  assert.equal(fs.readFileSync(prefix+'.html','utf8'),body);
  console.log('PASS',id,w.stdout.trim().split('\n')[1]);
  return j;
 }
-for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','pair-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
+for(const name of ['test.cjs','preflight-test.cjs','indicators-test.cjs','isolation-test.cjs','isolation-bench.cjs','load-test.cjs','pair-test.cjs','rail-names-test.cjs','supply-test.cjs','divider-test.cjs','power-off-test.cjs','revision-test.cjs','advanced-test.cjs','timing-test.cjs','bursts-test.cjs','cadence-test.cjs','triage-test.cjs','models-test.cjs','notes-test.cjs','records-test.cjs','field-test.cjs','intake-test.cjs','verify-practice.cjs','meter-test.cjs']){
  const r=call(name,[]);fs.writeFileSync(path.join(dir,name+'.txt'),r.stdout);
  console.log(name,r.stdout.trim().split('\n').at(-1));
 }
@@ -67,6 +69,22 @@ assert(fs.readFileSync(path.join(dir,'compare.md'),'utf8').includes('改版对�
 for(const invalid of [['--battery-voltage','3.3'],['--compare-design','examples/standby.cir'],['--compare-page','P1']]){
  call('senseq.cjs',['examples/supply.enet',path.join(dir,'invalid-revision.html'),...invalid],true);
  assert(!fs.existsSync(path.join(dir,'invalid-revision.html')));
+}
+const costOptions=['--current','examples/frequency-synthetic.csv','--compare-current','examples/charge-synthetic.csv','--use-current','--same-boundary','--single-change','--bursts-csv','--join-ms','2'];
+const diffCost=example('cost','examples/timed.cir','timed',costOptions);
+assert(diffCost.triage.comparison.offset&&diffCost.triage.comparison.synthetic);
+assert.equal(diffCost.triage.items.find(t=>t.key===diffCost.triage.queue[0]).state,'uncertain');
+assert.match(fs.readFileSync(path.join(dir,'cost.md'),'utf8'),/单组电量变化 -75 µA/);
+for(const [name,n] of [['cost-bursts.csv',10],['cost-after-bursts.csv',5]]){
+ const rows=fs.readFileSync(path.join(dir,name),'utf8').trim().split('\n');
+ assert.equal(rows.length,n+1);assert(rows.slice(1).every(s=>s.startsWith('synthetic,')));
+}
+const protectedCSV=path.join(dir,'preserve-after-bursts.csv');
+fs.writeFileSync(protectedCSV,'keep');
+for(const flags of [['--bursts-csv'],['--join-ms','1'],['--current','examples/charge-synthetic.csv','--join-ms','-1'],costOptions]){
+ const dest=path.join(dir,'preserve.html');
+ call('senseq.cjs',['examples/timed.cir',dest,...flags],true);assert(!fs.existsSync(dest));assert(!fs.existsSync(path.join(dir,'preserve-bursts.csv')));
+ assert.equal(fs.readFileSync(protectedCSV,'utf8'),'keep');
 }
 const c=example('cycle','examples/timed.cir','timed',['--current','examples/pulse-simulated.csv','--firmware','examples/timer-simulated.cpp','--use-current']);
 assert.equal(c.triage.items[0].matches[0].line,4);assert(Math.abs(c.triage.gap-280)<1e-6);
@@ -121,4 +139,4 @@ for(const k of ['domain-host','domain-local','risk','nominal','power-off','indic
 const demo=path.join(dir,'demo.html');
 call('senseq.cjs',['--demo',demo]);
 assert.equal(digest(fs.readFileSync(demo)),digest(require('./senseq.cjs').render()));
-console.log('PASS · 23 CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);
+console.log('PASS · '+scenarioCount+' CLI scenarios, no-overwrite checks, map validation and deterministic demo. Artifacts:',dir);

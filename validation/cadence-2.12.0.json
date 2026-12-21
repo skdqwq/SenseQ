@@ -1,0 +1,155 @@
+{
+  "test": "Synthetic spacing controls, no board data. Uniform and exponential are random gaps. The ramp is not a fixed timer.",
+  "data": [
+    {
+      "seed": 580461,
+      "count": 140,
+      "cases": 500,
+      "mode": "uniform",
+      "local": 234,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 580461,
+      "count": 140,
+      "cases": 500,
+      "mode": "exponential",
+      "local": 84,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 580461,
+      "count": 140,
+      "cases": 500,
+      "mode": "jitter",
+      "local": 500,
+      "ranked": 500,
+      "matched": 500,
+      "trends": 0
+    },
+    {
+      "seed": 580461,
+      "count": 140,
+      "cases": 500,
+      "mode": "packet",
+      "local": 500,
+      "ranked": 500,
+      "matched": 500,
+      "trends": 0
+    },
+    {
+      "seed": 580461,
+      "count": 140,
+      "cases": 500,
+      "mode": "ramp",
+      "local": 500,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 500
+    },
+    {
+      "seed": 581263,
+      "count": 942,
+      "cases": 160,
+      "mode": "uniform",
+      "local": 160,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 581263,
+      "count": 942,
+      "cases": 160,
+      "mode": "exponential",
+      "local": 125,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 581263,
+      "count": 942,
+      "cases": 160,
+      "mode": "jitter",
+      "local": 160,
+      "ranked": 160,
+      "matched": 160,
+      "trends": 0
+    },
+    {
+      "seed": 581263,
+      "count": 942,
+      "cases": 160,
+      "mode": "packet",
+      "local": 160,
+      "ranked": 160,
+      "matched": 160,
+      "trends": 0
+    },
+    {
+      "seed": 581263,
+      "count": 942,
+      "cases": 160,
+      "mode": "ramp",
+      "local": 160,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 160
+    },
+    {
+      "seed": 583321,
+      "count": 3000,
+      "cases": 40,
+      "mode": "uniform",
+      "local": 40,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 583321,
+      "count": 3000,
+      "cases": 40,
+      "mode": "exponential",
+      "local": 39,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 0
+    },
+    {
+      "seed": 583321,
+      "count": 3000,
+      "cases": 40,
+      "mode": "jitter",
+      "local": 40,
+      "ranked": 40,
+      "matched": 40,
+      "trends": 0
+    },
+    {
+      "seed": 583321,
+      "count": 3000,
+      "cases": 40,
+      "mode": "packet",
+      "local": 40,
+      "ranked": 40,
+      "matched": 40,
+      "trends": 0
+    },
+    {
+      "seed": 583321,
+      "count": 3000,
+      "cases": 40,
+      "mode": "ramp",
+      "local": 40,
+      "ranked": 0,
+      "matched": 0,
+      "trends": 40
+    }
+  ]
+}

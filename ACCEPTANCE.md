@@ -23,6 +23,7 @@
 | 持续耗电 | 计算串联电阻、GPIO 偏置、仪表并联影响，分清不同测量电源 | `node triage-test.cjs`，`examples/standby.cir`、`examples/feather.enet` | 通过构造输入和公开支路复算，实板误差待测 |
 | 电池两端与供电能力 | 自动识别独立电阻网络，发现端口连接变化或触点容量不足时给出对应结果 | [复核方法](PREFLIGHT.md)、`node preflight-test.cjs` | 96 组参数变体和开路、并联、桥式、触点路径对照通过。仅为电路计算和软件测试 |
 | 供电通路自动追踪 | 不预填端点，检查两侧回流、旁路、共享负载。对比不同输入电压和转换效率 | [简化示例](examples/supply.enet)、`node supply-test.cjs`、`node desk-test.cjs offline/SenseQ.html` | 64 组改动网络名、位号和脚序的构造电路通过。版本、开关动作、额定值及同时负载需人工核实 |
+| 活动分组与前后对照 | 在合并间隔改变时核对组数和不变的电量，区别组频率与单组电量变化，保留其他活动 | [复现与局限](BURSTS.md)、[采样复算](validation/bursts-2.12.0.json)、[间隔对照](validation/cadence-2.12.0.json) | 7 份原始文件的组数和电量经 NumPy 校核，500 组随机积分、3500 份间隔构造对照。同均值演练中 75 µA 与 −75 µA 相抵，保留排查项 |
 | 周期耗电 | 带单位 CSV 按时间积分，识别 5 s 周期，与固件行号对应 | `node timing-test.cjs`，`examples/timer-simulated.cpp` | 演练基线 10 µA，活动增加 290 µA，均值 300 µA |
 | 公开仪表记录 | 大文件流式导入，单位确认，电量积分与等长时窗定位 | [七份真实采样与独立复算](METER_DATA.md)，`node verify-meters.cjs --saved` | 已复核 23,275,976 个点，七份都保留短脉冲告警，14585A 的秒、安培单位由使用者确认 |
 | 单变量复测 | 先给出 1～3 步，输入电压和电流后按证据调整，不把多项操作直接归因 | `node triage-test.cjs`，`planner-test.cjs` | 验证误差、撤销、历史、条件变化和恢复；不累加各次试验差值 |
@@ -42,6 +43,7 @@ node planner-test.cjs out/test-desk.html
 node intake-ui-test.cjs
 node field-ui-test.cjs
 node meter-ui-test.cjs out/test-desk.html
+node bursts-ui-test.cjs out/test-desk.html
 node project-ui-test.cjs out/test-desk.html
 node standby-ui-test.cjs out/test-desk.html
 node indicators-ui-test.cjs out/test-desk.html

@@ -5,20 +5,20 @@ const LogFile=(()=>{
  let running=null;
  function stop(){running?.abort()}
  function script(){
-  return "'use strict';\n"+createReadingBounds.toString()+'\n'+createMeterCSV.toString()+'\n'+createCurrentLog.toString()+'\n'+
+  return "'use strict';\n"+createReadingBounds.toString()+'\n'+createMeterCSV.toString()+'\n'+createBurstCharge.toString()+'\n'+createCurrentLog.toString()+'\n'+
    '('+(function(){
-    const C=createCurrentLog(createMeterCSV(),createReadingBounds());
+    const C=createCurrentLog(createMeterCSV(),createReadingBounds(),createBurstCharge());
     self.onmessage=async event=>{
-     const {file,threshold,keysightSA}=event.data;
+     const {file,threshold,keysightSA,joinMS}=event.data;
      try{
-      const log=await C.fromStream(file.name,file.stream(),threshold,{keysightSA,progress:n=>self.postMessage({count:n})});
+      const log=await C.fromStream(file.name,file.stream(),threshold,{keysightSA,joinMS,progress:n=>self.postMessage({count:n})});
       const s=log.series;
       self.postMessage({log},s.dense?[s.t.buffer,s.u.buffer]:[]);
      }catch(e){self.postMessage({error:e.message})}
     };
    }).toString()+')();';
  }
- async function read(file,threshold=null){
+ async function read(file,threshold=null,joinMS){
    if(!file)return null;
    stop();
    if(file.size>CurrentLog.maxBytes)throw Error('电流记录不能超过 128 MiB');
@@ -49,7 +49,7 @@ const LogFile=(()=>{
        const n=Math.min(100,Math.round(100*count/file.size));progress.value=n;
        label.textContent=n>=99?'正在计算时间加权均值和波形分段':'本地读取电流记录　'+n+'%';
      };
-     worker.postMessage({file,threshold,keysightSA});
+     worker.postMessage({file,threshold,keysightSA,joinMS});
     });
    }finally{
      worker?.terminate();if(url)URL.revokeObjectURL(url);

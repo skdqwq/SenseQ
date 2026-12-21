@@ -18,6 +18,9 @@ const Labbook=(()=>{
         b.from<0||b.to>b.from+z.width+1e-8||b.to<=b.from||b.to>r.duration+1e-8||!validReading(b.share)))
          throw Error('电量分段记录不完整，请重新导入原始 CSV');
    }
+   if(!(node?require('./bursts.js'):BurstCharge).valid(r))throw Error('越阈分组与波形摘要不一致，请重新导入原始 CSV。');
+   if(value.window&&(!finite(value.window.from)||value.window.from<0||value.window.to!=null&&
+    (!finite(value.window.to)||value.window.to<=value.window.from)))throw Error('波形截取范围无效。');
    return W.portable(value);
  }
  function firmware(value){
@@ -100,6 +103,15 @@ const Labbook=(()=>{
      const w=log.report;
      if(log.info?.assumption)lines.push('单位说明　'+esc(log.info.assumption)+'。','');
      lines.push('## 波形复核','',(log.synthetic?'合成演练　':'本地记录　')+esc(log.title)+'，窗口 '+val(w.duration,'s')+'，均值 '+val(w.mean)+'，低电流段 '+val(w.base)+'，活动额外贡献 '+val(w.excess)+'。','');
+     const g=w.bursts;
+     if(g?.state==='dense')lines.push('越阈片段超过 '+g.limit+'，仅保留全段积分与原始统计，请缩短窗口。','');
+     if(g?.state==='ok'){
+       lines.push('### 哪些活动占了电量','',w.count+' 个越阈片段，按不超过 '+val(g.joinMS,'ms')+' 的间隔合为 '+g.count+' 组。每组平均额外电量 '+val(g.per,'µC')+'，合计 '+val(g.q,'µC')+'。仅计算越阈期间相对低电流段均值的增量，组数不能直接当作唤醒次数。','');
+       lines.push('改变合并间隔　'+g.variations.map(v=>val(v.ms,'ms')+' 有 '+v.count+' 组').join('，')+'。'+(g.stable===false?'分组对间隔敏感，请对照同步信号。':''),'');
+       if(g.trend)lines.push('组间隔逐渐'+(g.trend.delta>0?'增加':'缩短')+'，拟合首尾相差 '+val(Math.abs(g.trend.delta)*1000,'ms')+'。分阶段查看，不推荐固定间隔。','');
+       for(const t of g.periods)lines.push('- 连续组间隔约 '+val(t.period*1000,'ms')+'，'+t.runs+' 串共 '+t.count+' 组。折合 '+val(t.ua)+'。回看原始记录 '+val((log.window?.from||0)+t.example.from,'s')+' 至 '+val((log.window?.from||0)+t.example.to,'s')+'。');
+       lines.push('- 其余 '+g.rest.count+' 组折合 '+val(g.rest.q/w.duration)+'。分组不改变采样质量判断。','');
+     }
      if(w.period)lines.push('平均间隔 '+val(w.period,'s')+'。','');
      if(w.windows?.top?.length){
        const x=w.windows.top[0],offset=log.window?.from??0;
@@ -109,6 +121,10 @@ const Labbook=(()=>{
      if(plan.comparison){
        const a=plan.comparison;
        lines.push((a.synthetic?'演练对照　':'采样对照　')+val(a.before)+' → '+val(a.after)+'，前减后为 '+val(a.delta)+'，两次误差之和 '+val(a.bound)+'。',a.split?'低电流段贡献变化 '+val(a.baseline)+'，高电流段贡献变化 '+val(a.activity)+'。':'未拆分贡献。',esc(a.note),'');
+       if(a.bursts){
+         const g=a.bursts;
+         lines.push('按相同阈值作算术分解，正值表示减少。低段均值变化 '+val(g.baseline)+'，组频率变化 '+val(g.frequency)+'，单组电量变化 '+val(g.charge)+'，合计 '+val(g.net)+'。不能据此单独确认因果。'+(g.sensitive?'分组间隔需要复核。':''),'');
+       }
        if(a.problems.length)lines.push(...a.problems.map(t=>'- '+esc(t)),'');
        if(a.used)lines.push('对照后'+compareTarget(a)+'。','');
      }

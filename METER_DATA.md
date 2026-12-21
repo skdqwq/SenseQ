@@ -4,6 +4,10 @@
 
 数据来自 xaver-zak 发布的 [OpenThread Sleepy End Device 数据集](https://github.com/xaver-zak/openthread-sleepy-device-power-consumption/tree/a3daa2934e9096a821c4158ce92ae907c8236561)。作者公布了 Nordic PPK2 和 Keysight N6705A / 14585A 采集的原始 CSV。SenseQ 对 7 份文件完整复算，共 23,275,976 个采样点。原始 CSV 约 524 MB，代码包内只保留[来源及指纹](validation/meter-inputs.json)、[分段与包络](validation/meter-results.json)及 [NumPy 独立复算](validation/meter-numpy.json)。这些数据的整理和改动遵循 [CC BY-SA 4.0](licenses/CC-BY-SA-4.0.txt)。
 
+## 对照任务日志
+
+[活动分组与逐组导出](BURSTS.md)在同一批记录上额外核对每组额外电量、组间隔及其对参数的敏感性，并用 NumPy 独立检查组数与积分。含短片段的记录保留原始质量告警。
+
 ## 合成波形
 
 给自行生成的 CSV 添加独立注释行 `# SenseQ: synthetic`，例如

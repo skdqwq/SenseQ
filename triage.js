@@ -52,16 +52,18 @@ const Triage=(()=>{
    });
    if(w){
     const matched=fw?.synthetic&&!log.synthetic?[]:clock.match(w,fw),m=matched[0],simulation=!!log.synthetic;
+    const focus=(node?require('./bursts.js'):BurstCharge).lead(w.bursts),start=log.window?.from||0;
+    const right=focus?' 可先对照原文件 '+unit(start+focus.from,'s')+' 至 '+unit(start+focus.to,'s')+' 的同步记录。':'';
     const signal='平均 '+UA(w.mean)+'，低电流段 '+UA(w.base)+'，活动额外贡献 '+UA(w.excess)+'。';
     if(w.kind==='review'||w.points<10||w.edge)add('quality',fingerprint(w),2,{
-      title:'先复核采样窗口',label:'采样质量',points:[log.title],why:signal+(w.warnings[0]||'样本不足或高电流段被截断。'),
+      title:'先复核采样窗口',label:'采样质量',points:[log.title],why:signal+(w.warnings[0]||'样本不足或高电流段被截断。')+right,
       test:'检查采样频率、正负方向和窗口边界，让峰值完整落在记录内。',expected:'重新导入足够长的完整记录，再比较改善幅度。',action:'wave',simulation
     });
     else if(w.kind==='periodic'||w.kind==='pulse'||(w.regular&&finite(p.budget)&&w.excess>p.budget)){
      add('wave',fingerprint([w,matched]),4,{
       title:m?'对照源文件第 '+m.line+' 行的定时唤醒':w.period?'先查每 '+fmt(w.period,4)+' s 的活动':'先定位高电流段',
       label:'周期与活动',points:[log.title,m&&fw.name],path:[unit(w.period,'s'),m&&('L'+m.line)].filter(Boolean),
-      why:signal+(m?'波形间隔 '+unit(w.period,'s')+'，源码定时 '+unit(m.seconds,'s')+'。时间接近只能作为线索。':'先把波峰时间与外设和唤醒日志对齐。'),
+      why:signal+(m?'波形间隔 '+unit(w.period,'s')+'，源码定时 '+unit(m.seconds,'s')+'。时间接近只能作为线索。':'先把波峰时间与外设和唤醒日志对齐。')+right,
       test:'保持测量位置和窗口一致，只调整一个允许改变的唤醒条件，导入对照 CSV。',
       expected:'比较峰值间隔、低电流段和加权均值。确认系统仍完成规定的工作。',matches:matched,simulation,action:'wave',wave:w.kind
      });
@@ -297,7 +299,13 @@ const Triage=(()=>{
       if(ev){s.assessment=ev;s.index=latestEntry.i}
       if(s.kind==='wave'&&comparison?.used&&(!s.simulation||lab)){
         const v=comparison.verdict,explains=comparison.split&&comparison.activity>comparison.bound;
-        s.state=v==='lower'&&explains?'support':v==='same'?'lower':v==='higher'?'opposite':'uncertain';
+        s.state=comparison.offset?'uncertain':v==='lower'&&explains?'support':v==='same'?'lower':v==='higher'?'opposite':'uncertain';
+        if(comparison.offset){
+          s.title='活动频率和单组电量相互抵消，继续核对';
+          const g=comparison.bursts;
+          s.why='按前减后计算，组频率变化折合 '+UA(g.frequency)+'，单组电量变化折合 '+UA(g.charge)+'。这是账面分解，只用于选择复测。';
+          s.test='将两段记录对齐到相同任务的开始时刻，检查活动时长、峰值与完成的工作量。';
+        }
         s.status=labels[s.state];s.assessment={state:s.state,label:s.status,delta:comparison.delta,
          message:comparison.note+'周期匹配不能证明具体唤醒源。'};
       }

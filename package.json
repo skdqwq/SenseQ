@@ -1,12 +1,12 @@
 {
  "name":"senseq",
- "version":"2.18.0",
+ "version":"2.19.0",
  "description":"Single-board low-power troubleshooting CLI for JLCEDA Pro",
  "private":true,
  "license":"MIT",
  "engines":{"node":">=24"},
  "scripts":{
-  "test":"node loss-test.cjs && node online-mode-test.cjs && node assembly-delta-test.cjs && node assembly-test.cjs && node verify.cjs && node project-files-test.cjs && node standby-test.cjs && node verify-offline.cjs",
+  "test":"node workbench-test.cjs && node resistor-trial-test.cjs && node loss-test.cjs && node online-mode-test.cjs && node assembly-delta-test.cjs && node assembly-test.cjs && node verify.cjs && node project-files-test.cjs && node standby-test.cjs && node verify-offline.cjs",
   "project-ui":"node project-ui-test.cjs offline/SenseQ.html",
   "native":"node verify-native.cjs && node verify-assembly-native.cjs",
   "assembly":"node senseq.cjs --assembly --demo out/Assembly.html",
@@ -14,6 +14,8 @@
   "assembly-ui":"node assembly-ui-test.cjs offline/Assembly.html && node assembly-delta-ui-test.cjs offline/Assembly.html",
   "verify-loss":"node loss-test.cjs && node verify-loss.cjs",
   "loss-ui":"node loss-ui-test.cjs offline/SenseQ.html",
+  "workbench-ui":"node workbench-ui-test.cjs offline/SenseQ.html",
+  "verify-workbench":"node workbench-test.cjs && node resistor-trial-test.cjs && node workbench-ui-test.cjs offline/SenseQ.html",
   "verify-delta":"node assembly-delta-test.cjs && node verify-delta.cjs",
   "demo":"node senseq.cjs --demo out/SenseQ.html"
  }

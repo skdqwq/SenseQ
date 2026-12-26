@@ -1,0 +1,185 @@
+{
+  "version": "2.19.0",
+  "input": "examples/twin/SQ02",
+  "scope": "本机离线的浏览器回放。原理图来自仓库的嘉立创 EDA 工程。电压、待机目标和测点值均为构造条件。未运行原生 DRC，未测量实板或人工用时。",
+  "runtime": {
+    "node": "v24.22.3",
+    "playwright": "1.62.1",
+    "engine": "Microsoft Edge headless",
+    "network": "offline"
+  },
+  "method": "以工程导入完成为起点，到应用 TP3.1 电位为止。只计界面任务按钮和弹窗。导出、文件选择、输入按键及测试脚本的断言步骤均不计。两版的网表和电阻下限计算凭据逐项相同。",
+  "replay": [
+    {
+      "version": "2.18.0",
+      "viewerSHA256": "37cb9e85c0fe265352e2dfc882cde90dedcad9245967057c136f51a1f8990241",
+      "fields": 3,
+      "presses": 4,
+      "dialogs": 2,
+      "actions": [
+        {
+          "button": "plLossOpen",
+          "title": "核对功耗下限",
+          "dialog": true
+        },
+        {
+          "field": "lfGoal",
+          "value": 150
+        },
+        {
+          "field": "lfV",
+          "value": 3.3
+        },
+        {
+          "button": "plLossSave",
+          "title": "应用到排查清单",
+          "dialog": false
+        },
+        {
+          "button": "plLossNext",
+          "title": "补充电位",
+          "dialog": true
+        },
+        {
+          "field": "lfValue0",
+          "value": 0.642
+        },
+        {
+          "button": "plLossSave",
+          "title": "应用到排查清单",
+          "dialog": false
+        }
+      ],
+      "baseUA": 9.885988598,
+      "floorUA": 241.946513599,
+      "targetUA": 150,
+      "state": "over",
+      "singleChangeInsufficient": [
+        "R1"
+      ]
+    },
+    {
+      "version": "2.19.0",
+      "viewerSHA256": "d13f585bd1a1a7866d74aca83167f8c2d9c95b7df784b14a5d743b8aff4e8291",
+      "fields": 3,
+      "presses": 2,
+      "dialogs": 0,
+      "actions": [
+        {
+          "field": "lfFastGoal",
+          "value": 150
+        },
+        {
+          "field": "lfFastV",
+          "value": 3.3
+        },
+        {
+          "button": "plLossFast",
+          "title": "核对目标",
+          "dialog": false
+        },
+        {
+          "field": "lfProbe",
+          "value": 0.642
+        },
+        {
+          "button": "plLossKeep",
+          "title": "加入本次试算",
+          "dialog": false
+        }
+      ],
+      "baseUA": 9.885988598,
+      "floorUA": 241.946513599,
+      "targetUA": 150,
+      "state": "over",
+      "singleChangeInsufficient": [
+        "R1"
+      ]
+    }
+  ],
+  "browser": {
+    "widths": [
+      320,
+      360,
+      390,
+      428,
+      650,
+      660,
+      768,
+      820,
+      845,
+      900,
+      1020,
+      1024,
+      1180,
+      1366,
+      1440
+    ],
+    "pages": {
+      "cases": 21,
+      "views": 164,
+      "widths": [
+        1370,
+        360,
+        768
+      ],
+      "screens": 492
+    },
+    "scope": {
+      "publicTraces": 7,
+      "beforeSeconds": 20,
+      "afterSeconds": [
+        20,
+        11
+      ],
+      "differentBucketWidths": true
+    },
+    "http": 0,
+    "pageErrors": 0,
+    "checks": "print visibility, saved vs draft, load conditions, view menu, resume file, scope cursor, embedded project, drag, folder, retry, active board, search, pin, tolerance, energy, resistor trials, undo, restore, stale reads"
+  },
+  "browserScope": "15 种宽度复核重点步骤。另遍历全部案例视图，在 3 种宽度核查内容、导航、重复 ID、错误提示和整页横向溢出。仅验证模拟视口。",
+  "power": {
+    "inputs": {
+      "good": 29,
+      "bad": 31
+    },
+    "checked": 1680,
+    "bound": {
+      "days": 180,
+      "capacityMAh": 600,
+      "usablePct": 80,
+      "allocatedMAh": 480,
+      "minMAh": 569.584,
+      "daysMax": 151.69,
+      "over": true,
+      "shortMAh": 89.584
+    }
+  },
+  "powerScope": "输入单位与量纲、1,680 组非空待机结果的舍入边界、瞬时测点隔离、网表和工程文件夹读取。bound 对应 power-off 工程的构造目标。",
+  "trial": {
+    "mutation": {
+      "hashes": {
+        "SQ02/SQ02.eprj3": "ff7164b9cfb05e3e691ce1f2cc314ae0700f93f83e7e74ed69babf8ad2ce4481",
+        "SQ02/sch/Schematic1/P1.esch2": "0a3c99e38bfd7afbd8b113a9508f9d1d59f83cb8eeae4c5b4b992b40537dfc08"
+      },
+      "component": "R2",
+      "originalOhms": 9100,
+      "copyOhms": 22000,
+      "originalUA": 241.946513599,
+      "modifiedFileUA": 105.874660303,
+      "predictedUA": 105.874660303,
+      "assumeSamePins": [
+        {
+          "pin": "TP3.1",
+          "v": 0.642,
+          "errorMV": 2
+        }
+      ],
+      "freePinsUA": 9.885988598
+    },
+    "dividerCases": 33,
+    "cli": 6
+  },
+  "trialScope": "在内存副本中修改 .esch2 的 R2 后重新读取，比较相同假设测点下的结果。另验证单臂和双臂分压改值，核对电流下限、标称分压和等效源阻抗。CLI 记录含成功与预期拒绝。"
+}

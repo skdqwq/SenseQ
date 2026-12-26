@@ -17,14 +17,20 @@
  const metrics=items=>'<div class="metrics">'+items.map(([label,v,tip,css])=>'<div class="metric"><small>'+h(label)+'</small><b class="'+(css||'')+'">'+h(v)+'</b>'+(tip?'<small>'+h(tip)+'</small>':'')+'</div>').join('')+'</div>';
  const rows=(ths,trs)=>'<div class="table"><table><thead><tr>'+ths.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+trs.map(t=>'<tr>'+t.map(y=>'<td>'+y+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  const hero=(k,t,b)=>'<section class="hero"><div class="eyebrow">'+k+'</div><h2>'+t+'</h2>'+b+'</section>';
- const stack=a=>'<div class="stack">'+a.map(([label,v],i)=>'<div><i>'+(i+1)+'</i><div><h3>'+label+'</h3><p>'+v+'</p></div></div>').join('')+'</div>';
+ const stack=a=>'<div class="stack">'+a.map(([label,v],i)=>'<div><i>'+String(i+1).padStart(2,'0')+'</i><div><h3>'+label+'</h3><p>'+v+'</p></div></div>').join('')+'</div>';
  const more=(k,v,opened=false)=>'<details'+(opened?' open':'')+'><summary>'+k+'</summary>'+v+'</details>';
  const ext=(url,t)=>/^https:\/\//i.test(url)?'<a target="_blank" rel="noreferrer noopener" href="'+h(url)+'">'+h(t)+' ↗</a>':h(t);
- const field=(id,name,v='',placeholder='',kind='number')=>'<label>'+h(name)+'<input type="'+kind+'" '+(kind==='number'?'step="any" ':'')+'id="'+id+'" value="'+h(v)+'" placeholder="'+h(placeholder)+'"></label>';
+ const field=(id,name,v='',placeholder='',kind='number')=>{
+  const unit=kind==='number'&&DeskUnits.kind(id);
+  return '<label>'+h(name)+'<input '+(unit?'type="text" data-unit="'+unit+'" autocomplete="off" spellcheck="false" inputmode="decimal" ':'type="'+kind+'" '+(kind==='number'?'step="any" ':''))+'id="'+id+'" value="'+h(v)+'" placeholder="'+h(placeholder)+'"></label>';
+ };
  const fields=(...vs)=>'<div class="fields">'+vs.join('')+'</div>';
  const option=(v,s,which)=>'<option value="'+h(v)+'"'+(String(v)===String(which)?' selected':'')+'>'+h(s)+'</option>';
  const pick=(id,name,arr,sel)=>'<label>'+h(name)+'<select id="'+id+'">'+arr.map(t=>option(t[0],t[1],sel)).join('')+'</select></label>';
- const number=id=>{if(!$(id))return null;if($(id).validity.badInput)throw Error('请核对数字格式');const v=$(id).value.trim();if(v==='')return null;if(!isnum(+v))throw Error('需要数值');return +v};
+ const number=id=>{if(!$(id))return null;if($(id).validity.badInput)throw Error('请核对数字格式');const v=$(id).value.trim();if(v==='')return null;
+   const unit=$(id).dataset.unit;
+   if(unit)return DeskUnits.parse(v,unit,$(id).labels?.[0]?.firstChild?.textContent?.trim()||'数值');
+   if(!isnum(+v))throw Error('需要数值');return +v};
  const tsv=ob=>JSON.stringify(ob,null,2);
  let item,env,result,baseline,mode='diagnose',experiment={},draftTrace=0,sim=false,fieldMode=false,compareNote='',timer,ready=false;
  let imported=pack.imported||null,cache=new Map();
@@ -34,7 +40,8 @@
  let pending=null,projectTicket=0;
  const logicUI=LogicUI({$,h,u,num,UA,text,card,box,btn,pick,rows,more,field,actions,number,download,showDialog});
  const burstUI=BurstsUI({num,u,UA,h,card,text,box,more,rows,btn,fields,field,actions});
- const workspace=PlannerUI({burstUI,$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
+ const scope=ScopeUI(num);
+ const workspace=PlannerUI({scope,burstUI,$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,
     read:()=>({item,env,result,sim,log:logs.get(item.id),fw:files.get(item.id),mode}),
     setLog:x=>logs.set(item.id,x||null),
     setFW:x=>files.set(item.id,x||null),
@@ -46,6 +53,39 @@
     refresh:()=>render(),config:()=>config(),jump:id=>go(id),change:(next,reset=false,manual=false)=>{if(reset)next=edits(next);update(next,'已按当前工况复算',!reset&&!manual)}
  });
  const revisions=RevisionUI({$,h,short,btn,card,tag,text,actions,more,rows,pack,go,download,showError,showDialog,toast,read:()=>({item,result,env,mode}),refresh:next=>{mode=next;render()}});
+
+ // One prior import is kept only for this tab's lifetime. Keep the
+ // measurement book, comparison and raw input together when switching.
+ let prior=null;
+ function park(reset=false){
+   if(!imported)return null;
+   const active=imported===item;
+   if(active&&mode==='diagnose')capture();
+   return {item:imported,reset,view:active?mode:'plan',trace:active?draftTrace:0,
+    state:active?cl({env,experiment,sim,fieldMode}):cache.get('input'),
+    log:logs.get('input'),fw:files.get('input'),book:workspace.snapshot('input'),
+    revision:revisions.forItem(imported)};
+ }
+ function replaceInput(source){
+   prior=park();
+   imported=source;
+ }
+ function swap(){
+   if(!prior)throw Error('本页没有可恢复的上一份工程。');
+   const next=prior;prior=park();imported=next.item;
+   if(next.state)cache.set('input',next.state);else cache.delete('input');
+   for(const [dict,data] of [[logs,next.log],[files,next.fw]]){
+    if(data===undefined)dict.delete('input');else dict.set('input',data);
+   }
+   workspace.restore('input',next.book);
+   revisions.set(imported,next.revision);
+   if($('panel').open)$('panel').close();
+   go('input');mode=next.view;draftTrace=next.trace;
+   render();toast('已切回 '+imported.name+'，按这份工程的条件复算');
+ }
+ const wb=Workbench({$,h,short,btn,pack,read:()=>({item,imported,prior,mode,result}),
+   showDialog,go,swap,openFile,openProject,revision:f=>/\.eprj[23]$/i.test(f.name)?projectHelp(f,true):revisions.open(f),loadWave,showError,
+   ticket:()=>{const id=++projectTicket;revisions.cancelRead();return {current:()=>id===projectTicket}}});
  function clicked(k){return pack.examples.find(q=>q.id===k)||imported}
  function showError(e){
    const el=$('panel').open?$('derror'):$('error');el.textContent=e.message||String(e);el.hidden=false;el.scrollIntoView({block:'nearest'});
@@ -54,7 +94,8 @@
  function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{t.hidden=true},3300)}
  function go(k,same=false){
    const next=clicked(k);if(!next)return;
-   pending=null;projectTicket++;
+   wb.invalidate();if(ready)wb.leaving();
+   pending=null;projectTicket++;revisions.cancelRead();
    LogFile.stop();
    clearTimeout(timer);$('toast').hidden=true;
    const copy=cl(next.env),stored=same?null:cache.get(k);
@@ -76,6 +117,10 @@
  }
  function remember(){cache.set(item.id,cl({env,experiment,sim,fieldMode}))}
  function update(next,note='已按新条件复算',keep=false){
+   if(ResistorTrial.changed(env,next)){
+    delete next.resistorTrial;
+    note='工况改变，已移除旧的阻值对照并复算。';
+   }
    const r=Sense.run(item.raw,next,pack);workspace.beforeUpdate(r,next);result=r;env=next;compareNote=note;
    if(!keep){experiment={};fieldMode=false;sim=false;draftTrace=0}
    remember();if($('panel').open)$('panel').close();render();if(note)toast(note);
@@ -85,20 +130,26 @@
   if(!$('panel').open)$('panel').showModal();$('panel').scrollTop=0;
  }
  function menu(){
-   const a=[...(imported?[imported]:[]),...pack.examples];
-   $('scenes').innerHTML=a.map((e,i)=>(e.id==='risk'?'<div class="divider">扩展复核</div>':'')+'<button data-act="go" data-key="'+e.id+'" class="'+(e.id===item.id?'chosen':'')+'" aria-pressed="'+(e.id===item.id)+'"><span>'+(e.id==='input'?'◎':('0'+(pack.examples.indexOf(e)+1)).slice(-2))+'</span>'+short(e.name,34)+'</button>').join('');
-   $('picker').innerHTML=a.map(e=>option(e.id,e.name,item.id)).join('');
+   wb.menu();
+   $('picker').innerHTML=wb.picker(item,imported,option);
    if(mode==='connections'&&!explorer.enabled())mode='plan';
    $('tabs').innerHTML=Object.entries(tabs).filter(([k])=>k!=='connections'||explorer.enabled()).map(([k,n])=>btn('tab',n,(mode===k?'chosen':''),k)).join('');
  }
  function render(){
    clear();menu();
    const a=result.analysis,c=a.circuit,k=item.drc;
-   const ids=c.format==='SPICE'?'SPICE':item.raw?.format==='EAGLE-projection'?'EAGLE 连接摘录':item.id==='input'?'本地输入':'';
-   $('title').innerHTML='<div class="between"><div><div class="eyebrow">'+h(item.caption)+'</div><h1>'+short(item.name,82)+'</h1><div class="row"><span class="help">'+c.totals.components+' 个元件 · '+c.nodes.length+' 个网络'+(ids?' · '+h(ids):'')+'</span>'+(k?tag(k.passed?'ok':'ask','原生原理图检查 '+k.issues.length+' 条'):'')+(tsv(env)!==tsv(item.env)?tag('ask','已调整条件'):'')+'</div></div>'+actions(btn('reset','重置'),btn('config',result.mux?'组合条件':'设置工况','primary'))+'</div>';
+   const ids=c.format==='SPICE'?'SPICE':item.raw?.format==='EAGLE-projection'?'EAGLE 连接摘录':'';
+   const changed=tsv(env)!==tsv(item.env);
+   const caption=item.caption==='本地网表'&&c.format==='JLCEDA'?'嘉立创 EDA 网表':item.caption;
+   const meta=[caption,c.totals.components+' 个元件',c.nodes.length+' 个网络',ids].filter(Boolean);
+   $('title').innerHTML='<div class="between"><div><div class="wb-name"><h1>'+short(item.name,82)+'</h1></div>'+
+    '<div class="row wb-meta">'+meta.map(t=>'<span class="help">'+h(t)+'</span>').join('')+
+    (k?tag(k.passed?'ok':'ask','原生原理图检查 '+k.issues.length+' 条'):'')+(changed?tag('ask','已调整条件'):'')+'</div></div>'+
+    actions(btn('reset','重置'),btn('config',result.mux?'组合条件':'设置工况','primary'))+'</div>';
    if(item.project)$('title').innerHTML+=explorer.notice();
    const content=mode==='connections'?explorer.draw():mode==='revision'?revisions.draw():mode==='plan'?workspace.draw():mode==='models'?models():mode==='wave'?waveView():mode==='coverage'?coverage():mode==='review'?review():desk();
    $('main').innerHTML=content;
+   wb.finish();
    if(mode==='diagnose'&&$('measureResult'))feedback();
    ready=true;
  }
@@ -382,22 +433,7 @@
   if(act==='waveDesk'){mode='plan';render();window.scrollTo(0,0);return}
   mode='wave';render()
  }
- function plotWave(r){
-  const min=Math.min(0,r.floor),max=Math.max(1,r.peak),height=Math.max(1,max-min),X=i=>67+640*i/r.bucket.length,Y=x=>213-(x-min)*177/height;
-  let v='<svg class="bode" viewBox="0 0 741 255" role="img" aria-label="采样电流最小最大值包络，横轴为秒"><g fill="#426764" font-size="12">';
-  if(r.windows?.top?.length){
-   const x=67+640*r.windows.top[0].from/r.duration,range=640*r.windows.width/r.duration;
-   v+='<rect x="'+x+'" y="35" width="'+Math.max(2,range)+'" height="178" fill="#fac261" opacity=".42"/><path d="M'+(x+range/2-6)+' 22h12l-6 9Z" fill="#c46b20"/>';
-  }
-  for(let i=0;i<=4;i++){
-   const t=r.duration*i/4,x=67+640*i/4,y=213-i*177/4;
-   v+='<path d="M67 '+y+' H707 M'+x+' 35V213" stroke="#e0eae7"/><text x="57" y="'+(y+4)+'" text-anchor="end">'+num(min+height*i/4,2)+'</text><text x="'+x+'" y="233" text-anchor="middle">'+num(t,4)+'</text>';
-  }
-  const d=r.bucket.map((b,i)=>(i?'V'+num(Y(b.min)):'M'+num(X(i))+' '+num(Y(b.min)))+' V'+num(Y(b.max))+' H'+num(X(i+1))).join(' ');
-  v+='<text x="15" y="18">µA</text><text x="387" y="252" text-anchor="middle">时间 (s)</text></g><path d="'+d+'" stroke="#09745f" stroke-width="1.9" fill="none"/>';
-  if(r.threshold>=min&&r.threshold<=max)v+='<path d="M67 '+Y(r.threshold)+' H707" stroke="#a75b11" stroke-width="1.4" stroke-dasharray="6 5"/>';
-  return '<div class="graph">'+v+'</svg></div>';
- }
+ function plotWave(r){return scope.render(r,null,'detail')}
  function rankedWindows(r,offset=0,editable=false){
    const z=r.windows;if(!z?.top?.length)return '';
    const table=rows(['距记录起点 (s)','段内均值','电量 (µAh)','占全段电量',...(editable?['查看']:[])],z.top.map((v,i)=>[
@@ -437,7 +473,7 @@
     (r.kind==='review'&&r.windows?.top?.length?text('可先回看电量最大的完整时窗。当前均值为采样积分，质量告警未解除，暂不写入休眠预算。'):'')+
     actions(btn('waveDesk','回到排障工作台'),btn('captures','查看公开采样对照'),...(item.id==='timed'&&log.synthetic&&!log.info?.declaredSynthetic?[btn('plCostPair','演练同均值对照')]:[])));
   const detail=card('电流随时间的变化',metrics([['时间加权均值',UA(r.mean)],['低电流段均值',UA(r.base)],['高电流段额外占比',u(r.share,'%',1)],['稳定间隔',u(r.period,'s',4)]])+
-   plotWave(r)+text('时长 '+u(r.duration,'s',4)+'，'+r.points+' 个采样点，电量积分 '+u(r.chargeUAh,'µAh',5)+'。绿色为分段包络，橙色虚线为区分阈值。')+
+   plotWave(r)+text('时长 '+u(r.duration,'s',4)+'，'+r.points+' 个采样点，电量积分 '+u(r.chargeUAh,'µAh',5)+'。青色为分段包络，橙色虚线标出图内的分段阈值。')+
    metrics([['高电流段',r.count+' 次'],['时间占比',u(100*r.highFraction,'%',2)],['峰值',UA(r.peak)],['相对基线增加',UA(r.excess)]])+
    text('额外占比用高电流段相对低电流段均值的增加量计算。低电流段不必然等于深睡。')+
    (log.window?box('已截取原始记录的 '+num(log.window.from,8)+' 至 '+num(log.window.to??log.window.from+r.duration,8)+' s。图上时间从当前窗口起点开始。'+btn('plRangeAll','恢复全段','linkbtn')):'')+
@@ -523,12 +559,22 @@
    '<div class="actions"><a id="benchOpen" target="_blank" rel="noopener" href="'+h(url)+'">打开反查页 ↗</a><a id="benchSave" download="SenseQ-Assembly.html" href="'+h(url)+'">保存离线 HTML</a></div>');
   $('panel').addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),1500),{once:true});
  }
+ function projectHelp(file,second=false){
+   const old=/\.eprj2$/i.test(file.name);
+   const plain=old?'当前仅直读专业版 .eprj3 文件夹。这份旧版工程可在嘉立创 EDA 中导出 .enet 原理图网表，再选择网表。':
+    '单独选择 .eprj3 只能读到目录。请返回上一级，选择同时含入口文件和 sch 子目录的工程文件夹。';
+   const diagram=old?'':'<div class="wb-path"><b>选择这一层 · 工程文件夹</b>\n├─ '+short(file.name,64)+'\n└─ sch / 原理图 / 图页.esch2</div>';
+   showDialog(old?'请导出原理图网表':'还需要原理图文件夹','<div class="wb-help">'+text(plain)+diagram+
+     actions(old?'':btn('folder',second?'打开新版工程文件夹':'打开工程文件夹','primary',second?'second':''),btn(second?'wbRevisionFile':'open',second?'选择新版 .enet':'选择 .enet 网表',old?'primary':''))+
+     text('原来的排查记录仍在。本页只在本机计算。浏览器的文件选择提示不会把工程发送到服务器。')+'</div>');
+ }
  function guide(){
-   showDialog('怎样用自己的板子验证',stack([
+   showDialog('使用说明',(!imported?actions(btn('wbTry','试用 SQ02 工程','primary'),btn('resume','恢复排查记录')):'')+stack([
     ['从单板开始','在嘉立创 EDA 专业版导出 JLCEDA 格式的原理图网表 .enet，再点“导入网表”。可直接拖入文件。也可拖入 SenseQ 交样页生成的原始 ZIP，同时加载网表和工况。不会修改原工程。'],
-    ['只补充真实工况','先看自动识别到的引脚和路径。填入独立电源的常态与休眠电压、测量电源、GPIO 偏置。电源高阻时不能当成 0 V。'],
+    ['先核对供电和待机目标','核对正端和参考端，再填目标与端间电压。支持 0.15 mA、3300 mV 等写法。有电池和常接支路时，也可选“按待机天数”。试算后点确认应用，导出记录只含已应用的条件。'],
+    ['查找测点','点击引脚或电阻位号，核对网络和同网端点。回到排查清单后填写同一工况的电位。不要把未知或高阻的引脚当成 0 V。'],
     ['用读数筛掉错误猜测','保持供电和测量时段一致，单独改变允许的一个条件并复测。先看电压，再比较电流差额。所有数字都可以留空。'],
-    ['导出并恢复本次排障','导出记录带有工况、原始网表和读数。下次用“导入网表”打开 JSON 即可重新计算。未导出的修改只留在当前页。分享前请删除敏感信息。']
+    ['导出并恢复本次排障','导出记录带有工况、原始网表和读数。下次直接拖入 JSON 记录即可恢复并重新计算。未导出的修改只留在当前页。分享前请删除敏感信息。']
    ])+
    '<h3>直接读取 .eprj3</h3>'+text('单个入口文件没有完整连线。请先保存工程，再选直接含 .eprj3 和 sch 子目录的工程文件夹。浏览器可能提示“上传”，本页仅在本机读取索引和所选原理图的 .esch2。不会读取 PCB、程序和附件内容。')+
    actions(btn('folder','打开工程文件夹','primary'))+
@@ -542,11 +588,13 @@
    const url=URL.createObjectURL(new Blob([content],{type:type+';charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=filename;
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
- async function openProject(files,second){
+ async function openProject(files,second,teaching=false){
    const ticket=++projectTicket,target=item;
-   const folder=await ProjectFiles.folder(files);
+   revisions.cancelRead();
+   let folder;
+   try{folder=await ProjectFiles.folder(files)}catch(e){if(ticket===projectTicket&&target===item)throw e;return}
    if(ticket!==projectTicket||target!==item)return;
-   const data={folder,ticket,target,second};
+   const data={folder,ticket,target,second,teaching};
    if(folder.list.length>1){
     pending=data;
     showDialog('选择要复核的原理图',text('每次只读取一份原理图，同一份原理图的图页合并分析。')+
@@ -554,43 +602,53 @@
       actions(btn('chooseProject','读取所选原理图','primary')));
    }else await useProject(data,0);
  }
- async function useProject({folder,ticket,target,second},i){
-   const {raw,project,notes}=await folder.read(folder.list[i]);
+ async function useProject({folder,ticket,target,second,teaching},i){
+   let page;
+   try{page=await folder.read(folder.list[i])}catch(e){if(ticket===projectTicket&&target===item&&(!second||mode==='revision'))throw e;return}
+   const {raw,project,notes}=page;
    if(ticket!==projectTicket||target!==item||(second&&mode!=='revision'))return;
    const name=folder.name;
    if(second){
     revisions.install(item,{name,raw,project});toast('已对比新版基础原理图，未运行原生 DRC');return;
    }
-   Sense.run(raw,{},pack);
-   imported={id:'input',name,raw,project,env:{},drc:null,notes,caption:'文件夹直读 · 未运行原生 DRC'};
+   const env=teaching?{budgetUA:150,lossFloor:{from:'DUT',ref:'GND',sourceV:3.3}}:{};
+   Sense.run(raw,env,pack);
+   replaceInput({id:'input',name,raw,project,env,drc:null,notes,teaching,
+    caption:teaching?'工程直读 · 假设工况，未运行原生 DRC':'文件夹直读 · 未运行原生 DRC'});
    go('input',true);
-   toast('已读取 '+project.pages.length+' 页原理图。请核对工况与引脚。');
+   toast(teaching?'已从 SQ02 工程复算，请试填引脚电位。':'已读取 '+project.pages.length+' 页原理图。请核对工况与引脚。');
  }
  $('panel').addEventListener('close',()=>{if(!$('panel').open)pending=null});
  async function openFile(file){
    if(!file)return;
-   projectTicket++;
+   const active=++projectTicket;pending=null;
+   wb.invalidate();revisions.cancelRead();
+   const readFile=async method=>{
+    try{return await file[method]()}catch(e){if(active===projectTicket)throw Error('文件无法读取，请确认仍在原位置后重选。')}
+   };
    if(/\.(csv|tsv)$/i.test(file.name)){await loadWave(file);return}
-   if(/\.eprj[23]$/i.test(file.name)){guide();return}
+   if(/\.eprj[23]$/i.test(file.name)){projectHelp(file);return}
    if(/\.zip$/i.test(file.name)){
     if(file.size>Intake.maxZip)throw Error('交样 ZIP 超出 19 MiB');
-    const take=Intake.open(new Uint8Array(await file.arrayBuffer()));
+    const buf=await readFile('arrayBuffer');if(active!==projectTicket)return;
+    const take=Intake.open(new Uint8Array(buf));
     const base=Sense.run(take.raw,take.env,pack);
     const book=Labbook.read();
     Triage.run(base,take.env,book);
-    imported={id:'input',name:take.id+'.zip',intakeId:take.id,raw:take.raw,env:take.env,drc:null,book,
-      caption:(take.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对'};
+    replaceInput({id:'input',name:take.id+'.zip',intakeId:take.id,raw:take.raw,env:take.env,drc:null,book,
+      caption:(take.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对'});
     go('input',true);
     toast(take.flags.length?'已载入。请复核名称是否包含私密信息或答案。':'已载入精简网表、读数和电源工况。');return;
    }
    const large=file.size>16777216;
    if(large&&(!/\.json$/i.test(file.name)||file.size>67108864))throw Error('网表限 16 MiB，可恢复记录限 64 MiB');
-   const raw=large?JSON.parse((await file.text()).replace(/^\uFEFF/,'')):CircuitIO.parse(await file.text(),file.name);
+   const contents=await readFile('text');if(active!==projectTicket)return;
+   const raw=large?JSON.parse(contents.replace(/^\uFEFF/,'')):CircuitIO.parse(contents,file.name);
    if(large&&!(raw?.session?.schema===2&&raw?.settings&&Sense.supports(raw.version)))throw Error('普通网表限 16 MiB');
    if(Sense.supports(raw?.version)&&raw.settings){
     if(!raw.session||![1,2].includes(raw.session.schema))throw Error('该文件是只读结果。请使用工作台导出的可恢复记录或导入原网表。');
     const v=raw.session,ref=pack.examples.find(t=>t.id===v.id);
-    const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},drc:null,caption:'从本地记录恢复 · 未重新运行原生检查'};
+    const source=ref||{id:'input',intakeId:raw.intakeId,raw:v.raw,name:String(v.name||file.name),env:{},teaching:v.teaching===true,drc:null,caption:v.teaching===true?'从演练记录恢复 · 条件为假设':'从本地记录恢复 · 未重新运行原生检查'};
     if(!ref&&(!v.raw||v.id!=='input'||raw.settings.mux))throw Error('缺少可恢复的原网表');
     if(!ref&&v.initial&&typeof v.initial==='object'&&!v.initial.mux)source.env=v.initial;
     const checked=Sense.run(source.raw,raw.settings,pack);Sense.run(source.raw,source.env,pack);
@@ -613,7 +671,7 @@
      Revision.compare(source.raw,v.revision.raw,raw.settings,pack,{batteryV:v.revision.batteryV});
     }
     revisions.set(source,v.revision);
-    if(!ref)imported=source;
+    if(!ref)replaceInput(source);
     cache.set(source.id,{env:raw.settings,experiment:readings,sim:v.sim===true,fieldMode:false});
     logs.set(source.id,restoreLog);files.set(source.id,restoreFW);
     workspace.restore(source.id,restoreBook);
@@ -622,9 +680,9 @@
     mode=Object.hasOwn(tabs,v.view)&&v.view!=='models'?v.view:'diagnose';
     render();toast('已从本地记录恢复并复算。未核验读数来源。');return;
    }
-   const incoming={id:'input',name:file.name,raw,env:{},drc:null,caption:'本地文件 · 未指定外部工况'};
+   const incoming={id:'input',name:file.name,raw,env:{},drc:null,caption:'本地网表'};
    Sense.run(raw,{},pack);
-   imported=incoming;go('input',true);toast('已载入网表。请核对自动发现的信号与电源。');
+   replaceInput(incoming);go('input',true);toast('已载入网表，请核对供电端');
  }
  function currentAction(act,x){
    const p=result.power.passive,next=cl(env);
@@ -649,24 +707,37 @@
    $('branchKey')?.scrollIntoView({block:'center'});
  }
 
- async function action(act,x){
+ async function action(act,x,trigger){
    clear();
    const d=()=>{$('panel').close()},form=$('panel').open;
    if(act==='close'){d();return}
+   if(act==='wbRevisionFile'){d();$('revFile').click();return}
+   if(act==='wbApplyExport'||act==='wbSavedExport'){
+    d();
+    if(act==='wbApplyExport'&&!workspace.commit())return;
+    return action(x,'confirmed-only');
+   }
+   if(act.startsWith('wb'))return wb.act(act,x);
+   if(form&&$('dbody').querySelector('.wb-tools')&&['print','export'].includes(act))d();
+   if(x!=='confirmed-only'&&['export','print','plMarkdown'].includes(act)&&workspace.pending()){
+    const verb=act==='print'?'打印':'导出';
+    return showDialog('有一组数值还在试算',text('这次输入还没有应用。可以把它加入排查清单，或只'+verb+'上一次确认的结果。')+
+     actions(btn('wbApplyExport','应用并'+verb,'primary',act),btn('wbSavedExport','只'+verb+'已确认的结果','',act)));
+   }
    if(act==='folder'){
     if(!('webkitdirectory' in $('projectDirectory')))throw Error('本浏览器不支持目录选择，请用新版 Edge 或 Chrome，或直接导入 .enet。');
     if(form)d();
     $('projectDirectory').dataset.role=x;$('projectDirectory').click();return;
    }
    if(act==='chooseProject'&&pending){const p=pending,i=+$('pfSelect').value;pending=null;d();await useProject(p,i);return}
-   if(act==='pfLocate'){explorer.locate(x);if(form)d();capture();mode='connections';render();window.scrollTo(0,0);return}
+   if(act==='pfLocate'){explorer.locate(x);if(trigger?.closest('#lfReport'))wb.pinFrom();if(form)d();capture();mode='connections';render();window.scrollTo(0,0);return}
    if(act.startsWith('pf'))return explorer.act(act,x);
    if(act.startsWith('rv'))return revisions.act(act,x);
    if(act.startsWith('pl')){await workspace.act(act,x);return}
    if(act.startsWith('wave')){handleWave(act);return}
    if(act==='fwLoad'){$('fwFile').click();return}
    if(act==='fwClear'){files.set(item.id,null);render();return}
-   if(act==='open'){if(form)d();$('load').click();return}
+   if(act==='open'||act==='resume'){if(form)d();$(act==='open'?'load':'recordFile').click();return}
    if(act==='assembly'){assemblyPage();return}
    if(act==='guide'){guide();return}
    if(act==='captures'){captures();return}
@@ -682,9 +753,17 @@
    }
    if(act==='applyJson'){const obj=JSON.parse($('dconfig').value);if(!obj||typeof obj!=='object'||Array.isArray(obj)||obj.mux)throw Error('需要当前工程的工况对象');update(obj);return}
    if(act==='savecfg'){download('SenseQ-conditions.json',tsv(env));return}
-   if(act==='go'){go(x);return}
-   if(act==='reset'){go(item.id,true);return}
-   if(act==='tab'){capture();mode=x;render();window.scrollTo(0,0);return}
+   if(act==='go'){if(form)d();go(x);return}
+   if(act==='reset'){
+    if(item===imported){
+     prior=park(true);
+     imported={...item};
+    }
+    go(item.id,true);
+    if(item===imported)toast('已重置，在「我的工程」中可撤销');
+    return;
+   }
+   if(act==='tab'){const previous=mode;wb.hide();capture();mode=x;render();if(!wb.pinBack(previous,x))window.scrollTo(0,0);return}
    if(act==='jumpMeasure'){$('record').scrollIntoView({block:'center'});$('u0').focus({preventScroll:true});return}
    if(act==='evidence'){$('chain').open=true;$('chain').scrollIntoView({block:'center'});return}
    if(act==='field'||act==='clearfield'){
@@ -699,7 +778,7 @@
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
     const pair=revisions.reportPair();
-    const session={schema:2,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),project:item.id==='input'?item.project:undefined,map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
+    const session={schema:2,teaching:item.teaching||undefined,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),project:item.id==='input'?item.project:undefined,map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
     const data={...Sense.summary(result),revision:pair?.report,intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
     let record=tsv(data);
@@ -740,7 +819,7 @@
     $('score').innerHTML=box((d.pass?'题目通过':'题目未通过')+'　'+h(d.message)+'。这里不核验模型身份。',d.pass?'ok':'risk')+rows(['组','结果','需核对'],d.rows.map(t=>[h(t.id),tag(t.pass?'ok':'risk',t.pass?'通过':'未通过'),h(t.issues.join('、')||'—')]));return
    }
  }
- document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b)action(b.dataset.act,b.dataset.key||'').catch(showError)});
+ document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b)action(b.dataset.act,b.dataset.key||'',b).catch(showError)});
  document.addEventListener('change',e=>{
    const t=e.target;
    try{
@@ -759,7 +838,7 @@
      clear();openProject(files,t.dataset.role==='second').catch(showError);return;
     }
     if(t.id==='revFile'){clear();projectTicket++;revisions.open(t.files[0]);t.value='';return}
-    if(t.id==='load'){openFile(t.files[0]).catch(showError);t.value=''}
+    if(t.id==='load'||t.id==='recordFile'){openFile(t.files[0]).catch(showError);t.value=''}
     if(t.id==='powerMode'){
      const sleep=t.value==='unknown'?{}:{VHOST:3.3,VSENS:t.value==='float'?null:t.value==='track'?3.3:0};
      update({...edits(cl(env)),sleep});
@@ -768,7 +847,6 @@
     if(t.id==='branchKey')currentAction('branch',t.value);
    }catch(e){showError(e)}
  });
- document.addEventListener('dragover',e=>e.preventDefault());
- document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer?.files?.[0]){const f=e.dataTransfer.files[0];if(mode==='revision'&&e.target.closest('#rvDrop')&&!result.mux&&result.analysis.circuit.format==='JLCEDA'&&!item.intakeId){revisions.open(f);return}(/\.(?:csv|tsv)$/i.test(f.name)?loadWave(f):openFile(f)).catch(showError)}});
+
  try{go(imported?'input':'timed')}catch(e){showError(e)}
 })();

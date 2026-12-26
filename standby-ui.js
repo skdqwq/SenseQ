@@ -24,7 +24,7 @@ function StandbyUI(api){
   const label=t.stressMarginUA<0?'已列负载超出预算':t.stressMarginUA===0?'预算用尽':'已列负载尚有余量';
   const chunks=[['res','常接电阻',t.stressUA],['quiet','其余常态',t.otherUA],['pulse','周期活动',t.activityUA]];
   const bar=chunks.filter(c=>c[2]>0).map(([cls,k,v])=>'<span class="sb-'+cls+'" style="width:'+share(v)+'%"></span>').join('');
-  return '<section class="sb-chart"><div class="between"><div><small>'+h(stress(t))+'　·　'+t.days+' 天</small><h3>'+h(signed(t.stressMarginUA))+'</h3></div>'+
+  return '<section class="sb-chart"><div class="between"><div><small>已列负载　'+h(stress(t))+'　·　'+t.days+' 天</small><h3>'+h(signed(t.stressMarginUA))+'</h3></div>'+
     '<div class="sb-amount"><b>平均上限 '+UA(t.budgetUA)+'</b><small>已列 '+UA(t.stressTotalUA)+'</small></div></div>'+
     '<div class="sb-bar" aria-hidden="true">'+bar+'<i style="left:calc('+share(t.budgetUA)+'% - 1px)"></i></div>'+
     '<div class="sb-legend">'+chunks.map(([cls,k,v])=>'<span><i class="sb-'+cls+'"></i>'+k+' <b>'+(v==null?'未知':UA(v))+'</b></span>').join('')+'</div>'+
@@ -85,6 +85,16 @@ function StandbyUI(api){
   if(a.count&&a.best.otherLimitUA>=0)return text('计入抽头漏电，最低支路电流候选留给其余常态电路合计约 <b>'+UA(a.best.otherLimitUA)+'</b>。'+(a.otherUA==null?'仍需测量。':''));
   return text(h(Reserve.lines(a)[0]));
  }
+ function conditions(t){
+  const f=pf().lossFloor;
+  if(!f?.horizon||!Number.isFinite(f.baseUA)||f.port.pa!==t.positive||f.port.pb!==t.negative||f.sourceV!==t.sourceV)return '';
+  const row=(name,condition,value)=>'<div><span>'+name+'</span><span>'+h(condition)+'</span><b>'+h(value)+'</b></div>';
+  const base=row('接线下限',V(f.sourceV)+' ±'+f.sourceErrorMV+' mV · 含阻值公差',LossFloor.down(f.baseUA,4)+' µA');
+  const nominal=row('标称估算',V(t.sourceV)+' · 标称阻值',UA(t.branchUA));
+  const changed=t.sourceV!==t.highV||t.tolerancePct>0;
+  return '<div class="sb-conditions"><b>同一组常接电阻</b><small>仅原电路，未加入测点或试改值</small>'+
+   base+nominal+(changed?row('预算核算',stress(t),UA(t.stressUA)):'')+'</div>';
+ }
  function panel(){
   const all=sources();if(!all.length||read().result.mux)return '';
   const labels=all.map((b,i)=>{
@@ -93,7 +103,7 @@ function StandbyUI(api){
     (t?text(t.days+' 天分配 '+mah(t.allocatedMAh)+'，按 '+V(t.sourceV)+' 仅常接电阻就占 '+num(t.sharePct,2)+'%。'):
      text('按容量和目标天数，算出可留给其他负载的平均电流。'))+
     '</div>'+btn('plSbOpen',t?'调整待机预算':'计算待机预算',t?'':'primary',i)+'</div>'+
-    (t?chart(t)+reminder(t.joint.reserve)+more('参考电压与采样条件',text(h(B.summary(t)))+opportunity(t,false)+text('仅为已列负载的设计估算，未读取整板实测值。')):'');
+    (t?conditions(t)+chart(t)+reminder(t.joint.reserve)+more('参考电压与采样条件',text(h(B.summary(t)))+opportunity(t,false)+text('仅为已列负载的设计估算，未读取整板实测值。')):'');
   });
   return card('待机预算',labels.slice(0,2).join('')+(labels.length>2?more('其余电池端口',labels.slice(2).join('')):''));
  }
@@ -175,9 +185,9 @@ function StandbyUI(api){
   preview(b);
  }
  function act(a,k){
-  const i=a==='plSbOpen'?+k:Number($('sbBox')?.dataset.which),b=sources()[i];
+  const i=a==='plSbSource'?sources().findIndex(b=>b.id===k):a==='plSbOpen'?+k:Number($('sbBox')?.dataset.which),b=sources()[i];
   if(!b)throw Error('未找到常接电阻网络');
-  if(a==='plSbOpen')return open(b,i);
+  if(a==='plSbOpen'||a==='plSbSource')return open(b,i);
   if(a==='plSbCycle'){
    $('sbBox').dataset.cycles=k;
    preview(b);

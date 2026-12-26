@@ -116,6 +116,7 @@ const Preflight=(()=>{
    result.standbyPlans=plan.scan(env.standbyPlans,result,env.dividerTrials);
    const loss=node?require('./loss-floor.js'):LossFloor;
    result.lossFloor=loss.scan(c,env,result);
+   if(env.resistorTrial!==undefined)result.resistorTrial=(node?require('./resistor-trial.js'):ResistorTrial).compare(c,result,env,env.resistorTrial);
    if(env.isolation!==undefined)result.isolation=(node?require('./isolation.js'):Isolation).run(c,env.isolation,env);
    result.checks.unshift(...supply.checks);
    if(result.checks.length>60){result.notes.push('装配与引脚提示仅显示前 60 项。');result.checks.length=60}

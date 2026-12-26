@@ -53,6 +53,10 @@ const Labbook=(()=>{
    if(pf?.lossFloor){
     const f=node?require('./loss-floor.js'):LossFloor;
     lines.push('## 电阻损耗下限','',...f.lines(pf.lossFloor,plan.lossCheck).map(s=>'- '+esc(s)),'');
+    if(pf.resistorTrial&&!plan.restricted&&plan.lossCheck?.state!=='conflict'){
+     const trial=node?require('./resistor-trial.js'):ResistorTrial;
+     lines.push('### 阻值对照试算','',...trial.lines(pf.resistorTrial).map(s=>'- '+esc(s)),'');
+    }
    }
    if(pf?.isolation){
     const iso=node?require('./isolation.js'):Isolation,t=pf.isolation,p=t.choice.next,m=t.limits;

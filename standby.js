@@ -70,9 +70,13 @@ const Standby=(()=>{
   if(new Set(pulses.map(p=>p.name)).size!==pulses.length)throw Error('周期活动名称重复，请核对是否重复计算。');
   return {source:v.source,sourceV,highV,tolerancePct,days,capacityMAh,usablePct,otherUA,pulses};
  }
+ function allowance(capacityMAh,usablePct,days){
+  const allocatedMAh=capacityMAh*usablePct/100;
+  return {allocatedMAh,budgetUA:allocatedMAh*1000/(days*24)};
+ }
  function row(b,v,days){
-  const span=days*oneDay,hours=days*24,allocatedMAh=v.capacityMAh*v.usablePct/100;
-  const budgetUA=allocatedMAh*1000/hours,events=v.pulses.map(p=>bounds(p,span));
+  const span=days*oneDay,hours=days*24,{allocatedMAh,budgetUA}=allowance(v.capacityMAh,v.usablePct,days);
+  const events=v.pulses.map(p=>bounds(p,span));
   const activityUA=events.reduce((s,e)=>s+e.maxUA,0),steadyUA=events.reduce((s,e)=>s+e.steadyUA,0),quiet=v.otherUA??0;
   const branchUA=v.sourceV*b.uaPerV,stressUA=v.highV*b.uaPerV/(1-(v.tolerancePct??0)/100);
   const crowd=quiet+activityUA,roomUA=budgetUA-crowd;
@@ -176,6 +180,6 @@ const Standby=(()=>{
   return (j.unchanged?'原值相同':'试算')+'　'+j.ids.map((id,i)=>id+' '+fmt(j.values[i])+' Ω').join('、')+
    '。纯电阻支路高压电流 '+fmt(j.stressUA)+' µA，已列负载余量 '+fmt(j.stressMarginUA)+' µA，静态误差上界 '+fmt(j.errorMV)+' mV，静态误差余量 '+fmt(j.errorMarginMV)+' mV。'+D.extensionNote(j);
  }
- return {scan,compute,activity,spacing,bounds,summary,proposal,verdict,daysLabel,reserveText:R.text};
+ return {scan,compute,allowance,activity,spacing,bounds,summary,proposal,verdict,daysLabel,reserveText:R.text};
 })();
 if(typeof module!=='undefined')module.exports=Standby;

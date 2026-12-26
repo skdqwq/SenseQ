@@ -38,7 +38,7 @@ function RevisionUI(api){
  const demo=()=>actions(btn('rvExample','上拉改接电源','','host'),btn('rvExample','调整反馈和上拉电阻','','risk'));
  function empty(){
   const {item,result}=read(),ready=result.analysis.circuit.format==='JLCEDA'&&!result.mux&&!item.intakeId;
-  return '<section class="card rv-empty"><div class="eyebrow">同一块板 · 两个版本</div><h2>改完电路，哪些问题还在？</h2>'+
+  return '<section class="card rv-empty"><h2>两版原理图对比</h2>'+
     text('两份网表在相同工况下重新计算。对照改动前后的引脚接线、器件参数和风险，排查因缺件或模型丢失而消失的提示。')+
     '<div class="rv-pair"><div><small>原版 A</small><b>'+short(ready?item.name:'先导入原版 .enet',60)+'</b>'+
     (ready?text('按这份网表的工况对比。'):actions(btn('open','导入原版网表','primary'),btn('folder','原版工程文件夹')))+'</div><div id="rvDrop"><small>新版 B</small><b>'+
@@ -151,5 +151,5 @@ function RevisionUI(api){
   }
   if(a==='rvDownload')download('SenseQ-改版对比.md',engine.markdown(item.name,d.pair.name,solve(d)),'text/markdown');
  }
- return {draw,open,act,install,reportPair,reset,set,load};
+ return {draw,open,act,install,reportPair,reset,set,load,cancelRead:()=>ticket++,forItem:item=>sessions.get(item)?.pair||null};
 }

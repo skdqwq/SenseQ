@@ -202,7 +202,7 @@ function IsolationUI(api){
   const {result,env}=read(),c=result.analysis.circuit,t=get();
   if(!t){
    if(c.format!=='JLCEDA'||result.mux||!c.elements.some(e=>e.type==='R'&&e.value>0))return '';
-   return '<div class="iq-start" id="iqPanel"><div><b>同一电流，可能是哪条支路？</b><small>从本板电阻连接选择下一处电压测点，投板前也能推演。</small></div>'+click('Boundary','选择测点')+'</div>';
+   return '<div class="iq-start" id="iqPanel"><div><b>支路排查</b><small>按电阻连接和表计误差，找出能区分不同耗电支路的测点。</small></div>'+click('Boundary','选择测点')+'</div>';
   }
   const p=t.choice.next||t.split?.choice?.next,g=t.network,v=env.isolation,plan=t.origin==='plan',bad=t.status==='conflict';
   const optional=t.choice.optional||t.split?.choice?.optional;

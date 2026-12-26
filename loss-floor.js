@@ -194,6 +194,7 @@ const LossFloor=(()=>{
   const proof=support(all),paths=S.partition(all,target);
   const enough=blocked&&!bareBlocked?sufficient(G.edges,terminals,merged,ports,all,target):null;
   return {...info,state,sourceLo,sourceHi,baseUA:fixed.ua,floorUA:all.ua,powerUW:all.ua*sourceLo,proof,
+   horizon:plan&&env.budgetUA==null&&plan.sourceV===voltage?S.horizon(fixed,plan):null,
    paths,toleranceReview:tolerances(all,target,possible[0]),edits:blocked?screen(all,target,merged.length>0):null,sufficient:enough,activeNets:all.active,marginUA:finite(target)?target-all.ua:null,
    bareBlocked,loose:all.gap>Math.max(.00001,all.ua*.0001),probeCount:possible.length,probes:possible.slice(0,16)};
  }
@@ -343,6 +344,7 @@ const LossFloor=(()=>{
  function headline(f){
   const b=title(f.port);
   if(f.state==='missing')return f.limitV!=null?b+' 端间电压高于 '+up(f.limitV,6)+' V 时，目标无法达到':b+' · 待填端间电压';
+  if(f.state==='over'&&f.toleranceReview?.over===false)return '按当前公差超标，先核对实装规格';
   if(f.state==='over')return (f.bareBlocked?'单靠改变引脚状态，无法达到目标':'所填引脚电位与目标不相容');
   if(f.state==='open')return '电阻下限未超标，还需核对其他负载';
   return f.floorUA>0?'已列电阻对输入电流的最低要求':'已列电阻未给出正的下限';
@@ -357,6 +359,7 @@ const LossFloor=(()=>{
  function question(f){
   const p=f.probes?.[0];
   if(f.state==='missing')return '请先核对 '+f.port.pa+' 与 '+f.port.pb+' 的实际端间电压。';
+  if(f.state==='over'&&f.toleranceReview?.over===false)return '请先查清未识别的电阻公差。按更宽的范围复算后，仅凭下限无法判定超标。';
   if(f.state==='over')return f.bareBlocked?'先核对电阻是否常接、阻值与装配是否一致，以及测量位置是否覆盖这条路径。':'优先复核 '+(f.sufficient?.nets||f.activeNets).join('、')+' 相对 '+f.port.pb+' 的电位是否处在同一稳态。';
   if(!p)return '未见足以否定目标的损耗，仍须核对芯片、周期活动及其他负载。';
   return '要满足目标，'+p.pin+'（'+p.net+'）相对 '+f.port.pb+' 的实际电位须'+restriction(f,p)+'。计入读数误差后若不相容，即可排除。功耗条件不能代替引脚额定值。';
@@ -372,6 +375,13 @@ const LossFloor=(()=>{
    nets:[b.a,b.b,...(next?[next.net]:[]),...(f.activeNets||[])],path:[b.pa,b.pb],
    why:summary(f)+(conflict?check.detail:''),test:question(f),expected:premise+' '+note,conflict,over};
  }
+ function horizonText(f){
+  const d=f?.horizon;if(!d)return '';
+  const days=d.daysMax!=null&&d.daysMax<=36500?'按此分配最多支撑 '+fmt(d.daysMax,2)+' 天。':'';
+  const gap=d.shortMAh>0?'，至少还差 '+fmt(d.shortMAh,3)+' mAh':'';
+  return '若该端间电压和接线持续不变，按 '+d.capacityMAh+' mAh 分配 '+d.usablePct+'%，可分配至多 '+fmt(d.allocatedMAh,3)+' mAh。'+
+   d.days+' 天仅固定接线就需至少 '+fmt(d.minMAh,3)+' mAh'+gap+'。'+days+'不外推单次引脚读数，不含其他负载，实际续航须实测。';
+ }
  function lines(f,check){
   if(!f)return [];
   const parts=f.proof||f.unitProof;
@@ -379,6 +389,7 @@ const LossFloor=(()=>{
   if(parts.length)d.push('核算涉及 '+parts.map(q=>q.id).join('、')+'。每个实装电阻只计一次。');
   if(f.sourceV!=null&&f.limitV!=null)d.push('只看电阻接线，超过 '+up(f.limitV,6)+' V 即不可能达到该目标。仅适用于所列条件。');
   if(f.pins.length)d.push('相对 '+f.port.pb+' 的同一稳态条件　'+f.pins.map(t=>t.pin+'（'+t.net+'）'+fmt(t.v,6)+' V ±'+fmt(t.errorMV)+' mV').join('、')+'。未指定这些电位时下限为 '+down(f.baseUA,5)+' µA。');
+  if(horizonText(f)&&check?.state!=='conflict')d.push(horizonText(f));
   if(groups(f))d.push(groups(f));
   if(editAdvice(f))d.push(editAdvice(f));
   if(toleranceText(f))d.push(toleranceText(f));
@@ -428,6 +439,6 @@ const LossFloor=(()=>{
    loss:{sourceV:left.sourceV,sourceErrorMV:left.sourceErrorMV,targetUA:left.targetUA,
      beforeUA:left.floorUA,afterUA:right.floorUA,beforePerV:before,afterPerV:after,terminals:[port.pa,port.pb]}};
  }
- return {revision,contacts,choose,inspect,scan,assess,editAdvice,toleranceText,probeTolerance,restriction,groups,need,summary,headline,question,plan,lines,down,up,fmt,premise,note};
+ return {revision,contacts,choose,inspect,scan,assess,editAdvice,toleranceText,probeTolerance,restriction,groups,need,summary,headline,question,plan,lines,horizonText,down,up,fmt,premise,note};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LossFloor;

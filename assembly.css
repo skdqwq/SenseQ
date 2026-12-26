@@ -287,6 +287,27 @@ hr{border:0;border-top:1px solid var(--rule)}
  .dhead h2{font-size:17px}
  .dhead button{padding:4px 8px}
 }
+
+@media screen{
+ :root{--ink:#172236;--muted:#536075;--rule:#dce3ec;--green:#224fc8;--mint:#e7eeff;--pale:#f5f7fa;--nav:#152236;background:white;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+ header{background:#fff;color:#172236;border-bottom:1px solid #d5dbe5}
+ header .wrap{padding-block:11px}
+ .logo{letter-spacing:-.04em;font-weight:750}
+ .logo svg{color:var(--green)}
+ .logo span{font-size:14px;color:var(--muted);border-color:var(--rule)}
+ header button{background:white;border:1px solid transparent;color:#32425c}
+ header button:hover{color:#173d9f;background:#f3f6fa}
+ header button[data-act=open]{color:white;background:var(--green);border-color:var(--green)}
+ input,select,button,.card,.mini button,#series,#wanted,.tag,#map,.plot,.probe,.obs,dialog,.caution,.state,#deltaSummary,.delta-forecast,#abaSequence>div,#abaChart svg{border-radius:4px}
+ #map{background:#152236}
+ .card{box-shadow:none}
+ .plot{background:var(--pale)}
+ .score{border-color:#adc3ef}
+ .mini .on,#series,#wanted,.state{background:var(--mint);color:#183e94;border-color:#c8d7f4}
+ h1{font-size:clamp(21px,2.1vw,27px);letter-spacing:-.015em}
+ button.primary:hover,header button[data-act=open]:hover{background:#173d9f;border-color:#173d9f}
+ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #4b78e0;outline-offset:2px}
+}
 @media print{
  body{background:white}button,header .actions,.reading,.try,dialog,#toast,.choose,.secondary{display:none!important}
  .wrap{width:100%}.columns{grid-template-columns:1fr 1fr}

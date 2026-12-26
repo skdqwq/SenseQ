@@ -4,6 +4,8 @@
 
 | 目标 | 判定标准 | 验证方法与记录 | 当前结果 |
 |---|---|---|---|
+| 从工程到测点 | 同一份 SQ02 工程填入目标、电压和引脚电位，核对原网表及计算凭据 | [工作台复现](WORKBENCH.md)、[浏览器回放](workbench-ui-test.cjs)、[步骤和结果](validation/workbench-2.19.0.json) | 2.18 至 2.19，输入均为 3 项，任务按钮 4 次降至 2 次，弹窗 2 个降至 0 个。21 例共 164 个视图在三种宽度逐页检查，未计人工耗时 |
+| 改值前评估损耗与采样 | 改值对照与重新导入的工程副本结果一致，原图不变，默认放开测点约束 | `node resistor-trial-test.cjs`、[原理图改值复算记录](validation/workbench-2.19.0.json) | SQ02 另假设 TP3.1 保持 642 mV，R2 改成 22 kΩ 后两条计算路径下限均为 105.874660303 µA。另核对 33 组分压改值。未验证实物 |
 | 未知引脚状态下核对待机目标 | 从工程电阻网络反推必要电位，支持同工况补测及单阻改值排除 | [原理和用法](LOSS_FLOOR.md)、[11 组回放](validation/loss-2.18.0.json)、`node verify-loss.cjs` | SQ02 构造条件下，TP3.1 为 0.642 V 时，150 µA 目标已不可能达到。独立计算核对 1,200 个网络和 2,869 个可行电位。实板效果待验证 |
 | 减少试算步骤 | 旧版与新版在浏览器导入相同 .eprj3 目录，分别填写目标与供电电压 | [对照脚本](loss-ui-test.cjs)、[点击记录](validation/loss-ui-2.18.0.json)、[步骤与范围](LOSS_FLOOR.md#如何复核) | 从目标与电压得到旧版标称电流需 4 次工具按钮操作。新版得到含公差的电流下限需 1 次。各填 2 个数，未测人工耗时 |
 | 背景电流未知 | 同板往返三读数联合核对。能拦截恢复偏差和其他指定引脚同时改变 | [使用方法与算法](DIFFERENTIAL.md)、`node verify-delta.cjs`、[独立模拟记录](validation/delta-2.17.0.json) | 1000 组随机网络均保留注入解释，598 组唯一，402 组多解。300 组特意构造为相近分压的输入中，给出背景绝对范围时唯一 23 组，另给出 2 µA 变化上限时唯一 300 组。均为模拟 |
@@ -63,6 +65,7 @@ node standby-ui-test.cjs out/test-desk.html
 node indicators-ui-test.cjs out/test-desk.html
 node isolation-ui-test.cjs out/test-desk.html
 node loss-ui-test.cjs out/test-desk.html
+node workbench-ui-test.cjs out/test-desk.html
 ```
 
 第一个脚本复核 21 个演示案例、原有设计复核、旧记录恢复、移动端和错误输入。第二个脚本额外覆盖波形关联、错误假设降级、原生测点、演练隔离、跨工况存档、候选原文校验及 5 种视窗宽度。第三个浏览器脚本检查笔记切换、异步读取、原文隐私和四种视窗。后续脚本验证交样 ZIP 往返、盲测记录、公开仪表波形、工程文件夹、待机预算、网名对照、指示灯分组与测点筛选。要测试七个完整原始文件，请按 [METER_DATA.md](METER_DATA.md) 增加仪表目录参数。

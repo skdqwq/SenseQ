@@ -1,13 +1,13 @@
 'use strict';
 function PlannerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,read,setLog,setFW,redirect,refresh,config,jump,change}=api;
- const loss=LossUI(api),supply=SupplyUI(api),divider=DividerUI(api),standby=StandbyUI(api),lights=IndicatorUI(api),isolate=IsolationUI(api);
+ const scope=api.scope,loss=LossUI(api),supply=SupplyUI(api),divider=DividerUI(api),standby=StandbyUI(api),lights=IndicatorUI(api),isolate=IsolationUI(api);
  const books=new Map(),book=()=>books.get(read().item.id);
  function enter(reset=false){
   const {item}=read();
   if(reset||!books.has(item.id))books.set(item.id,Labbook.read(item.book));
  }
- const snapshot=()=>Labbook.read(book());
+ const snapshot=(id=read().item.id)=>Labbook.read(books.get(id));
  const restore=(id,data)=>books.set(id,Labbook.read(data));
  function plan(){
    const {env,result,sim,log,fw}=read();
@@ -29,7 +29,8 @@ function PlannerUI(api){
  function strip(p){
    const {env,log}=read();
    const a=p.latest,b=p.comparison?.used?p.comparison:null,seen=a||b;
-   const row=(name,v,tip,css='')=>'<div><small>'+h(name)+'</small><strong class="'+css+'">'+h(v)+'</strong><small>'+h(tip)+'</small></div>';
+   const display=v=>h(v).replace(/^([+–−\d.,e-]+) (µA|mA|A|V|mV)$/,'$1 <span class="pl-unit">$2</span>');
+   const row=(name,v,tip,css='')=>'<div><small>'+h(name)+'</small><strong class="'+css+'">'+display(v)+'</strong><small>'+h(tip)+'</small></div>';
    const base=p.source==='wave'?log?.synthetic?'合成波形均值':'已关联波形均值':p.measured==null?'未录入':'工况输入';
    const conflict=p.lossCheck?.state==='conflict';
    const under=seen?.budgetState==='within'&&!conflict;
@@ -45,39 +46,14 @@ function PlannerUI(api){
    }
    return '<div class="pl-strip">'+row('目标电流',UA(p.budget),p.lossCheck&&p.lossCheck.state!=='unbound'?p.meter:env.meterNet||'测量电源待确认')+
     row('基准电流',UA(p.measured),base)+(conflict?row('整板读数','待核对','低于损耗下限','pl-amber'):row('初始超额',UA(p.gap),p.gap==null?'补齐目标与基准':initialNear?'误差覆盖目标':'基准减目标',p.gap>0||initialNear?'pl-amber':''))+
-    (seen?row('对照后',UA(seen.after),under?'计入误差后仍在目标内':near?'误差覆盖目标':seen.residual==null?'尚无目标':'仍超 '+UA(seen.residual),under?'pl-green':'pl-amber'):log?row('活动额外贡献',UA(log.report.excess),log.synthetic?'演练时段':'波形分段估算'):row('本次排查',p.remaining+' 项','已处理 '+p.done.length+' 项'))+
+    (seen?row('对照后',UA(seen.after),under?'计入误差后仍在目标内':near?'误差覆盖目标':seen.residual==null?'尚无目标':'仍超 '+UA(seen.residual),under?'pl-green':'pl-amber'):log?row('活动段增量',UA(log.report.excess),'折算为整段均值'):row('本次排查',p.remaining+' 项','已处理 '+p.done.length+' 项'))+
     '<div class="pl-edit">'+btn('plMeter','填写读数')+'</div></div>';
- }
- function waveGraph(a,b=null,compact=false){
-   const w=compact?424:874,top=compact?33:43,left=compact?24:68,right=w-21,bottom=compact?139:202,height=bottom-top;
-   const color=compact?'#86f0cf':'#08725d',second=compact?'#ffc37b':'#bf5a12',ink=compact?'#bbd7d5':'#587573';
-   const low=Math.min(0,a.floor,b?.floor??0),hi=Math.max(1,a.peak,b?.peak??0);
-   const y=v=>bottom-(v-low)/(hi-low)*height,x=(i,r)=>left+(right-left)*i/r.bucket.length;
-   const draw=(r,c,offset=0)=>{
-    // The envelope keeps short peaks visible. No fabricated sample times.
-    const path=r.bucket.map((j,i)=>(i?'V'+num(y(j.min)+offset):'M'+left+' '+num(y(j.min)+offset))+' V'+num(y(j.max)+offset)+' H'+num(x(i+1,r))).join(' ');
-    return '<path d="'+path+'" fill="none" stroke="'+c+'" stroke-width="'+(compact?2.5:2)+'" stroke-linejoin="round"/>';
-   };
-   let s='<svg viewBox="0 0 '+w+' '+(bottom+35)+'" role="img" aria-label="电流包络图，纵轴为微安，横轴为秒" class="pl-svg">';
-   for(let k=0;k<=4;k++){
-     const at=left+(right-left)*k/4,pos=bottom-height*k/4;
-     s+='<path d="M'+left+' '+pos+'H'+right+' M'+at+' '+top+'V'+bottom+'" stroke="'+ink+'" opacity=".19"/>'+
-     '<text x="'+at+'" y="'+(bottom+20)+'" text-anchor="middle" fill="'+ink+'">'+num(k*a.duration/4,3)+'</text>';
-     if(!compact)s+='<text x="'+(left-9)+'" y="'+(pos+4)+'" text-anchor="end" fill="'+ink+'">'+num(low+(hi-low)*k/4,2)+'</text>';
-   }
-   s+='<text x="'+left+'" y="19" fill="'+ink+'">'+(compact?'峰值 '+UA(hi):'电流 / µA')+'</text><text x="'+(right-3)+'" y="19" text-anchor="end" fill="'+ink+'">时间 / s</text>'+draw(a,color);
-   if(b&&Math.abs(b.duration-a.duration)<a.duration*1e-6)s+=draw(b,second);
-   if(compact&&a.regular&&a.bouts.length>=2){
-     const from=left+(right-left)*a.bouts[0].at/a.duration,to=left+(right-left)*a.bouts[1].at/a.duration;
-     if(to-from>44)s+='<path d="M'+from+' 61 H'+to+'" stroke="#ffd9a2" stroke-width="1.2" stroke-dasharray="3 2"/><text x="'+((from+to)/2)+'" y="54" fill="#ffdcad" text-anchor="middle">'+num(a.period,2)+' s</text>';
-   }
-   return s+'</svg>';
  }
  function schematic(t){
    const {log,result}=read(),b=book();
    if(['verify','quality','wave'].includes(t.kind)&&log){
      const r=log.report;
-     return '<div class="pl-visual">'+waveGraph(r,b.after?.report,true)+'<div class="pl-cap"><b>●</b> 原始记录'+(b.after?'　<em>●</em> 对照记录':'')+'　·　'+r.count+' 个高电流段</div></div>';
+     return scope.render(r,b.after?.report);
    }
    const refs=t.action==='pad'?t.channels.map(s=>s.key):t.points;
    const v=(x,y,str,color='#e5fffa',size=15,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" fill="'+color+'" style="font-size:'+size+'px">'+short(str,21)+'</text>';
@@ -250,12 +226,16 @@ function PlannerUI(api){
     '<div><b>电流 CSV</b><small>'+h(log?(log.synthetic?'合成演练':'已读入')+' · '+log.title:'比较前后波形')+'</small>'+btn(log?'tab':'waveLoad',log?'检查波形':'导入波形','linkbtn','wave')+'</div>'+
     '<div><b>固件片段</b><small>'+h(fw?(fw.synthetic?'演练 · ':'')+fw.name+' · '+fw.hits.length+' 条线索':'C、C++、Arduino')+'</small>'+btn('fwLoad',fw?'更换源码':'选择源码','linkbtn')+'</div></div>'+
     more('排序依据与适用范围',p.notes.map(v=>text(h(v))).join('')+actions(btn('tab','查看未建模器件','linkbtn','coverage'),btn('plPins','查找网表引脚','linkbtn'))));
-   const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数与本地记录分开保存</span>'+btn('plLive','返回本地记录','linkbtn')+'</div>':'';
+   const label=read().env.intakePractice===true?'<div class="pl-mode"><span>'+tag('risk','交样演练')+' 本包基准电流为构造值，不计入实板统计</span></div>':p.lab?'<div class="pl-mode"><span>'+tag('risk','演练中')+' 演练读数不计入实测记录</span>'+btn('plLive','退出演练','linkbtn')+'</div>':'';
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
    const selecting=!!read().result.preflight.isolation;
    const lossBlock=p.restricted?'':loss.panel(p);
-   const front=selecting&&!read().env.lossFloor?isolate.panel()+'<div class="iq-separate"><b>整板排查</b>　以下单独使用整板工况和读数。</div>'+strip(p)+msg+lossBlock:strip(p)+msg+lossBlock+isolate.panel();
-   return '<div class="pl-work">'+label+front+lights.railPanel()+supply.panel()+standby.panel()+divider.panel()+(p.queue.length&&p.queue[0].kind!=='floor'?head(p.queue[0],p):'')+
+   const first=p.queue[0],critical=first&&['limit','pad','quality'].includes(first.kind);
+   const minimal=item.id==='input'&&lossBlock.includes('id="lfReport"')&&!log&&!p.lab&&!latest&&p.measured==null&&!critical;
+   const summary=(minimal?'':strip(p))+msg+lossBlock;
+   const front=selecting&&!read().env.lossFloor?isolate.panel()+'<div class="iq-separate"><b>整板排查</b>　以下单独使用整板工况和读数。</div>'+summary:summary+isolate.panel();
+   const lead=first&&first.kind!=='floor'?head(first,p):'';
+   return '<div class="pl-work">'+label+(critical?lead:'')+front+lights.railPanel()+supply.panel()+standby.panel()+divider.panel()+(critical?'':lead)+
      lights.panel()+beforePanel()+'<div class="pl-columns"><div>'+actionsList(p)+'</div><div>'+journal(p)+quick+'</div></div>'+
     (item.id==='timed'?text('本例的电流、固件与对照数据均为合成输入。真实工程可通过上方“导入网表”载入。'):'')+'</div>';
  }
@@ -468,7 +448,7 @@ function PlannerUI(api){
     if(w){
      const finish=c?(c.verdict==='review'?tag('ask','仅展示差值'):c.verdict==='lower'?tag('ok','电流下降'):c.verdict==='higher'?tag('risk','电流增加'):tag('','未见显著变化')):'';
      const paired=second?metrics([['前段均值',UA(w.mean)],['后段均值',UA(second.mean)],['均值下降量',UA(c.delta)],['两次误差之和',UA(c.bound)]])+
-       '<div class="pl-plot">'+waveGraph(w,second)+'</div>'+text('<span class="pl-green">● 前段</span>　<span class="pl-amber">● 后段</span>　'+(Math.abs(second.duration-w.duration)>w.duration*1e-6?'窗口时长不同，图中仅展示前段。':'两条包络按各自起点对齐。'))+
+       scope.pair(w,second)+
        '<div class="sq-cost-table">'+rows(['分段指标','操作前','操作后','前减后'],[['低电流段均值',UA(w.base),UA(second.base),UA(c.baseline)],['活动额外贡献',UA(w.excess),UA(second.excess),UA(c.activity)],['高电流段数',w.count,second.count,w.count-second.count],['记录时长',num(w.duration,5)+' s',num(second.duration,5)+' s','—']])+'</div>'+
        api.burstUI.difference(w,second,c)+box(h(c.note)+(c.problems.length?'<br>'+h(c.problems.join('。'))+'。':'')+(c.used&&isnum(c.residual)?'<br>复测后超出目标 '+UA(c.residual)+'。':''),c.problems.length?'ask':c.verdict==='lower'?'ok':'risk'):'';
      const edit=log.series?more('去掉启动时段或截取指定窗口',text('按每份文件的起点填写相对秒数。结束留空表示取到末尾。请让首尾落在平稳时段。')+
@@ -570,5 +550,5 @@ function PlannerUI(api){
   if(a==='plUndo'){b.records.pop();redirect('plan');toast('最近一条读数已撤销，重新计算了排查顺序');return}
   if(a==='plMarkdown')return download('SenseQ-'+item.id+'-checklist.md',Labbook.checklist(item.name,result,p,env,{log,drc:item.drc,project:item.project}),'text/markdown');
  }
- return {enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote,paired:()=>!!book()?.after};
+ return {pending:loss.pending,commit:loss.commit,enter,plan,restore,snapshot,beforeUpdate,draw,act,wave,replaceLog,recalculate,importAfter,loadNote,paired:()=>!!book()?.after};
 }

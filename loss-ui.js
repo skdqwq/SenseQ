@@ -1,6 +1,6 @@
 'use strict';
 function LossUI(api){
- const {$,h,cl,btn,field,fields,more,rows,actions,number,read,change,redirect,showDialog}=api,F=LossFloor;
+ const {$,h,cl,btn,field,fields,more,rows,actions,number,read,change,redirect,showDialog}=api,F=LossFloor,quick=QuickUI(api),trial=ResistorUI(api);
  const ua=x=>Number.isFinite(x)?F.down(x,4)+' µA':'—';
  const mv=x=>F.fmt(x,6)+' V';
  const partText=z=>(z.proof||z.unitProof).map(t=>t.id).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).join('、');
@@ -38,6 +38,13 @@ function LossUI(api){
    (z.loose?'<p>此网络只得到较松的下限。不能把下限当作可达到的值。</p>':'')+
    (z.sourceV!=null&&z.limitV!=null?'<p>只看固定电阻接线，端间电压超过 '+F.up(z.limitV,6)+' V 就与目标矛盾。这个数值用于核对设计条件，不能作为调整电源的建议。</p>':''));
  }
+ function partsWithLinks(z,parts){
+  const all=z.proof||z.unitProof;
+  if(!all.length||all.length>8||parts.length>90)return h(parts.length>95?parts.slice(0,92)+'…':parts);
+  const ids=new Set(all.map(t=>t.id)),found=new Map();
+  for(const u of read().result.analysis.circuit.parts)if(ids.has(u.id)&&u.pins?.[0]?.no)found.set(u.id,u.id+'.'+u.pins[0].no);
+  return [...ids].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(t=>found.has(t)?btn('pfLocate',t,'q-link',found.get(t)):h(t)).join('、');
+ }
  function result(z,check,dialog=false){
   const warning=check?.state==='conflict',over=z.state==='over';
   const name=warning?'先核对电流表有没有覆盖整个输入':F.headline(z);
@@ -45,39 +52,42 @@ function LossUI(api){
   const parts=partText(z);
   const ps=z.pins.slice(0,3).map(t=>t.pin+' '+mv(t.v)+' ±'+t.errorMV+' mV').join('、')+(z.pins.length>3?' 等 '+z.pins.length+' 处':'');
   const explain=z.floorUA==null?'每伏至少需要 '+ua(z.perV)+'。'+(z.targetUA!=null?'核对实际电压即可，无需先填芯片状态。':'填写待机目标，可以反推端间电压限制。'):
-   warning?check.detail:over&&z.bareBlocked?'就算所有未知引脚都处在使电阻发热最少的电位，仍会超出预算。先核对这些电阻是否始终接在输入两端。':
+   warning?check.detail:over&&z.toleranceReview?.over===false?'放宽未知电阻的公差后，无法再仅凭下限排除目标。请核对装配清单和实际阻值。':
+   over&&z.bareBlocked?'就算所有未知引脚都处在使电阻发热最少的电位，仍会超出预算。先核对这些电阻是否始终接在输入两端。':
    over?'单看接线时还不能否定目标。加入 '+h(z.activeNets.join('、'))+' 的电位条件后，所需输入已超过目标。':
    z.floorUA===0?'只看这些连接还无法给出非零下限。可加入同一稳态下的电位。':'下限以外还要留出芯片工作、唤醒和转换损耗。';
-  const c=z.probes[0],next=c?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，按主结果公差，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。'+h(F.probeTolerance(z))+'计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
+  const c=z.probes[0],next=c&&!warning&&!dialog?quick.next():c&&dialog&&!warning?'<div class="lf-next"><div><b>优先核对 '+h(c.pin)+' · '+h(c.net)+'</b><p>若要达到目标，按主结果公差，相对 '+h(z.port.pb)+' 的实际电位须<strong>'+F.restriction(z,c)+'</strong>。'+h(F.probeTolerance(z))+'计入误差后若不相容，即可排除。功耗条件不能代替引脚额定值。</p></div>'+
    btn(dialog?'plLossAdd':'plLossNext','补充电位','',c.pin)+'</div>':'';
   return '<div class="lf-result'+(warning||over?' lf-over':'')+'"><div class="lf-main"><div>'+
    '<div class="lf-eyeline">'+rail(z)+'　·　'+h(source)+'</div><h3>'+h(name)+'</h3><p>'+explain+'</p>'+
    (ps?'<p class="lf-parts"><b>相对 '+h(z.port.pb)+'</b>　'+h(ps)+'</p>':'')+
-   (parts?'<p class="lf-parts">涉及 '+h(parts.length>95?parts.slice(0,92)+'…':parts)+'</p>':'')+'</div>'+chart(z)+'</div>'+
+   (parts?'<p class="lf-parts">涉及 '+(dialog?h(parts.length>95?parts.slice(0,92)+'…':parts):partsWithLinks(z,parts))+'</p>':'')+'</div>'+chart(z)+'</div>'+
+   (!dialog&&!warning?quick.horizon(z):'')+
    (F.groups(z)||F.need(z)?'<p class="lf-check">'+h([F.need(z),F.groups(z)].filter(Boolean).join(' '))+'</p>':'')+
    (!warning&&F.editAdvice(z)?'<p class="lf-check"><b>改值前先核对</b>　'+h(F.editAdvice(z))+'</p>':'')+
    (z.toleranceReview?'<p class="lf-check lf-tol"><b>公差依据</b>　'+h(F.toleranceText(z))+'</p>':'')+
-   (!warning&&check?'<p class="lf-check">'+h(check.detail)+'</p>':'')+next+'</div>';
+   (!warning&&check?'<p class="lf-check">'+h(check.detail)+'</p>':'')+(dialog?next:'')+'</div>'+(dialog?'':next);
  }
  function supported(){
   const {result:r}=read();return !r.mux&&r.analysis.circuit.format==='JLCEDA'&&r.analysis.circuit.elements.some(t=>t.type==='R'&&t.value>0&&!t.externalLoad);
  }
  function panel(plan){
-  const {item,env,result:r}=read(),z=r.preflight.lossFloor;
   if(!supported())return '';
+  const {item,env,result:r}=read(),z=quick.begin(plan);
   if(!z||!z.explicit&&z.state==='missing'&&z.targetUA==null&&item.id!=='input'){
    if(item.id==='twin')return '<section class="lf-invite"><div><b>只知道电位，能排除待机目标吗？</b><small>用本板的上拉网络试算，无需先估计芯片静态电流。</small></div>'+btn('plLossDemo','试算 150 µA 目标')+'</section>';
    if(item.id==='input')return '<section class="lf-invite"><div><b>只计已装电阻，能达到待机目标吗？</b><small>选择输入端点，其他引脚可保持未知。</small></div>'+btn('plLossOpen','核对功耗下限')+'</section>';
    return '';
   }
-  const first=plan.queue[0]?.kind==='floor'?plan.queue[0]:null;
-  const start=z.state==='missing'&&!z.explicit&&z.targetUA==null;
-  const trace=first?btn('plPins','查看相关引脚','',first.key):'';
-  const controls=start?'<div class="lf-quick">'+field('lfFastGoal','目标电流 (µA)',env.budgetUA,'例如 20')+
-   field('lfFastV','端间电压 (V)','','可留空')+btn('plLossFast','核对目标','primary')+'</div>':'';
-  const text=start?'<div class="lf-start"><h3>不确定引脚状态，先看电阻最低耗电</h3><p>'+rail(z)+'　·　每伏至少 '+ua(z.perV)+'。只填目标，也能反推电压限制。</p></div>':result(z,plan.lossCheck);
-  return '<section id="lfReport" class="lf-card"><header><b>'+(first?'第一步　':'')+'电阻损耗下限</b>'+actions(trace,btn('plLossOpen',start?'端口与误差':'调整条件或补充电位',start?'':'primary'))+'</header>'+
-    text+controls+'<p class="lf-note">'+h(F.premise)+'</p>'+evidence(z)+'</section>';
+  const first=plan.queue[0],start=z.state==='missing'&&!z.explicit&&z.targetUA==null;
+  const trace=first?.kind==='floor'?btn('plPins','相关引脚','',first.key):'';
+  const meter=item.id==='input'&&!read().log&&plan.measured==null&&!plan.lab&&!plan.latest&&!['pad','quality'].includes(first?.kind)?btn('plMeter','填写读数'):'';
+  const follow=!start&&!z.wholeInput&&!z.pins.length&&(z.state==='missing'||z.targetUA==null)&&item.id==='input';
+  const title=(first?.kind==='floor'?'第一步 · ':'')+'电阻损耗下限';
+  return '<section id="lfReport" class="lf-card" tabindex="-1" aria-label="'+title+'"><header><b>'+title+'</b>'+
+    actions(quick.reversible(),trace,meter,btn('plLossOpen',start?'端口与误差':'调整条件'))+'</header>'+
+    (start?'':result(z,plan.lossCheck))+(start||follow?quick.setup():'')+trial.panel(z,plan.lossCheck)+
+    '<p class="lf-note">'+h(F.premise)+'</p>'+evidence(z)+'</section>';
  }
  let ctx=null;
  function tableHTML(ps){
@@ -110,8 +120,9 @@ function LossUI(api){
   const locked=!!(state.sim||plan.lab||env.intakePractice||state.log&&plan.source==='wave');
   const at=new Set(c.elements.filter(e=>e.type==='R'&&e.value>0&&!e.externalLoad).flatMap(e=>[e.a,e.b]));
   ctx={ports,at,c,r,plan,locked};
-  const v=demo?env.isolation?.sourceV:conf.sourceV??number('lfFastV')??z?.sourceV;
-  const goal=demo?150:number('lfFastGoal')??env.budgetUA;
+  const pending=(id,old)=>$(id)?.value.trim()||old;
+  const v=demo?env.isolation?.sourceV:pending('lfFastV',conf.sourceV??z?.sourceV);
+  const goal=demo?150:pending('lfFastGoal',env.budgetUA);
   const named=(key,title,value)=>'<label>'+title+'<input id="'+key+'" list="lfNets" value="'+h(value)+'" autocomplete="off" spellcheck="false" placeholder="输入或选网名"></label>';
   const list='<datalist id="lfNets">'+nets.slice(0,5000).map(n=>'<option value="'+h(n)+'"></option>').join('')+'</datalist><datalist id="lfPads"></datalist>';
   const choices=ports.batteries.filter(t=>t.inferred&&t.a!==t.b);
@@ -120,21 +131,22 @@ function LossUI(api){
   const whole=locked?'<p>当前为演练或使用波形均值，此处只作设计试算。整板记录保持原样。</p>':
    '<label class="tick"><input id="lfWhole" type="checkbox" '+(conf.wholeInput?'checked':'')+'>把整板读数与下限对照。我已核实该端为唯一恒压输入、没有储能净释放，全部电位和整板读数同一稳态，电流表覆盖全部负载。</label>';
   const heading=fields(field('lfGoal','整板目标 (µA)',goal,env.budgetUA==null&&z?.targetFrom?.includes('天')?'沿用待机预算':'留空只算损耗'),
-   field('lfV','端间电压 (V)',v,'可先留空'),field('lfI','整板基准 (µA)',locked?'':env.measuredUA,'未测可留空'));
+   field('lfV','端间电压 (V)',v,'可先留空'),field('lfI','整板基准 (µA)',locked?'':pending('lfFastI',env.measuredUA),'未测可留空'));
   const ends='<div class="lf-ends">'+named('lfFrom','输入正端',from)+named('lfRef','参考端',ref)+'</div>';
   const params=more('调整误差与电阻公差',fields(field('lfVE','端间电压 (±mV)',conf.sourceErrorMV??5),field('lfPE','引脚电位 (±mV)',conf.pinErrorMV??2),
    field('lfTol','电阻公差下限 (%)',conf.tolerancePct??z?.tolerancePct??1),field('lfIE','单次电流 (±µA)',env.errorUA??2))+'<p>默认 ±5 mV、±2 mV、1% 和 ±2 µA 是试算值。误差需覆盖仪表分辨率及工况波动。阻值取通用、待机预算和已识别器件公差中的较大值。</p>');
   showDialog('电阻损耗下限','<div id="lfEditor">'+list+outline+heading+ends+choose+
    '<p id="lfLocked" hidden>电位共用同一参考端。清除电位后可更换端口。</p>'+params+
    '<div id="lfRows"></div><div class="lf-tools">'+btn('plLossAdd','＋ 添加同工况电位')+'<small>请填写同一稳态下相对参考端的电位，其他脚可保持未知。</small></div>'+
-   whole+'<div id="lfPreview" aria-live="polite"></div>'+
+   '<label id="lfRecheck" class="tick" hidden><input type="checkbox" id="lfRetain">端间电压已更改。我已核实保留的电位仍符合这次供电与工况。</label>'+whole+'<div id="lfPreview" aria-live="polite"></div>'+
    '<p class="lf-note">'+h(F.premise)+' 不会写入 EDA 工程。</p>'+
    '<div class="lf-actions">'+btn('plLossSave','应用到排查清单','primary')+(env.lossFloor?btn('plLossClear','清除本项条件'):'')+'</div></div>');
   $('lfI').disabled=locked;$('lfIE').disabled=locked;
-  if(initial)ps.push({pin:initial,v:''});
+  if(initial)ps.push({pin:initial,v:pending('lfProbe','')});
   editRows(ps);pinOptions();preview();
   $('lfEditor').addEventListener('input',e=>{
    if(e.target.id!=='lfWhole'&&$('lfWhole'))$('lfWhole').checked=false;
+   if(!['lfRetain','lfWhole'].includes(e.target.id))$('lfRetain').checked=false;
    if(['lfFrom','lfRef'].includes(e.target.id))pinOptions();
    preview();
   });
@@ -173,6 +185,10 @@ function LossUI(api){
    const row={pin:e.pin,v};optional(row,'errorMV','lfErr'+i);return row;
   });
   if(ps.length)t.pins=ps;
+  const old=read().env.lossFloor;
+  const stale=old?.pins?.length&&old.sourceV!==t.sourceV&&ps.some(p=>old.pins.some(q=>p.pin===q.pin&&p.v===q.v));
+  $('lfRecheck').hidden=!stale;
+  if(stale&&!$('lfRetain').checked)throw Error('供电变了，请复核电位，确认同工况后勾选上方选项，或移除旧测点。');
   return next;
  }
  function preview(){
@@ -188,15 +204,11 @@ function LossUI(api){
   }
  }
  function act(a,k,plan,book){
-  if(a==='plLossOpen'||a==='plLossDemo'||a==='plLossNext')return open(plan,a==='plLossDemo'?'demo':'',a==='plLossNext'?k:'');
-  if(a==='plLossFast'){
-   const next=cl(read().env),f=read().result.preflight.lossFloor;
-   const t=next.lossFloor={};
-   port(t,f.port.a,f.port.b,F.contacts(read().result.analysis.circuit));
-   optional(next,'budgetUA','lfFastGoal');optional(t,'sourceV','lfFastV');
-   if(next.budgetUA==null&&t.sourceV==null)throw Error('请至少填写目标电流或端间电压。');
-   change(next);return redirect('plan');
+  if(a==='plLossOpen'||a==='plLossDemo'||a==='plLossNext'){
+   const entered=$('lfProbe')?.value.trim()&&($('qPad')?.value||read().result.preflight.lossFloor?.probes[0]?.pin);
+   return open(plan,a==='plLossDemo'?'demo':'',a==='plLossNext'?k:a==='plLossOpen'&&entered||'');
   }
+  if(quick.act(a,k)||trial.act(a))return;
   if(a==='plLossClear'){
    const next=cl(read().env);delete next.lossFloor;
    change(next);return redirect('plan');
@@ -217,9 +229,14 @@ function LossUI(api){
    if(a==='plLossAdd')ps.push({pin:k||'',v:''});
    if(a==='plLossRemove')ps.splice(Number(k),1);
    if($('lfWhole'))$('lfWhole').checked=false;
+   $('lfRetain').checked=false;
    $('derror').hidden=true;editRows(ps);preview();
    if(a==='plLossAdd')$((k?'lfValue':'lfPin')+(ps.length-1)).focus();
   }
  }
- return {act,panel,supported};
+ function commit(){
+  if(quick.pending()&&trial.pending())throw Error('电位和阻值均有未保存的条件。请先核对电位，再确认阻值。');
+  return trial.pending()?trial.commit():quick.commit();
+ }
+ return {act,panel,supported,pending:()=>quick.pending()||trial.pending(),commit};
 }

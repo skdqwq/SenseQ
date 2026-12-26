@@ -8,23 +8,48 @@
 <style>/* STYLE */</style>
 </head>
 <body>
-<header>
+<a href="#main" class="wb-skip">跳到排查内容</a>
+<header id="wbHead">
  <div class="top">
- <div class="brand"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#086655"/><path d="M5 21H12L16 11 22 29 27 17 30 21H35" stroke="#ACF4D6" stroke-width="2.5" fill="none" stroke-linejoin="round"/></svg>SenseQ<span>单板低功耗排障</span></div>
- <div class="actions"><button data-act="assembly">装配反查</button><button data-act="guide">使用说明</button><button data-act="export" id="out">导出记录</button><button data-act="print">打印</button><button data-act="folder">打开工程文件夹</button><button class="primary" data-act="open">＋ 导入网表</button></div>
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" d="M22 26H9a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v12M20 20l9 9"/><path stroke="currentColor" fill="none" stroke-width="2.25" d="M.5 16H11l2-5 4 9 2-5h4.5"/></svg>SenseQ<span>单板低功耗排障</span></div>
+  <div id="wbActions">
+   <button data-act="assembly" data-symbol="chip">装配反查</button>
+   <button data-act="guide" data-symbol="help">使用说明</button>
+   <button data-act="print" data-symbol="print">打印</button>
+   <button data-act="export" id="out" data-symbol="save">导出记录</button>
+   <i aria-hidden="true"></i>
+   <button data-act="folder" data-symbol="folder">打开工程文件夹</button>
+   <button class="primary" data-act="open" data-symbol="upload">导入网表</button>
+   <button data-act="wbMenu" data-symbol="menu" aria-label="更多工具" title="更多工具">更多工具</button>
+  </div>
  </div>
 </header>
+<div id="wbDrop" hidden><div><strong>放下以读取本地文件</strong><p>一份网表、排查记录、波形，或一个嘉立创工程文件夹</p></div></div>
+<div id="wbBusy" hidden role="status" aria-live="polite"></div>
 <div class="layout">
- <aside>
-  <div class="sidecap">选择案例</div><nav id="scenes" aria-label="案例"></nav>
-  <label class="compact">当前工程或案例<select id="picker"></select></label>
-  <div class="sideinfo"><b>本地计算</b><p>网表仅在本页处理。没有自动提交、联网查询或模型请求。</p><button data-act="captures">查看 7 份公开实测波形</button><button data-act="guide">读取 .eprj3 工程 ↗</button></div>
+ <aside id="wbSide">
+  <div id="wbLocal"></div>
+  <div id="wbOutline" hidden></div>
+  <div class="wb-cases">
+   <div class="sidecap">案例库<span id="wbCount"></span></div>
+   <div class="wb-query"><input id="wbQuery" type="search" aria-label="搜索排障案例" placeholder="搜索问题、器件或接口" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>
+  </div>
+  <nav id="scenes" aria-label="案例"></nav>
+  <label class="compact"><span>切换案例</span><select id="picker" aria-label="当前工程或案例"></select></label>
+  <div class="sideinfo"><b>仅在本机计算</b><button data-act="captures">公开实测波形</button></div>
  </aside>
  <main>
+  <div id="wbWelcome" hidden></div>
   <section id="title"></section>
-  <div id="tabs" aria-label="视图"></div>
+  <div id="wbViews">
+    <nav id="tabs" aria-label="视图"></nav>
+    <label id="wbViewMore" hidden title="切换视图">
+     <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>
+     <select id="wbViewPicker" aria-label="切换视图"></select>
+    </label>
+   </div>
   <div id="error" role="alert" hidden></div>
-  <div id="main"></div>
+  <div id="main" tabindex="-1"></div>
   <footer>SenseQ <!-- RELEASE --> · 测量线索与条件估算仅供工程复核。请按器件手册核对样机和测量条件。</footer>
  </main>
 </div>
@@ -33,8 +58,9 @@
 <input id="fwFile" type="file" accept=".ino,.h,.cpp,.c,.cc,.hpp,.txt" hidden>
 <input id="logFile" type="file" accept=".csv,.tsv,.txt" hidden>
 <input id="afterFile" type="file" accept=".csv,.tsv,.txt" hidden>
+<input id="recordFile" type="file" accept=".json" hidden>
 <input id="load" type="file" accept=".enet,.json,.zip,.cir,.sp,.spice,.ckt,.net,.eprj3,.eprj2" hidden>
-<dialog id="panel"><div class="dhead"><h2 id="dtitle"></h2><button aria-label="关闭" data-act="close">关闭 ×</button></div><div id="dbody"></div><div id="derror" role="alert" hidden></div></dialog>
+<dialog id="panel" aria-labelledby="dtitle"><div class="dhead"><h2 id="dtitle"></h2><button aria-label="关闭" data-act="close">关闭 ×</button></div><div id="dbody"></div><div id="derror" role="alert" hidden></div></dialog>
 <div id="csvStatus" hidden role="status" aria-live="polite"><span id="csvNotice"></span><progress id="csvProgress" max="100" value="0" aria-label="电流记录读取进度"></progress><button id="csvCancel">取消读取</button></div>
 <output id="toast" hidden aria-live="polite"></output>
 <script id="assemblyPage" type="application/json">/* ASSEMBLY */</script>

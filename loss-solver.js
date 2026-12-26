@@ -312,9 +312,28 @@ const LossSolver=(()=>{
   return {minFactor:budget>0n?Number(z.lower*1000000n/budget)/1e6:null,
    twiceUA:A(twice),twiceOver:twice>budget};
  }
+ // Charge spent over a whole interval, based only on a fixed-terminal
+ // certificate. Use the original capacity and percentage, never the
+ // rounded current budget or a single instantaneous pin observation.
+ function horizon(z,spec){
+  if(z.lower<=0n||!spec||!(spec.capacityMAh>0&&spec.usablePct>0)||!Number.isInteger(spec.days)||spec.days<=0)return null;
+  const [a,b]=ratio(spec.capacityMAh),[p,q]=ratio(spec.usablePct);
+  const hours=24n*BigInt(spec.days),alloc=a*p,den=b*q*100n;
+  const need=z.lower*hours,scale=AS*1000n;
+  // Round outward at 0.01 day, 0.001 mAh. Omit extreme numbers that
+  // would not round-trip as ordinary JSON numeric fields.
+  const show=(n,m)=>n<=9007199254740991n?Number(n)/m:null;
+  const daysMax=show(ceil(alloc*scale*100n,den*24n*z.lower),100);
+  const minMAh=show(need*1000n/scale,1000);
+  const allocatedMAh=show(ceil(alloc*1000n,den),1000);
+  if(minMAh==null||minMAh===0||allocatedMAh==null)return null;
+  const gap=need*den-alloc*scale;
+  return {days:spec.days,capacityMAh:spec.capacityMAh,usablePct:spec.usablePct,allocatedMAh,
+   minMAh,daysMax,over:gap>0n,shortMAh:gap>0n?show(gap*1000n/(scale*den),1000):0};
+ }
  const single=(a,b,u=1,err=0)=>[{net:a,...limits(u,err)},{net:b,lo:0n,hi:0n}];
  const upperV=(unit,target)=>unit.lower>0n?V(ceil(scaled(target,AS,true)*VS,unit.lower)):null;
  const exceeds=(sol,cap,error=0)=>sol.lower>scaled(cap,AS,true)+scaled(error,AS,true);
- return {solve,windows,refine,partition,scaleBound,edge,limits,single,upperV,exceeds,V};
+ return {solve,windows,refine,partition,scaleBound,edge,limits,single,upperV,exceeds,horizon,V};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=LossSolver;

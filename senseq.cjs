@@ -50,15 +50,18 @@ function data(pack={}){
   if(t.sha256!==r.sha256)throw Error('公开测量分组与原始采样指纹不匹配');
   return {...r,bursts:t.bursts};
  })};
- return {examples:builtins(),facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),notices,proof,meterData,...pack};
+ // Public, file-backed walkthrough. Do not embed its computed network,
+  // probe order or conclusions here. Browser import goes through ProjectFiles.
+  const tutorial=['SQ02.eprj3','sch/Schematic1/P1.esch2'].map(f=>({path:'SQ02/'+f,text:local('examples/twin/SQ02/'+f)}));
+  return {examples:builtins(),tutorial,facts:json('facts.json'),catalog:json('catalog.json'),mux:json('mux.json'),providers:json('providers.json'),notices,proof,meterData,...pack};
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','loss-solver.js','loss-floor.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','loss-ui.js','planner-ui.js','desk.js'];
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','loss-solver.js','loss-floor.js','resistor-trial.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','quick-plan.js','quick-ui.js','resistor-ui.js','loss-ui.js','scope-ui.js','planner-ui.js','desk-drop.js','desk-units.js','workbench.js','desk.js'];
  const replacements={
   '<!-- RELEASE -->':require('./package.json').version,
   '/* ASSEMBLY */':safe(require('./assembly-check.cjs').render()),
-  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css')+'\n'+local('loss.css'),
+  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css')+'\n'+local('loss.css')+'\n'+local('workbench.css')+'\n'+local('quick.css'),
   '/* DATA */':safe(pack),
   '/* CODE */':scripts.map(f=>f==='analysis.js'?local(f).replace('__SENSEQ_BUNDLE_VERSION__',require('./package.json').version):local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script')
  };
@@ -140,6 +143,7 @@ async function main(args){
  const conf=intake?intake.env:opt.config?fileJSON(opt.config,2):{};
  if(!conf||typeof conf!=='object'||Array.isArray(conf))throw Error('工况需要 JSON 对象');
  require('./loss-flags.cjs').apply(conf,opt.floor,intake);
+ require('./loss-flags.cjs').trial(conf,opt,intake);
  if(opt['use-current']&&conf.lossFloor?.wholeInput)throw Error('波形均值不能作为恒定输入的整板读数。请撤销 --use-current 或 --whole-input。');
  if(!opt['find-load']&&(opt['trial-current']||opt['trial-voltage']))throw Error('假设读数需要配合 --find-load。');
  if(opt['find-load']){
@@ -186,7 +190,7 @@ async function main(args){
  }
  if(intake?.flags.length)notes.push('请复核交样包中的名称是否含有答案或私密信息。');
  const sample={id:'input',name:intake?intake.id+'.zip':path.basename(input),intakeId:intake?.id,raw,drc,map,project,env:conf,
-   caption:intake?(intake.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对':'本地工程 · '+(project?'文件夹直读 · 未运行原生 DRC':drc?'原生 CLI 读取的副本':'本地网表'),notes};
+   caption:intake?(intake.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对':(project?'文件夹直读 · 未运行原生 DRC':drc?'原生 CLI 读取的副本':'本地网表'),notes};
  const book=sample.book=Labbook.read();
  if(opt.observations){
     const mem=fileJSON(opt.observations);
@@ -268,6 +272,10 @@ async function main(args){
  }
  const {analysis:a,power:p,trace:d}=result;
  const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
+ if(conf.resistorTrial!==undefined){
+  if(!result.preflight.resistorTrial||plan.restricted||plan.lossCheck?.state==='conflict')throw Error('请先核对端口、测量读数和输入限制，再单独试改阻值。');
+  for(const line of require('./resistor-trial.js').lines(result.preflight.resistorTrial))console.log('阻值对照试算',line);
+ }
  const payload={revision,file:sample.name,intakeId:intake?.id,settings:conf,drc,importNotes:notes,currentLog:sample.log,firmware:sample.fw,...Sense.summary(result),triage:Triage.summary(plan),
   session:{schema:2,revision:sample.revision,id:'input',name:sample.name,view:revision?'revision':'plan',book,raw,map,project,initial:conf,log:sample.log}};
  let serialized=JSON.stringify(payload,null,2)+'\n';

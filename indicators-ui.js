@@ -22,7 +22,7 @@ function IndicatorUI(api){
    (g.common.length?'<div class="il-common"><b>其他供电脚的共用路径</b>'+
     g.common.map(x=>text(h(L.commonText(x)))).join('')+text(h(L.commonNote))+'</div>':'')+
    text(h(L.summary(g)))+'</div>';
-  return card('同电压标注 · 为什么分开看',group(groups[0])+
+  return card('同电压标注 · 独立网络',group(groups[0])+
     (groups.length>1?more('另有 '+(groups.length-1)+' 组',groups.slice(1).map(group).join('')):'')+
     text(h(L.advice)));
  }

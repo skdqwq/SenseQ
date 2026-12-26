@@ -14,7 +14,7 @@ const Triage=(()=>{
  const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
-   for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation'])delete e[k];
+   for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation','resistorTrial'])delete e[k];
    for(const k of Object.keys(e))if(e[k]&&typeof e[k]==='object'&&!Object.keys(e[k]).length)delete e[k];
    const {parts,elements,ground}=result.analysis.circuit;
    return fingerprint([parts,elements,ground,e]);

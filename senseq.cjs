@@ -7,7 +7,10 @@ const json=f=>JSON.parse(local(f));
 function builtins(){
   const ref='https://github.com/3DJupp/3310-eink/';
   const sensor=()=>({...json('examples/conditions.json'),resTol:1,sweepRail:'VIN5'});
+  const snapshots=json('validation/assembly-pads.json').boards;
   const f=(id,name,file,env,caption,drcFile=null,kwargs={})=>{
+   const known=snapshots.find(t=>file===drcFile+'/'+t.id+'.enet');
+   if(known)kwargs.benchMap=known.pcb;
    const mapPath=drcFile?'examples/'+drcFile+'/pin-map.json':'';
    const map=mapPath&&fs.existsSync(path.join(__dirname,mapPath))?json(mapPath):undefined;
    return {id,name,raw:file?read.parse(local('examples/'+file),file):null,env,caption,map,drc:drcFile?json('examples/'+drcFile+'/check.json'):null,...kwargs};
@@ -57,11 +60,12 @@ function data(pack={}){
 }
 const safe=x=>JSON.stringify(x).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0'));
 function render(pack=data()){
- const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','loss-solver.js','loss-floor.js','resistor-trial.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','quick-plan.js','quick-ui.js','resistor-ui.js','loss-ui.js','scope-ui.js','planner-ui.js','desk-drop.js','desk-units.js','workbench.js','desk.js'];
+ const scripts=['engine.js','project-files.js','project-ui.js','reading-bounds.js','intake.js','handbooks.js','network.js','circuit-io.js','margin.js','power.js','pathfinder.js','timing.js','power-modes.js','muxcase.js','supply.js','divider.js','reserve.js','standby.js','rail-names.js','indicators.js','power-off.js','isolation-network.js','isolation-policy.js','isolation-split.js','isolation-pair.js','isolation-load.js','isolation.js','loss-solver.js','loss-floor.js','resistor-trial.js','preflight.js','analysis.js','revision.js','meter.js','bursts.js','bursts-ui.js','current.js','logic.js','logic-ui.js','log-file.js','probe.js','scope-voltage.js','bench.js','cold-check.js','probe-map.js','assembly-map.js','triage.js','labbook.js','pin-map.js','model-eval.js','condition-notes.js','supply-ui.js','power-off-ui.js','divider-ui.js','standby-ui.js','indicators-ui.js','isolation-ui.js','revision-ui.js','quick-plan.js','quick-ui.js','resistor-ui.js','loss-ui.js','scope-ui.js','bench-ui.js','planner-ui.js','desk-drop.js','desk-units.js','workbench.js','desk.js'];
+ const padStyle=local('assembly.css').split(/\r?\n/).filter(s=>s.startsWith('#map .')||s.startsWith('#map text')||s.startsWith('.mark ' )||s.startsWith('.mark.')).map(s=>s.startsWith('#map')?s.replaceAll('#map','#plPadCanvas'):'#plPadCanvas '+s).join('\n');
  const replacements={
   '<!-- RELEASE -->':require('./package.json').version,
   '/* ASSEMBLY */':safe(require('./assembly-check.cjs').render()),
-  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css')+'\n'+local('loss.css')+'\n'+local('workbench.css')+'\n'+local('quick.css'),
+  '/* STYLE */':local('desk.css')+'\n'+local('planner.css')+'\n'+local('revision.css')+'\n'+local('project.css')+'\n'+local('standby.css')+'\n'+local('indicators.css')+'\n'+local('isolation.css')+'\n'+local('bursts.css')+'\n'+local('logic.css')+'\n'+local('loss.css')+'\n'+local('workbench.css')+'\n'+local('quick.css')+'\n'+local('bench.css')+'\n'+padStyle,
   '/* DATA */':safe(pack),
   '/* CODE */':scripts.map(f=>f==='analysis.js'?local(f).replace('__SENSEQ_BUNDLE_VERSION__',require('./package.json').version):local(f)).join('\n;\n').replace(/<\/script/ig,'<\\/script')
  };
@@ -75,6 +79,7 @@ async function main(args){
  if(args[0]==='--assembly')return require('./assembly-check.cjs').main(args.slice(1));
  if(!args.length||args.includes('--help')){
   console.log(require('./loss-flags.cjs').help);
+  console.log(require('./bench-flags.cjs').help);
   console.log('node senseq.cjs --procurement --list 合购表.csv --replay 商城快照.json [--cart 购物车核对.csv]  或  --procurement --help');
   console.log('node senseq.cjs --assembly 工程.eprj3 反查.html [--config 条件.json]  或  --assembly --demo 演练.html\n可追加 --aba-csv 同步电流.csv --aba-options 采样映射.json 对照背景电流未知的两种工况');
   console.log('node senseq.cjs 输入.enet 报告.html --find-load 正端 参考端 电压V [--trial-current 总电流µA 误差µA 其他下限µA 其他上限µA] [--trial-voltage 测点键 电压mV] [--trial-pair 节点键 高阻基准mV 待查mV] [--markdown]\n--find-load 按单一未知电阻推演，电源 ±5 mV，电阻公差至少 1%，表计 10 MΩ ±1%、读数 ±2 mV。--trial-* 仅作假设读数。');
@@ -85,7 +90,7 @@ async function main(args){
  const report=dest.replace(/\.html$/i,'.json'),md=dest.replace(/\.html$/i,'.md');
  if(fs.existsSync(dest)||input!=='--demo'&&fs.existsSync(report))throw Error('不会覆盖已有文件，请指定新的输出路径');
  for(let i=0;i<rest.length;i++){
-   const q=rest[i],last=require('./loss-flags.cjs').consume(rest,i,opt);
+   const q=rest[i],last=require('./loss-flags.cjs').consume(rest,i,opt)??require('./bench-flags.cjs').consume(rest,i,opt);
    if(last!==null){i=last;continue}
    if(q==='--logic'){
     const [channel,pin,active]=rest.slice(i+1,i+4);
@@ -189,6 +194,7 @@ async function main(args){
    pack.facts={...pack.facts,...snapshots};notes.push('已重新核对 '+Object.keys(snapshots).length+' 份原厂资料。');
  }
  if(intake?.flags.length)notes.push('请复核交样包中的名称是否含有答案或私密信息。');
+ require('./bench-flags.cjs').configure(opt,conf,intake,raw,pack);
  const sample={id:'input',name:intake?intake.id+'.zip':path.basename(input),intakeId:intake?.id,raw,drc,map,project,env:conf,
    caption:intake?(intake.practice?'交样演练':'首轮交样')+' · 网表与工况，实物来源待核对':(project?'文件夹直读 · 未运行原生 DRC':drc?'原生 CLI 读取的副本':'本地网表'),notes};
  const book=sample.book=Labbook.read();
@@ -233,7 +239,11 @@ async function main(args){
  }
  pack.imported=sample;
  const result=Sense.run(raw,conf,pack);
- if(opt.logic){
+ if(opt['pad-snapshot']){
+   sample.benchMap=require('./bench-flags.cjs').layout(opt['pad-snapshot'],result.analysis.circuit);
+   notes.push('测点位置来自指定的 PCB 快照，已逐脚对齐 '+sample.benchMap.matched+' 个连接焊盘。请确认硬件版本与方向。');
+  }
+  if(opt.logic){
    const sync=require('./logic.js');
    sync.attach(primaryLog,result.analysis.circuit,opt.logic,edge===undefined?undefined:Number(edge));
    sample.log=W.portable(primaryLog);
@@ -271,6 +281,7 @@ async function main(args){
   console.log('改版对比',sample.name,'→',pair.name,revision.totals.wires,'处接线变化',revision.counts);
  }
  const {analysis:a,power:p,trace:d}=result;
+ require('./bench-flags.cjs').capture(opt,result,conf,book);
  const plan=Triage.run(result,conf,{...book,log:sample.log,fw:sample.fw});
  if(conf.resistorTrial!==undefined){
   if(!result.preflight.resistorTrial||plan.restricted||plan.lossCheck?.state==='conflict')throw Error('请先核对端口、测量读数和输入限制，再单独试改阻值。');
@@ -323,7 +334,8 @@ async function main(args){
  }
  if(result.preflight.lossFloor)for(const line of require('./loss-floor.js').lines(result.preflight.lossFloor,plan.lossCheck))console.log('电阻损耗下限',line);
  console.log(plan.simulation?'演练排查':'本次排查',plan.meter||'待确认测量电源',plan.queue.length,'项');
- for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
+ if(opt['scope-csv'])console.log('双通道电压',plan.history.at(-1).assessment?.message);
+  for(const [i,t] of plan.queue.entries())console.log('  '+(i+1)+'. '+t.title,t.points.slice(0,6).join(' · '));
  if(plan.comparison)console.log('均值前减后',+plan.comparison.delta.toFixed(4)||0,'µA',plan.comparison.verdict,plan.comparison.problems.join('。'));
  console.log(sample.name,a.circuit.totals,'可疑收发路径',d.candidates.filter(v=>v.state!=='inactive').length,'外部上拉待复核',p.pads.filter(v=>v.status!=='ok').length);
  for(const u of d.modes.pins.filter(q=>q.profile))console.log('外设模式待核实',u.id,u.chip,u.label,u.net);

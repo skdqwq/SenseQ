@@ -2,7 +2,7 @@
 function PlannerUI(api){
  const {$,h,short,num,V,UA,ohm,isnum,cl,tag,btn,text,box,card,actions,metrics,rows,more,ext,field,fields,pick,number,showDialog,toast,download,read,setLog,setFW,redirect,refresh,config,jump,change}=api;
  const scope=api.scope,loss=LossUI(api),supply=SupplyUI(api),divider=DividerUI(api),standby=StandbyUI(api),lights=IndicatorUI(api),isolate=IsolationUI(api);
- const books=new Map(),book=()=>books.get(read().item.id);
+ const books=new Map(),book=()=>books.get(read().item.id),bench=BenchUI(api,book);
  function enter(reset=false){
   const {item}=read();
   if(reset||!books.has(item.id))books.set(item.id,Labbook.read(item.book));
@@ -112,6 +112,8 @@ function PlannerUI(api){
 
  function entry(t,alt=false){
    const {item,log}=read(),b=book(),k=openKey(t),css=alt?'alt':'primary';
+   if(t.kind==='boundary')return btn('plMeter','确认测量位置',css);
+   if(t.kind==='path')return btn('plPath','记录支路读数',css,k);
    if(t.kind==='floor')return btn('plLossOpen','核对损耗条件',css);
    if(t.action==='battery')return btn('plBattery','试算电池电压',css,t.battery);
    if(t.action==='design')return btn('plDesign','查看核对依据',css);
@@ -124,6 +126,7 @@ function PlannerUI(api){
  }
  function head(t,p){
    const {item}=read();
+   if(['boundary','path'].includes(t.kind))return bench.lead(t,p);
    const n=t.action==='verify'?'复测结果':p.restricted?'优先复核':'第一步';
    const inspect=t.action==='verify'&&!read().log?btn('plMeter','复核读数','alt'):t.action==='wave'||t.action==='verify'?btn('tab','查看波形','alt','wave'):btn('plPins','定位引脚','alt',openKey(t));
    return '<section class="pl-main"><div class="pl-copy"><div class="pl-label">'+n+'　/　'+h(t.label)+'</div><h2>'+h(t.title)+'</h2><p>'+h(t.why)+'</p>'+
@@ -148,7 +151,8 @@ function PlannerUI(api){
     if(first.kind==='setup'&&state.item.id==='local')s+=hint('本版 R3.1、R4.1 随 VSENS 关断。当前设定下未发现前一版的跨域上拉，仍需核实主控输出和外部负载。','green');
     if(first.kind==='trace')s+=hint('需要核对的连接　'+first.path.map(q=>'<b>'+h(q)+'</b>').join('　→　')+'。控制关联不代表内部的电流通路。');
     if(first.points.length&&first.action!=='wave'&&first.action!=='verify')s+=ports(first,7);
-    if(!['quality','wave','setup','verify','floor'].includes(first.kind)&&!p.restricted)s+=actions(btn('tab','展开电路依据','linkbtn','diagnose'),...(state.item.id==='input'?[]:[btn('plExample',p.lab?'演练读数':'试填演练读数','linkbtn',first.key)]));
+    if(!['quality','wave','setup','verify','floor','path','boundary'].includes(first.kind)&&!p.restricted)s+=actions(btn('tab','展开电路依据','linkbtn','diagnose'),...(state.item.id==='input'?[]:[btn('plExample',p.lab?'演练读数':'试填演练读数','linkbtn',first.key)]));
+    if(first.kind==='path')s+=actions(entry(first),btn('plPins','定位引脚','',first.key));
     const next=p.queue.slice(1).map((t,i)=>'<div class="pl-next"><span class="pl-count">'+(i+2)+'</span><div><h3>'+h(t.title)+'</h3><small>'+h(t.label)+'　·　'+h(t.points.slice(0,3).join('  '))+'</small></div>'+btn('plDetail','查看步骤','',openKey(t))+'</div>').join('');
     const extra=p.items.filter(t=>!p.queue.includes(t)&&!p.done.includes(t));
     const others=!p.restricted&&extra.length?more('其余候选　'+extra.length+' 项',extra.slice(0,100).map(t=>'<div class="pl-next"><div><h3>'+h(t.title)+'</h3><small>'+h(t.label)+'</small></div>'+btn('plDetail','查看','',''+t.key)+'</div>').join('')):'';
@@ -230,7 +234,7 @@ function PlannerUI(api){
    const latest=p.history.at(-1),msg=latest?.active?hint('<b>'+h(latest.assessment.label)+'</b>　'+h(latest.assessment.message)+' '+btn('plUndo','撤销','linkbtn'),latest.assessment.state==='support'?'green':''):'';
    const selecting=!!read().result.preflight.isolation;
    const lossBlock=p.restricted?'':loss.panel(p);
-   const first=p.queue[0],critical=first&&['limit','pad','quality'].includes(first.kind);
+   const first=p.queue[0],critical=first&&(['limit','pad','quality'].includes(first.kind)||!selecting&&['boundary','path'].includes(first.kind));
    const minimal=item.id==='input'&&lossBlock.includes('id="lfReport"')&&!log&&!p.lab&&!latest&&p.measured==null&&!critical;
    const summary=(minimal?'':strip(p))+msg+lossBlock;
    const front=selecting&&!read().env.lossFloor?isolate.panel()+'<div class="iq-separate"><b>整板排查</b>　以下单独使用整板工况和读数。</div>'+summary:summary+isolate.panel();
@@ -315,10 +319,11 @@ function PlannerUI(api){
    resetNote();
    const {env,log,result}=read(),p=plan();
    const nets=Object.keys(result.power.rails).filter(k=>k!==result.analysis.circuit.ground);
-   const choices=[['','仅记录整板读数'],...nets.map(v=>[v,v])];
-   if(env.meterNet&&!nets.includes(env.meterNet))choices.push([env.meterNet,env.meterNet]);
+   const choices=p.station.links.length?bench.choices(p,nets):[['','仅记录整板读数'],...nets.map(v=>[v,v])];
+   if(env.meterNet&&!choices.some(t=>t[0]===env.meterNet))choices.push([env.meterNet,env.meterNet]);
    showDialog('电流与表计',text('请使用同一供电位置、同一休眠阶段的读数。只知道整板电流时，可暂不选电源网络。')+
     fields(pick('plSupply','电流测量电源',choices,env.meterNet||''),field('plBudget','目标电流 (µA)',env.budgetUA),field('plMeasured','基准电流 (µA)',read().sim?'':env.measuredUA))+
+    bench.meter(p)+
     fields(field('plDi','单次电流误差 ±µA',p.errorUA),field('plDv','单次电压误差 ±V',p.errorV),field('plMeterR','电压表输入阻抗 (MΩ)',env.meterMOhm??10))+
     text('默认 10 MΩ、±2 µA 与 ±0.02 V 只是演示设置。请按实际量程、仪表规格和重复性调整。')+
     (log?hint('当前有一段'+(log.synthetic?'合成':'本地')+'波形。保存手填值后暂停使用波形均值。'):'')+
@@ -329,6 +334,7 @@ function PlannerUI(api){
      text('在本机逐行核对。模型只提供行号。保存和导出仅使用两项数值，不附原文。')+
      '<div aria-live="polite"><div id="plAlternatives"></div><div id="plCitations"></div></div></div>')+
     actions(btn('plSaveMeter','保存读数','primary'),btn('config','设置各路供电')));
+   bench.watch(p);
    const editor=$('plText');
    editor.addEventListener('input',resetNote);
    $('plSupply').addEventListener('change',resetNote);
@@ -346,6 +352,7 @@ function PlannerUI(api){
    if(meter)next.meterNet=meter;else delete next.meterNet;
    delete next.repeatUA;
    if(next.lossFloor)delete next.lossFloor.wholeInput;
+   bench.apply(plan(),next,meter);
    if(meter!==(env.meterNet||'')){delete next.experiments;delete next.branchTest}
    book().waveBound=false;book().lab=false;
    change(next,false,read().sim);redirect('plan');
@@ -484,6 +491,7 @@ function PlannerUI(api){
   const p=plan(),t=p.items.find(q=>q.key===k),b=book(),{log,item,result,env}=read();
    if(['plSupply','plApplySupply','plClearSupply'].includes(a))return supply.act(a,k);
    if(a.startsWith('plLoss'))return loss.act(a,k,p,b);
+   if(a.startsWith('plPath')||a==='plLayout')return bench.act(a,t,p);
    if(a.startsWith('plIso'))return isolate.act(a,k);
    if(a.startsWith('plSb'))return standby.act(a,k);
    if(a.startsWith('plLed'))return lights.act(a,k);

@@ -13,7 +13,7 @@ const DeskUnits=(()=>{
  units.mV=units.V.map(([s,p])=>[s,p+3]);
  const names={ohm:'Ω、kΩ 或 MΩ',uA:'µA、mA、nA 或 A',mV:'mV、V 或 µV',V:'V、mV 或 µV',mAh:'mAh 或 Ah',pct:'%',days:'天'};
  const rules=Object.fromEntries(Object.entries(units).map(([id,values])=>[id,new Map([['',0],...values])]));
- const ids={rtOhms:'ohm',lfFastV:'V',lfFastGoal:'uA',lfFastI:'uA',lfCap:'mAh',lfDays:'days',lfRatio:'pct',lfProbe:'V',
+ const ids={plPortV:'V',plPathV:'V',plPathErr:'V',rtOhms:'ohm',lfFastV:'V',lfFastGoal:'uA',lfFastI:'uA',lfCap:'mAh',lfDays:'days',lfRatio:'pct',lfProbe:'V',
   lfGoal:'uA',lfV:'V',lfI:'uA',lfVE:'mV',lfPE:'mV',lfTol:'pct',lfIE:'uA',
   plBudget:'uA',plMeasured:'uA',plDi:'uA',plDv:'V',plU0:'V',plU1:'V',plI0:'uA',plI1:'uA',
   sqBatV:'V',sqBatMAh:'mAh',sbCapacity:'mAh',sbUsable:'pct',sbDays:'days',sbV:'V',sbPeak:'V',sbTol:'pct',sbLoad:'uA'};

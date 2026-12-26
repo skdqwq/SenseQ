@@ -2,6 +2,8 @@
 
 下载仓库后用 Edge 或 Chrome 打开 [offline/SenseQ.html](offline/SenseQ.html)。首次体验点「用 SQ02 工程试一次」。也可从「使用说明」进入。页面在本机读取内置的 [工程入口](examples/twin/SQ02/SQ02.eprj3) 和 [原理图页](examples/twin/SQ02/sch/Schematic1/P1.esch2)，用文件夹导入的同一段代码计算。该演练的目标、电压和测点读数都是假设值。
 
+有实板和仪表时，另见[首测步骤](BENCH.md)。SQ01 可从[焊前分料](offline/FirstBoard.html)开始。SQ03 双通道电压在开关负载的「导入波形或手录」中打开。主页的「电流 CSV」处理带电流单位的数据。
+
 ## 借一支表先排除一种可能
 
 对 SQ02，设 DUT 对 GND 为 3.3 V，目标为 150 µA。只看接线，电阻损耗对应的输入下限是 9.89 µA。现在还不能据此确认整板达标。

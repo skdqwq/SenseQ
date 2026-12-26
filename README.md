@@ -4,13 +4,21 @@
 
 **目标 20 µA，休眠时却量到 300 µA，先测哪一个引脚？** SenseQ 读取一块板的原理图、供电条件和可选的电流波形，列出最多三个优先步骤。每步给出位号、脚号、测量条件和能推翻假设的结果。改动一个条件、录入前后电压和电流后，工具重新排序并保留历史。
 
-嘉立创 EDA 工具生态赛道 · CLI · 2.19.0 开发版
+嘉立创 EDA 工具生态赛道 · CLI · 2.20.0 开发版
 
-[工作台上手](WORKBENCH.md) · [报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [电阻损耗下限](LOSS_FLOOR.md) · [往返对照](DIFFERENTIAL.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
+[万用表与示波器首测](BENCH.md) · [工作台上手](WORKBENCH.md) · [报名目标](application.txt) · [目标验收表](ACCEPTANCE.md) · [电阻损耗下限](LOSS_FLOOR.md) · [往返对照](DIFFERENTIAL.md) · [装配反查](ASSEMBLY.md) · [演示复现](docs/DEMO-2.14.md) · [仪表实测](METER_DATA.md) · [模型实测](MODEL_TEST.md) · [实板盲测](BLIND_TEST.md) · [操作与来源](ADVANCED.md) · [原理图复核](DESIGN_REVIEW.md) · [第三方资料](THIRD_PARTY.md)
 
 **免安装试用**　下载并用浏览器打开 [offline/SenseQ.html](offline/SenseQ.html)。左侧按 `/` 搜索 21 个案例，或直接拖入一份 `.enet`。也可以选择直接含 `.eprj3` 和 `sch` 的工程目录。所有计算在本机完成。
 
 ![SenseQ 排查清单和可读数的电流波形](docs/workbench-2.19.png)
+
+## 只有万用表和示波器，第一笔量哪里
+
+- **还没焊**　打开 [SQ01 首测页](offline/FirstBoard.html)，用未装板的散件试分料。输入 `100k` 会同时标出 R6 和 R7。焊好后，按页面提示断电并取下跳帽，逐只核对阻值。可打印空白表格，单独导出录入记录。
+- **单看分压点无法归因**　SQ01 在指定条件下，2.171 V 可由阻值互换或单只错值产生。把断电阻值与分压读数交叉复核，再决定重查哪只电阻。模型会保留多解和矛盾。
+- **只拿到一个偏高的平均值**　打开 [工作台](offline/SenseQ.html)，导入 [SQ03 网表](examples/sync/SQ03.enet)。先区分 VIN 和 J2 下游。确认 DUT 电压后，可用万用表测 R6 压降，或导入[双通道电压演练 CSV](examples/sync/dual-synthetic.csv)。电压按时间积分，只换算 R6 本身的平均电流。
+
+[接线、限制、CLI 复现和验收](BENCH.md) · [软件构造输入记录](validation/bench-2.20.0.json)。这些测试不计入独立实板盲测。
 
 ## 不知道芯片休眠状态，能先排除不可能的目标吗
 

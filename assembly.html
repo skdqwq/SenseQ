@@ -8,6 +8,7 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
+<div id="firstBoard" hidden></div>
 <header><div class="wrap row">
  <div class="logo"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.4" d="M22 26H9a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v12M20 20l9 9"/><path stroke="currentColor" fill="none" stroke-width="2.25" d="M.5 16H11l2-5 4 9 2-5h4.5"/></svg>SenseQ <span>装配反查</span></div>
  <div class="actions"><button data-act="open">导入网表</button><button data-act="folder">工程文件夹</button><button data-act="restore">恢复记录</button><button data-act="help">使用说明</button></div>
@@ -15,7 +16,7 @@
 <main class="wrap">
  <section id="setup" class="row">
   <div class="field"><label for="case">当前工程与演练</label><select id="case"></select></div>
-  <div id="boundary"></div><div class="actions"><button data-act="configure" id="settings">测量条件</button><button class="primary" data-act="entered">开始手录</button></div>
+  <div id="boundary"></div><div class="actions"><button data-act="first" id="firstCheck" hidden>万用表首测</button><button data-act="configure" id="settings">测量条件</button><button class="primary" data-act="entered">开始手录</button></div>
  </section>
  <div id="warning" role="alert" hidden></div>
  <div id="originNote" hidden></div>

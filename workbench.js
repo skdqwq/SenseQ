@@ -115,7 +115,7 @@ function Workbench(api){
    for(const el of root?.children||[]){
     if(el.id==='lfReport')add(el,'损耗下限');
     if(el.matches('.iq-start,.iq-panel'))add(el,'测点筛选');
-    if(el.matches('.pl-main'))add(el,'优先排查');
+    if(el.matches('.pl-main,.sq-lead'))add(el,'优先排查');
     if(el.matches('.card')){
      const label=name(el);
      add(el,label==='同电压标注'?'同压异网':label);

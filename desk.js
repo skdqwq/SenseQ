@@ -547,16 +547,16 @@
    if(next.meterNet&&!Object.hasOwn(next.rails,next.meterNet)&&!Object.hasOwn(next.sleep,next.meterNet)&&!Object.hasOwn(result.power.rails,next.meterNet))throw Error('请先指定所选测量电源的电压');
    return edits(next);
  }
- function assemblyPage(){
+ function assemblyPage(first=false){
   const page=JSON.parse($('assemblyPage').textContent),marker='<script id="transfer" type="application/json">null</script>';
-  const current=item?.raw?.components?{name:item.name,raw:item.raw}:null;
+  const current=item?.raw?.components?{name:item.name,raw:item.raw,...(item.benchMap?{pcb:item.benchMap}:{}),...(first?{first:true}:{})}:null;
   if(!page.includes(marker))throw Error('未找到装配反查页面。');
   const body=current?page.replace(marker,()=>marker.replace('null',()=>JSON.stringify(current).replace(/[<>&\u2028\u2029]/g,s=>'\\u'+s.charCodeAt(0).toString(16).padStart(4,'0')))):page;
   const url=URL.createObjectURL(new Blob([body],{type:'text/html;charset=utf-8'}));
-  showDialog('装配反查 · 单板读数定位',text('从同一组电流和电压读数排查电阻互换、拿错阻值、开路和跳帽未接通。')+
+  showDialog(first?'万用表首测':'装配反查 · 单板读数定位',text(first?'按网表匹配散件与位号。断电后逐只测阻值，再与分压记录交叉复核。':'从同一组电流和电压读数排查电阻互换、拿错阻值、开路和跳帽未接通。')+
    box(current?'带入当前原始网表 '+h(item.name)+'。将重新确认仪表和边界，临时改值和已有读数不会带入。':'当前案例没有嘉立创网表，将从 SQ01 演练开始。')+
    text('只在本机计算。独立页也支持导入 .enet 和工程文件夹。需要实际 PCB 坐标时可在源码目录执行 <code>node senseq.cjs --assembly 工程.eprj3 装配反查.html</code>。')+
-   '<div class="actions"><a id="benchOpen" target="_blank" rel="noopener" href="'+h(url)+'">打开反查页 ↗</a><a id="benchSave" download="SenseQ-Assembly.html" href="'+h(url)+'">保存离线 HTML</a></div>');
+   '<div class="actions"><a id="benchOpen" target="_blank" rel="noopener" href="'+h(url)+'">'+(first?'打开首测页':'打开反查页')+' ↗</a><a id="benchSave" download="SenseQ-Assembly.html" href="'+h(url)+'">保存离线 HTML</a></div>');
   $('panel').addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),1500),{once:true});
  }
  function projectHelp(file,second=false){
@@ -663,6 +663,11 @@
       Pathfinder.assess(path,b);readings[path.key]=b;
     }
     if(!ref&&v.map)source.map=PinMap.validated(v.map);
+    if(!ref&&v.benchMap){
+      const checkedMap=ProbeMap.compare(checked.analysis.circuit,v.benchMap);
+      if(!checkedMap.ok)throw Error(checkedMap.reason);
+      source.benchMap=checkedMap;
+    }
     if(!ref&&v.project){source.project=ProjectFiles.validated(v.project,v.raw);source.notes=ProjectFiles.notes(source.project)}
     const restoreBook=Labbook.read(v.book||{}),restoreLog=Labbook.log(v.log),restoreFW=Labbook.firmware(raw.firmware);
     Triage.run(checked,raw.settings,{...restoreBook,log:restoreLog,fw:restoreFW});
@@ -738,7 +743,7 @@
    if(act==='fwLoad'){$('fwFile').click();return}
    if(act==='fwClear'){files.set(item.id,null);render();return}
    if(act==='open'||act==='resume'){if(form)d();$(act==='open'?'load':'recordFile').click();return}
-   if(act==='assembly'){assemblyPage();return}
+   if(act==='assembly'||act==='firstCheck'){assemblyPage(act==='firstCheck');return}
    if(act==='guide'){guide();return}
    if(act==='captures'){captures();return}
    if(act==='config'){config();return}
@@ -778,9 +783,10 @@
     const readings=Object.fromEntries(Object.entries(experiment).map(([k,v])=>[k,{...v,assessment:Pathfinder.assess(result.trace.candidates.find(t=>t.key===k),v)}]));
     const log=logs.get(item.id);
     const pair=revisions.reportPair();
-    const session={schema:2,teaching:item.teaching||undefined,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),project:item.id==='input'?item.project:undefined,map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
+    const session={schema:2,teaching:item.teaching||undefined,revision:pair?.pair,log:CurrentLog.portable(log),book:workspace.snapshot(),benchMap:item.id==='input'?item.benchMap:undefined,project:item.id==='input'?item.project:undefined,map:item.id==='input'?item.map:undefined,view:mode,id:item.id,trace:traceNow()?.key,sim,name:item.name,raw:item.id==='input'?item.raw:undefined,initial:item.id==='input'?item.env:undefined};
     const data={...Sense.summary(result),revision:pair?.report,intakeId:item.intakeId,firmware:files.get(item.id),case:item.name,origin:item.caption,settings:env,drc:item.drc,records:readings,recordType:sim?'simulation':Object.values(readings).some(t=>['reported','adapted'].includes(t.origin))?'reported or edited':'entered or blank',publicSource:item.field,caseNote:item.raw?.note,imported:!!(item.id==='input'),session};
     data.triage=Triage.summary(workspace.plan());
+    if(data.triage.simulation)data.recordType='simulation';
     let record=tsv(data);
     if(new Blob([record]).size>67108864)record=JSON.stringify(data);
     if(new Blob([record]).size>67108864)throw Error('记录超过 64 MiB，请移除对比网表或拆分原理图后再导出。');

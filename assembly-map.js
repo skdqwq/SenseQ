@@ -4,7 +4,7 @@
 const AssemblyMap=(()=>{
  const h=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
  const num=v=>+v.toFixed(3);
- function draw(map,p,side=1,zoom=false,focus=[]){
+ function draw(map,p,side=1,zoom=false,focus=[],numbers=false,pattern='dots'){
   if(!map.ok)return '<div class="noMap"><b>按引脚定位</b><p>'+h(map.reason)+'</p><p>如需焊盘图，请用本机 CLI 打开含 PCB 的 .eprj3 工程。</p></div>';
   const pair=ProbeMap.locate(map,p),front=side===1,items=new Map(map.parts.map(t=>[t.id,[]]));
   const visible=t=>t.layer===side||t.layer===12;
@@ -45,6 +45,7 @@ const AssemblyMap=(()=>{
    if(!visible(t))continue;
    const x=X(t.x),y=Y(t.y);if(!bounds(x,y))continue;
    const hole=t.layer===12;
+   if(numbers&&!tiny&&/^J(?:P)?\d/i.test(t.id)&&[2,3].includes(items.get(t.id)?.length)&&y>=30)labels.push('<text x="'+x+'" y="'+(y-15)+'" class="ref pinNo">'+h(t.no)+'</text>');
    pads.push('<g class="pad" data-pad="'+i+'" transform="translate('+x+' '+y+')"><title>'+h(t.key+'  '+t.net+'  ('+t.x+', '+t.y+')')+'</title>'+
     '<circle r="'+num(size+1.8)+'" class="rim"/><circle r="'+num(size)+'" class="copper"/>'+
     (hole?'<circle r="'+num(size*.49)+'" class="hole"/>':'')+
@@ -61,7 +62,7 @@ const AssemblyMap=(()=>{
     '<g transform="translate('+dx+' '+dy+')"><circle r="12"/><text y="5">'+(i?'−':'+')+'</text></g></g>');
   });
   return '<svg viewBox="0 0 620 398" role="img" aria-label="'+h((front?'顶面视角':'底面视角，已左右镜像')+(pair?'，红笔 '+pair.red.key+'，黑笔 '+pair.black.key:'')+(known.size?'，重点 '+[...known].join('、'):''))+'">'+
-   '<defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#345458"/></pattern></defs><rect width="620" height="398" fill="url(#dots)"/>'+
+   '<defs><pattern id="'+h(pattern)+'" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#345458"/></pattern></defs><rect width="620" height="398" fill="url(#'+h(pattern)+')"/>'+
    '<path class="bracket" d="M14 30V14H30M590 14H606V30M606 368V384H590M30 384H14V368"/>'+
    back.join('')+pads.join('')+labels.join('')+markers.join('')+'</svg>';
  }

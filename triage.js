@@ -11,10 +11,11 @@ const Triage=(()=>{
  const {fingerprint}=node?require('./network.js'):Network;
  const bounds=node?require('./reading-bounds.js'):ReadingBounds;
  const pre=node?require('./preflight.js'):Preflight;
+ const bench=node?require('./bench.js'):Bench;
  const budgetCheck=bounds.budget;
  function scope(result,env){
    const e={...env};
-   for(const k of ['measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation','resistorTrial'])delete e[k];
+   for(const k of ['instrument','measuredUA','repeatUA','experiments','errorUA','errorV','budgetUA','branchTest','meterMOhm','thresholdUA','dividerTrials','powerOffChecks','standbyPlans','indicatorPlans','isolation','resistorTrial'])delete e[k];
    for(const k of Object.keys(e))if(e[k]&&typeof e[k]==='object'&&!Object.keys(e[k]).length)delete e[k];
    const {parts,elements,ground}=result.analysis.circuit;
    return fingerprint([parts,elements,ground,e]);
@@ -172,10 +173,10 @@ const Triage=(()=>{
    }
    if(!plans.length){
     const candidate=Object.keys(r.power.rails).find(n=>n!==g);
-    const point=p.meter||candidate;
-    add('setup','meter',90,{label:'补充条件',title:point?'先确认 '+point+' 的实测电流':'先确定电流测量位置',
+    const point=p.meter||candidate,entered=finite(p.measured)&&!options.sim&&!options.lab;
+    add('setup','meter',90,{label:'补充条件',title:entered?env.meterNet?'核实 '+env.meterNet+' 的工作状态':'核对这笔电流的测量位置':point?'先确认 '+point+' 的实测电流':'先确定电流测量位置',
      why:'现有连接与条件下，未命中已支持的高优先级假设。仍可能有芯片内部耗电、固件活动或未识别的外接负载。',
-     test:'补充休眠电源状态、目标和实测电流，再导入覆盖多个工作周期的电流 CSV。',expected:'检查低电流段与活动额外贡献，决定先查持续负载还是周期活动。',
+     test:entered?'基准已有 '+UA(p.measured)+'。请核实供电端、参考端和该阶段电压。若电流不稳，先看活动周期。':'补充休眠电源状态、目标和实测电流，再导入覆盖多个工作周期的电流 CSV。',expected:'检查低电流段与活动额外贡献，决定先查持续负载还是周期活动。',
      points:point?[physical(point)]:[],nets:[point],action:'config'});
    }
    return plans.sort((a,b)=>a.priority-b.priority||(b.estimateUA||0)-(a.estimateUA||0)||a.key.localeCompare(b.key,'en'));
@@ -188,6 +189,7 @@ const Triage=(()=>{
      if(!finite(x)||Math.abs(x)>1e12||k!=='u0'&&k!=='u1'&&x<0||k==='meterMOhm'&&(x<=0||x>1e8))throw Error('请核对读数、误差和输入阻抗');
      out[k]=x;
     }
+    if(v.pathSample!==undefined)out.pathSample=bench.sample(v.pathSample,out);
     const raw=Object.entries(v.readings||{});
     if(raw.length>256||raw.some(([n,x])=>n.length>1000||!finite(x)||Math.abs(x)>1e6))throw Error('请核对各脚电压');
     out.readings=Object.fromEntries(raw);
@@ -195,9 +197,10 @@ const Triage=(()=>{
     return out;
  }
  function makeRecord(plan,item,values){
-   if(!item||!['pad','branch','trace','mode'].includes(item.action))throw Error('请选择可录入的测量任务');
+   if(!item||!['pad','branch','trace','mode','path'].includes(item.action))throw Error('请选择可录入的测量任务');
    const record=validRecord({...values,key:item.key,scope:plan.scope,di:values.di??plan.errorUA,dv:values.dv??plan.errorV,meterMOhm:values.meterMOhm??item.probe?.inputMOhm});
-   if(item.action==='pad'&&!item.channels.some(q=>finite(record.readings[q.key]))&&!finite(record.u0))throw Error('至少填写一个接口电压或供电脚电压');
+   if(item.action==='path'&&(!finite(record.u0)||!record.pathSample))throw Error('请先输入电阻压降与采集方式。');
+    if(item.action==='pad'&&!item.channels.some(q=>finite(record.readings[q.key]))&&!finite(record.u0))throw Error('至少填写一个接口电压或供电脚电压');
    if((finite(record.u0)&&record.u0<0||finite(record.u1)&&record.u1<0)&&item.action==='trace')throw Error('残压应为非负读数，请核对参考地');
    return record;
  }
@@ -206,6 +209,7 @@ const Triage=(()=>{
     const de=rec.di??2,ve=rec.dv??.02;
     const delta=finite(i0)&&finite(i1)?i0-i1:null,du=finite(u0)&&finite(u1)?u0-u1:null,guard=de*2;
     const out=(state,message,extra={})=>({state,label:labels[state],message,delta,du,guard,...extra});
+    if(t.action==='path')return bench.assess(t,rec);
     if(t.action==='pad'){
       if(!finite(u0))return out('uncertain','先量实际 I/O 供电脚，不能把关断或高阻直接按 0 V 处理。');
       const pins=t.channels.map(q=>{
@@ -271,6 +275,17 @@ const Triage=(()=>{
      if(i>=0)items.splice(i,1);
      items.push(task);items.sort((a,b)=>a.priority-b.priority);
     }
+    const wave=opt.log?.report;
+    const bound=!!wave&&opt.waveBound===true&&(lab===!!opt.log.synthetic)&&wave.kind!=='review'&&wave.points>=10&&!wave.edge;
+    const whole=check&&check.state!=='unbound'?f.port.a:'';
+    const measured=bound?wave.mean:lab||opt.sim?null:p.measured;
+    const {tasks,...station}=bench.inspect(r,env,{measured,whole});
+    if(tasks.length){
+      const i=items.findIndex(t=>t.kind==='setup');
+      if(i>=0)items.splice(i,1);
+      items.push(...tasks);
+      items.sort((a,b)=>a.priority-b.priority);
+    }
     const byKey=new Map(items.map(t=>[t.key,t]));
     const history=[],latest=new Map(),branchMap=new Map(p.branches.map(t=>[t.key,t]));
     const known=lab?'simulation':'entered';
@@ -285,9 +300,7 @@ const Triage=(()=>{
     }
     const done=[],pending=[],stats={};
     const simulation=lab||opt.sim===true||env.intakePractice===true;
-    const wave=opt.log?.report;
-    const bound=!!wave&&opt.waveBound===true&&(lab===!!opt.log.synthetic)&&wave.kind!=='review'&&wave.points>=10&&!wave.edge;
-    const meter=check&&check.state!=='unbound'?f.port.a:p.meter,measured=bound?wave.mean:lab?null:opt.sim?null:p.measured;
+    const meter=station.pending?'':whole||p.meter;
     const budget=p.budget;
     const gap=finite(measured)&&finite(budget)?Math.max(0,measured-budget):null;
     let comparison=null;
@@ -330,18 +343,24 @@ const Triage=(()=>{
       if(['sync','quality'].includes(s.kind)&&s.simulation&&!lab)s.priority=75;
       if(ev?.state==='warning'||ev?.state==='opposite')s.priority=s.kind==='pad'?0.5:3;
       if(ev?.state==='voltage'&&s.kind==='trace')s.priority=5;
+      if(s.kind==='path'&&ev){
+        if(ev.state==='voltage'&&ev.detail?.insufficient)s.priority=35;
+        else if(ev.state!=='warning')s.priority=Math.min(8.5,s.priority);
+      }
       if(['lower','support'].includes(s.state))done.push(s);
       else pending.push(s);
     }
     pending.sort((a,b)=>a.priority-b.priority);
     // Do not add reductions from independent A/B trials. State what one
     // specific observed post-intervention measurement still lacks.
-    const last=history.filter(t=>t.active&&finite(t.assessment?.delta)&&t.record.sameBoundary&&t.record.oneChange&&
+    const last=history.filter(t=>t.active&&!t.record.pathSample&&finite(t.assessment?.delta)&&t.record.sameBoundary&&t.record.oneChange&&
         ['support','opposite','lower','warning'].includes(t.assessment.state)&&!t.assessment.pins).at(-1);
     const residual=last&&finite(budget)?Math.max(0,last.record.i1-budget):null;
     const notes=['按已知额定限制、采样质量、周期活动和可复核测点排序。顺序不代表概率。','各次对照独立记录，不累加节省量。支路估算不从实测中直接扣除。'];
     if(env.intakePractice===true)notes.unshift('这是交样演练。基准电流和工况只用于演示，不计入实板统计。');
     if(!env.meterNet&&(!check||check.state==='unbound'))notes.push('未明确测量电源。自动识别的供电端只能用于试算支路。');
+    if(station.pending)notes.push('测量端未确认。目标内外只描述输入数字，不能确认所测电路已达标。');
+    if(items.some(t=>t.kind==='path'))notes.push('可选回路按标称值和给定状态估量级。未推断跳线、驱动极性或导通比例。电阻压降只能换算这只电阻的电流。');
     if(wave&&!bound)notes.push('波形仅作为线索，均值未代入整板读数。');
     if(!finite(measured)||!finite(budget))notes.push('补齐目标与实测电流才能计算超标量。');
     if(r.trace.notes.length)notes.push(...r.trace.notes);
@@ -350,7 +369,7 @@ const Triage=(()=>{
     const boundUA=last?.record.di??p.error;
     const budgetState=budgetCheck(observed,budget,boundUA),within=budgetState==='within';
     if(budgetState==='boundary')notes.push('当前读数的误差范围覆盖目标电流。单次读数不足以确认是否达标，请收窄误差后复测。');
-    const risk=pending.some(t=>t.kind==='floor'&&(t.over||t.conflict)||t.kind==='limit'||t.kind==='pad'||t.kind==='quality'&&(!t.simulation||lab));
+    const risk=station.pending||pending.some(t=>t.kind==='floor'&&(t.over||t.conflict)||t.kind==='limit'||t.kind==='pad'||t.kind==='quality'&&(!t.simulation||lab));
     if(risk&&within)notes.push('当前读数虽在目标内，仍有未确认的接口、电源或采样条件，保留优先核实项。');
     const settled=within&&!risk;
     const queue=pending.filter(t=>!restricted||t.kind==='limit').slice(0,3);
@@ -362,7 +381,7 @@ const Triage=(()=>{
         expected:'只有改善可重复且功能正常，才能记录本次修复。换电池电量或温度后还需确认适用范围。'};
       items.unshift(follow);queue.splice(0,queue.length,follow);
     }
-    return {schema:2,scope:stamp,meter,budget,measured,lossCheck:check,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
+    return {schema:2,scope:stamp,meter,budget,measured,lossCheck:check,station,source:bound?'wave':finite(measured)?'entered':'missing',gap,lab,simulation,comparison,
       errorUA:p.error,errorV:env.errorV??.02,items,stats,queue,done,history,notes,restricted,within,settled,observed,budgetState,
       remaining:pending.length,latest:last?{index:last.i,after:last.record.i1,before:last.record.i0,delta:last.assessment.delta,residual,budgetState,label:last.title,origin:last.record.origin}:null};
  }

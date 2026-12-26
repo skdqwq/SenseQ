@@ -1,0 +1,1245 @@
+{
+  "id": "bench-2.20.0",
+  "origin": "constructed",
+  "physicalMeasurements": 0,
+  "independentBlindBoards": 0,
+  "notes": "开发夹具。未焊实板、未比较人工找点时间。供电选择及演练数值不是仪器记录。",
+  "plans": [
+    {
+      "id": "SQ01",
+      "nodes": 9,
+      "links": [
+        {
+          "id": "J2",
+          "from": "VIN",
+          "to": "DUT",
+          "input": "J2.1",
+          "output": "J2.2",
+          "feeds": [
+            "J1.1"
+          ],
+          "ground": "GND",
+          "ref": "TP2.1",
+          "point": "TP1.1",
+          "upstream": [],
+          "downstream": [],
+          "parallel": []
+        }
+      ],
+      "unbound": "boundary",
+      "first": "核对 R2、R3 的回路状态",
+      "paths": [
+        {
+          "label": "可选分压回路",
+          "path": [
+            "DUT",
+            "R2",
+            "R3",
+            "JP1",
+            "GND"
+          ],
+          "points": [
+            "TP1.1",
+            "TP3.1",
+            "TP2.1"
+          ],
+          "fullUA": 289.47368421,
+          "neededV": 2.25593081
+        },
+        {
+          "label": "可选分压回路",
+          "path": [
+            "DUT",
+            "R4",
+            "R5",
+            "JP2",
+            "GND"
+          ],
+          "points": [
+            "TP1.1",
+            "TP4.1",
+            "TP2.1"
+          ],
+          "fullUA": 60,
+          "neededV": 9.92609555
+        },
+        {
+          "label": "可选分压回路",
+          "path": [
+            "DUT",
+            "R6",
+            "R7",
+            "JP3",
+            "GND"
+          ],
+          "points": [
+            "TP1.1",
+            "TP5.1",
+            "TP2.1"
+          ],
+          "fullUA": 16.5,
+          "neededV": 30.07907743
+        }
+      ]
+    },
+    {
+      "id": "SQ02",
+      "nodes": 7,
+      "links": [
+        {
+          "id": "J2",
+          "from": "VIN",
+          "to": "DUT",
+          "input": "J2.1",
+          "output": "J2.2",
+          "feeds": [
+            "J1.1"
+          ],
+          "ground": "GND",
+          "ref": "TP2.1",
+          "point": "TP1.1",
+          "upstream": [],
+          "downstream": [
+            "U1.8"
+          ],
+          "parallel": []
+        }
+      ],
+      "unbound": "boundary",
+      "first": "核对 R2、R3 的回路状态",
+      "paths": [
+        {
+          "label": "上拉与可选回路",
+          "path": [
+            "DUT",
+            "R2",
+            "R3",
+            "JP1",
+            "GND"
+          ],
+          "points": [
+            "TP1.1",
+            "TP3.1",
+            "U1.6",
+            "TP2.1"
+          ],
+          "fullUA": 292.03539823,
+          "neededV": 2.73719605
+        },
+        {
+          "label": "上拉与可选回路",
+          "path": [
+            "DUT",
+            "R4",
+            "R5",
+            "JP2",
+            "GND"
+          ],
+          "points": [
+            "TP1.1",
+            "TP4.1",
+            "U1.5",
+            "TP2.1"
+          ],
+          "fullUA": 292.03539823,
+          "neededV": 2.73719605
+        }
+      ]
+    },
+    {
+      "id": "SQ03",
+      "nodes": 10,
+      "links": [
+        {
+          "id": "J2",
+          "from": "VIN",
+          "to": "DUT",
+          "input": "J2.1",
+          "output": "J2.2",
+          "feeds": [
+            "J1.1"
+          ],
+          "ground": "GND",
+          "ref": "TP2.1",
+          "point": "TP1.1",
+          "upstream": [
+            "U1.8"
+          ],
+          "downstream": [],
+          "parallel": []
+        }
+      ],
+      "unbound": "boundary",
+      "first": "核对 Q1 控制的 R6 负载",
+      "paths": [
+        {
+          "label": "开关负载",
+          "path": [
+            "DUT",
+            "Q1",
+            "R6",
+            "GND"
+          ],
+          "points": [
+            "R6.1",
+            "TP2.1",
+            "JP1.2"
+          ],
+          "fullUA": 3300,
+          "neededV": 0.30079077
+        }
+      ]
+    }
+  ],
+  "cold": {
+    "method": "单一装配偏差，三组分压，每组四种装法各四次。控制组含两只等值互换。电压单读与另加两笔断电阻值的区分能力。未测耗时。",
+    "seed": 21217,
+    "summary": {
+      "trials": 48,
+      "distinguishable": 32,
+      "voltageUnique": 0,
+      "combinedUnique": 32,
+      "incorrectUnique": 0,
+      "compatibleControls": 16
+    },
+    "cases": [
+      {
+        "jp": "JP1",
+        "mode": "normal",
+        "trial": 0,
+        "expected": null,
+        "voltageMV": 1124,
+        "ohms": [
+          7542.9,
+          3890.5
+        ],
+        "voltageCandidates": 48,
+        "combined": null
+      },
+      {
+        "jp": "JP1",
+        "mode": "normal",
+        "trial": 1,
+        "expected": null,
+        "voltageMV": 1128,
+        "ohms": [
+          7495.7,
+          3886.8
+        ],
+        "voltageCandidates": 48,
+        "combined": null
+      },
+      {
+        "jp": "JP1",
+        "mode": "normal",
+        "trial": 2,
+        "expected": null,
+        "voltageMV": 1127,
+        "ohms": [
+          7506.5,
+          3881.7
+        ],
+        "voltageCandidates": 48,
+        "combined": null
+      },
+      {
+        "jp": "JP1",
+        "mode": "normal",
+        "trial": 3,
+        "expected": null,
+        "voltageMV": 1135,
+        "ohms": [
+          7473,
+          3899.4
+        ],
+        "voltageCandidates": 48,
+        "combined": null
+      },
+      {
+        "jp": "JP1",
+        "mode": "swap",
+        "trial": 0,
+        "expected": "R2 ↔ R3 对调",
+        "voltageMV": 2168,
+        "ohms": [
+          3900.4,
+          7480.6
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R2 ↔ R3 对调"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "swap",
+        "trial": 1,
+        "expected": "R2 ↔ R3 对调",
+        "voltageMV": 2173,
+        "ohms": [
+          3871.4,
+          7459.4
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R2 ↔ R3 对调"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "swap",
+        "trial": 2,
+        "expected": "R2 ↔ R3 对调",
+        "voltageMV": 2167,
+        "ohms": [
+          3928,
+          7502.5
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R2 ↔ R3 对调"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "swap",
+        "trial": 3,
+        "expected": "R2 ↔ R3 对调",
+        "voltageMV": 2167,
+        "ohms": [
+          3893.9,
+          7464.2
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R2 ↔ R3 对调"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "upper",
+        "trial": 0,
+        "expected": "R2 实际阻值存疑",
+        "voltageMV": 1334,
+        "ohms": [
+          5765.4,
+          3911.5
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R2 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "upper",
+        "trial": 1,
+        "expected": "R2 实际阻值存疑",
+        "voltageMV": 1321,
+        "ohms": [
+          5791.3,
+          3866.2
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R2 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "upper",
+        "trial": 2,
+        "expected": "R2 实际阻值存疑",
+        "voltageMV": 1335,
+        "ohms": [
+          5747.6,
+          3915.3
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R2 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "upper",
+        "trial": 3,
+        "expected": "R2 实际阻值存疑",
+        "voltageMV": 1325,
+        "ohms": [
+          5803.9,
+          3881.7
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R2 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "lower",
+        "trial": 0,
+        "expected": "R3 实际阻值存疑",
+        "voltageMV": 1597,
+        "ohms": [
+          7512.6,
+          7029.1
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R3 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "lower",
+        "trial": 1,
+        "expected": "R3 实际阻值存疑",
+        "voltageMV": 1597,
+        "ohms": [
+          7470.6,
+          7011.3
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R3 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "lower",
+        "trial": 2,
+        "expected": "R3 实际阻值存疑",
+        "voltageMV": 1598,
+        "ohms": [
+          7458.5,
+          7013.1
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R3 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP1",
+        "mode": "lower",
+        "trial": 3,
+        "expected": "R3 实际阻值存疑",
+        "voltageMV": 1594,
+        "ohms": [
+          7502.5,
+          7037.3
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R3 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "normal",
+        "trial": 0,
+        "expected": null,
+        "voltageMV": 1314,
+        "ohms": [
+          33059.7,
+          21987.8
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP2",
+        "mode": "normal",
+        "trial": 1,
+        "expected": null,
+        "voltageMV": 1320,
+        "ohms": [
+          32651.1,
+          21817.7
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP2",
+        "mode": "normal",
+        "trial": 2,
+        "expected": null,
+        "voltageMV": 1317,
+        "ohms": [
+          32994.8,
+          21916
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP2",
+        "mode": "normal",
+        "trial": 3,
+        "expected": null,
+        "voltageMV": 1311,
+        "ohms": [
+          33235.2,
+          22017.8
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP2",
+        "mode": "swap",
+        "trial": 0,
+        "expected": "R4 ↔ R5 对调",
+        "voltageMV": 1967,
+        "ohms": [
+          22116,
+          32816.1
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R4 ↔ R5 对调"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "swap",
+        "trial": 1,
+        "expected": "R4 ↔ R5 对调",
+        "voltageMV": 1984,
+        "ohms": [
+          21848.4,
+          33094.6
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R4 ↔ R5 对调"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "swap",
+        "trial": 2,
+        "expected": "R4 ↔ R5 对调",
+        "voltageMV": 1973,
+        "ohms": [
+          22074.4,
+          33070.1
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R4 ↔ R5 对调"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "swap",
+        "trial": 3,
+        "expected": "R4 ↔ R5 对调",
+        "voltageMV": 1981,
+        "ohms": [
+          21960.4,
+          33147
+        ],
+        "voltageCandidates": 3,
+        "combined": [
+          "R4 ↔ R5 对调"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "upper",
+        "trial": 0,
+        "expected": "R4 实际阻值存疑",
+        "voltageMV": 1536,
+        "ohms": [
+          25328,
+          22138.6
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R4 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "upper",
+        "trial": 1,
+        "expected": "R4 实际阻值存疑",
+        "voltageMV": 1524,
+        "ohms": [
+          25515.3,
+          22000.9
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R4 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "upper",
+        "trial": 2,
+        "expected": "R4 实际阻值存疑",
+        "voltageMV": 1529,
+        "ohms": [
+          25443.5,
+          22030.9
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R4 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "upper",
+        "trial": 3,
+        "expected": "R4 实际阻值存疑",
+        "voltageMV": 1528,
+        "ohms": [
+          25311.9,
+          21898.2
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R4 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "lower",
+        "trial": 0,
+        "expected": "R5 实际阻值存疑",
+        "voltageMV": 1800,
+        "ohms": [
+          32990.7,
+          39705.8
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R5 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "lower",
+        "trial": 1,
+        "expected": "R5 实际阻值存疑",
+        "voltageMV": 1795,
+        "ohms": [
+          33135.7,
+          39534
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R5 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "lower",
+        "trial": 2,
+        "expected": "R5 实际阻值存疑",
+        "voltageMV": 1790,
+        "ohms": [
+          33241.7,
+          39331.6
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R5 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP2",
+        "mode": "lower",
+        "trial": 3,
+        "expected": "R5 实际阻值存疑",
+        "voltageMV": 1806,
+        "ohms": [
+          32715.5,
+          39784.3
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R5 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "normal",
+        "trial": 0,
+        "expected": null,
+        "voltageMV": 1639,
+        "ohms": [
+          100689.3,
+          100067.7
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "normal",
+        "trial": 1,
+        "expected": null,
+        "voltageMV": 1641,
+        "ohms": [
+          100438.4,
+          100484.8
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "normal",
+        "trial": 2,
+        "expected": null,
+        "voltageMV": 1640,
+        "ohms": [
+          100009.3,
+          100188.4
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "normal",
+        "trial": 3,
+        "expected": null,
+        "voltageMV": 1630,
+        "ohms": [
+          100660.5,
+          99154.8
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "swap",
+        "trial": 0,
+        "expected": null,
+        "voltageMV": 1647,
+        "ohms": [
+          100251.5,
+          100766
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "swap",
+        "trial": 1,
+        "expected": null,
+        "voltageMV": 1638,
+        "ohms": [
+          100954.9,
+          100460.4
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "swap",
+        "trial": 2,
+        "expected": null,
+        "voltageMV": 1635,
+        "ohms": [
+          100482.2,
+          99061.3
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "swap",
+        "trial": 3,
+        "expected": null,
+        "voltageMV": 1649,
+        "ohms": [
+          99102.2,
+          100197.4
+        ],
+        "voltageCandidates": 49,
+        "combined": null
+      },
+      {
+        "jp": "JP3",
+        "mode": "upper",
+        "trial": 0,
+        "expected": "R6 实际阻值存疑",
+        "voltageMV": 1852,
+        "ohms": [
+          77448.4,
+          100228.4
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R6 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "upper",
+        "trial": 1,
+        "expected": "R6 实际阻值存疑",
+        "voltageMV": 1861,
+        "ohms": [
+          76492.8,
+          100005.9
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R6 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "upper",
+        "trial": 2,
+        "expected": "R6 实际阻值存疑",
+        "voltageMV": 1849,
+        "ohms": [
+          77453.4,
+          99324.5
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R6 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "upper",
+        "trial": 3,
+        "expected": "R6 实际阻值存疑",
+        "voltageMV": 1860,
+        "ohms": [
+          77149.4,
+          100396
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R6 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "lower",
+        "trial": 0,
+        "expected": "R7 实际阻值存疑",
+        "voltageMV": 2101,
+        "ohms": [
+          100815.6,
+          179881.7
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R7 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "lower",
+        "trial": 1,
+        "expected": "R7 实际阻值存疑",
+        "voltageMV": 2103,
+        "ohms": [
+          100586.2,
+          180027.6
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R7 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "lower",
+        "trial": 2,
+        "expected": "R7 实际阻值存疑",
+        "voltageMV": 2114,
+        "ohms": [
+          100397.6,
+          181541
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R7 实际阻值存疑"
+        ]
+      },
+      {
+        "jp": "JP3",
+        "mode": "lower",
+        "trial": 3,
+        "expected": "R7 实际阻值存疑",
+        "voltageMV": 2110,
+        "ohms": [
+          99379.3,
+          179892.5
+        ],
+        "voltageCandidates": 2,
+        "combined": [
+          "R7 实际阻值存疑"
+        ]
+      }
+    ]
+  },
+  "scope": {
+    "method": "无噪声矩形脉冲，每周期 100 个等间隔，八周期，时基从负值开始。用于核算积分，不评估真实仪表精度。",
+    "cases": [
+      {
+        "ohms": 680,
+        "periodMS": 2,
+        "dutyPct": 9,
+        "analyticUA": 412.94117647,
+        "estimatedUA": 412.94117647
+      },
+      {
+        "ohms": 680,
+        "periodMS": 2,
+        "dutyPct": 30,
+        "analyticUA": 1376.47058824,
+        "estimatedUA": 1376.47058824
+      },
+      {
+        "ohms": 680,
+        "periodMS": 2,
+        "dutyPct": 70,
+        "analyticUA": 3211.76470588,
+        "estimatedUA": 3211.76470588
+      },
+      {
+        "ohms": 680,
+        "periodMS": 10,
+        "dutyPct": 9,
+        "analyticUA": 412.94117647,
+        "estimatedUA": 412.94117647
+      },
+      {
+        "ohms": 680,
+        "periodMS": 10,
+        "dutyPct": 30,
+        "analyticUA": 1376.47058824,
+        "estimatedUA": 1376.47058824
+      },
+      {
+        "ohms": 680,
+        "periodMS": 10,
+        "dutyPct": 70,
+        "analyticUA": 3211.76470588,
+        "estimatedUA": 3211.76470588
+      },
+      {
+        "ohms": 680,
+        "periodMS": 100,
+        "dutyPct": 9,
+        "analyticUA": 412.94117647,
+        "estimatedUA": 412.94117647
+      },
+      {
+        "ohms": 680,
+        "periodMS": 100,
+        "dutyPct": 30,
+        "analyticUA": 1376.47058824,
+        "estimatedUA": 1376.47058824
+      },
+      {
+        "ohms": 680,
+        "periodMS": 100,
+        "dutyPct": 70,
+        "analyticUA": 3211.76470588,
+        "estimatedUA": 3211.76470588
+      },
+      {
+        "ohms": 680,
+        "periodMS": 800,
+        "dutyPct": 9,
+        "analyticUA": 412.94117647,
+        "estimatedUA": 412.94117647
+      },
+      {
+        "ohms": 680,
+        "periodMS": 800,
+        "dutyPct": 30,
+        "analyticUA": 1376.47058824,
+        "estimatedUA": 1376.47058824
+      },
+      {
+        "ohms": 680,
+        "periodMS": 800,
+        "dutyPct": 70,
+        "analyticUA": 3211.76470588,
+        "estimatedUA": 3211.76470588
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 2,
+        "dutyPct": 9,
+        "analyticUA": 280.8,
+        "estimatedUA": 280.8
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 2,
+        "dutyPct": 30,
+        "analyticUA": 936,
+        "estimatedUA": 936
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 2,
+        "dutyPct": 70,
+        "analyticUA": 2184,
+        "estimatedUA": 2184
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 10,
+        "dutyPct": 9,
+        "analyticUA": 280.8,
+        "estimatedUA": 280.8
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 10,
+        "dutyPct": 30,
+        "analyticUA": 936,
+        "estimatedUA": 936
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 10,
+        "dutyPct": 70,
+        "analyticUA": 2184,
+        "estimatedUA": 2184
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 100,
+        "dutyPct": 9,
+        "analyticUA": 280.8,
+        "estimatedUA": 280.8
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 100,
+        "dutyPct": 30,
+        "analyticUA": 936,
+        "estimatedUA": 936
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 100,
+        "dutyPct": 70,
+        "analyticUA": 2184,
+        "estimatedUA": 2184
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 800,
+        "dutyPct": 9,
+        "analyticUA": 280.8,
+        "estimatedUA": 280.8
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 800,
+        "dutyPct": 30,
+        "analyticUA": 936,
+        "estimatedUA": 936
+      },
+      {
+        "ohms": 1000,
+        "periodMS": 800,
+        "dutyPct": 70,
+        "analyticUA": 2184,
+        "estimatedUA": 2184
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 2,
+        "dutyPct": 9,
+        "analyticUA": 127.63636364,
+        "estimatedUA": 127.63636364
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 2,
+        "dutyPct": 30,
+        "analyticUA": 425.45454545,
+        "estimatedUA": 425.45454545
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 2,
+        "dutyPct": 70,
+        "analyticUA": 992.72727273,
+        "estimatedUA": 992.72727273
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 10,
+        "dutyPct": 9,
+        "analyticUA": 127.63636364,
+        "estimatedUA": 127.63636364
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 10,
+        "dutyPct": 30,
+        "analyticUA": 425.45454545,
+        "estimatedUA": 425.45454545
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 10,
+        "dutyPct": 70,
+        "analyticUA": 992.72727273,
+        "estimatedUA": 992.72727273
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 100,
+        "dutyPct": 9,
+        "analyticUA": 127.63636364,
+        "estimatedUA": 127.63636364
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 100,
+        "dutyPct": 30,
+        "analyticUA": 425.45454545,
+        "estimatedUA": 425.45454545
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 100,
+        "dutyPct": 70,
+        "analyticUA": 992.72727273,
+        "estimatedUA": 992.72727273
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 800,
+        "dutyPct": 9,
+        "analyticUA": 127.63636364,
+        "estimatedUA": 127.63636364
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 800,
+        "dutyPct": 30,
+        "analyticUA": 425.45454545,
+        "estimatedUA": 425.45454545
+      },
+      {
+        "ohms": 2200,
+        "periodMS": 800,
+        "dutyPct": 70,
+        "analyticUA": 992.72727273,
+        "estimatedUA": 992.72727273
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 2,
+        "dutyPct": 9,
+        "analyticUA": 28.08,
+        "estimatedUA": 28.08
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 2,
+        "dutyPct": 30,
+        "analyticUA": 93.6,
+        "estimatedUA": 93.6
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 2,
+        "dutyPct": 70,
+        "analyticUA": 218.4,
+        "estimatedUA": 218.4
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 10,
+        "dutyPct": 9,
+        "analyticUA": 28.08,
+        "estimatedUA": 28.08
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 10,
+        "dutyPct": 30,
+        "analyticUA": 93.6,
+        "estimatedUA": 93.6
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 10,
+        "dutyPct": 70,
+        "analyticUA": 218.4,
+        "estimatedUA": 218.4
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 100,
+        "dutyPct": 9,
+        "analyticUA": 28.08,
+        "estimatedUA": 28.08
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 100,
+        "dutyPct": 30,
+        "analyticUA": 93.6,
+        "estimatedUA": 93.6
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 100,
+        "dutyPct": 70,
+        "analyticUA": 218.4,
+        "estimatedUA": 218.4
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 800,
+        "dutyPct": 9,
+        "analyticUA": 28.08,
+        "estimatedUA": 28.08
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 800,
+        "dutyPct": 30,
+        "analyticUA": 93.6,
+        "estimatedUA": 93.6
+      },
+      {
+        "ohms": 10000,
+        "periodMS": 800,
+        "dutyPct": 70,
+        "analyticUA": 218.4,
+        "estimatedUA": 218.4
+      }
+    ]
+  },
+  "files": {
+    "offline/SenseQ.html": "d6c1d98035806e9f109d1b11736f5b42719c416bfb43553c64b1ad05a7c562dc",
+    "offline/FirstBoard.html": "91bee8a0bd62049d4c49d25cb6f67f3ff1e8718db0f555f1ba33cfd8741390c0",
+    "examples/sync/dual-synthetic.csv": "f3308ed9bd81041591cc64910fa0029e7a3495db15af8e7101473fff52ebda33",
+    "examples/assembly/SQ01.enet": "4cd7678e09883bccfd5e0d51e2e84fb9259879a69a0ed81fa472ae87b0763ba7",
+    "examples/twin/SQ02.enet": "b39c1aaa04cbc4cf9e4ae020c75863dfd038159a81725ef9ce2924d3a7cbbddd",
+    "examples/sync/SQ03.enet": "78b1b12aa342c88e6bf04672f61a8c801e07b704f19c3e5577d3526c5e02362b"
+  }
+}

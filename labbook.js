@@ -143,6 +143,11 @@ const Labbook=(()=>{
        if(a.used)lines.push('对照后'+compareTarget(a)+'。','');
      }
    }
+   if(plan.station?.links.length||plan.items.some(t=>t.kind==='path')){
+     lines.push('## 测量位置与仪器','',esc(plan.station.label)+'　·　'+esc(plan.station.pending?'待确认测流端':env.meterNet||'电源待核对'),'');
+     for(const q of plan.station.links)lines.push('- '+esc(q.input+' '+q.from+' → '+q.output+' '+q.to+'，电压核对点 '+q.point+' 对 '+q.ref+(q.upstream.length?'，上游供电脚 '+q.upstream.join('、'):'')+(q.parallel.length?'，另有跨接 '+q.parallel.join('、'):'')));
+     lines.push('','换线前先断电。先确认测量参考地和仪表输入范围。电流档不可并在电源两端。','');
+   }
    lines.push('## 优先排查','');
    if(!plan.queue.length)lines.push('本轮已处理所列候选，仍需验证功能、重复性及未覆盖项。','');
    for(const [i,t] of plan.queue.entries()){
@@ -162,8 +167,14 @@ const Labbook=(()=>{
     const path=plan.items.find(u=>u.key===v.key);
     const source=[v.origin==='simulation'?'演练':'录入',!t.current?'工况不同':t.active?'本轮有效':'仅存档',t.assessment?.label].filter(Boolean).join(' · ');
     lines.push('### '+(t.i+1)+'. '+esc(t.title),'',source+'　'+esc(v.at),'');
+    if(v.pathSample){
+      const a=v.pathSample.capture,m=path?.model;
+      lines.push('- '+(a?'示波器双通道':'万用表电压档')+'　'+(m?esc(m.red+' 对 '+m.black):'原工况')+'，'+(v.pathSample.representative?'已声明稳态或整周期':'未确认稳态或整周期'));
+      if(a)lines.push('- '+esc(a.gate+' 控制端 '+(v.pathSample.gatePoint||m?.gate||'待核对')+'，'+(a.gate==='CH1'?'CH2':'CH1')+' 负载端 '+(m?.red||'待核对'))+'。仅保存摘要，复算请保留 CSV。');
+    }
     if(finite(v.u0)||finite(v.u1))lines.push('- 电压读数　'+val(v.u0,'V')+(finite(v.u1)?' → '+val(v.u1,'V'):'')+'，单次误差 ±'+val(v.dv,'V'));
-    if(finite(v.i0)||finite(v.i1))lines.push('- 全板电流　'+val(v.i0)+' → '+val(v.i1)+'，单次误差 ±'+val(v.di));
+    if(v.pathSample&&finite(v.i0))lines.push('- 端口基准　'+val(v.i0)+'，单次误差 ±'+val(v.di));
+    else if(finite(v.i0)||finite(v.i1))lines.push('- 全板电流　'+val(v.i0)+' → '+val(v.i1)+'，单次误差 ±'+val(v.di));
     for(const [k,x] of Object.entries(v.readings))lines.push('- '+esc(k)+'　'+val(x,'V'));
     if(path&&v.meterMOhm)lines.push('- 表计输入　'+val(v.meterMOhm,'MΩ'));
     if(t.assessment)lines.push('- 结果　'+esc(t.assessment.message));

@@ -12,6 +12,7 @@
  const set=(id,s)=>{$(id).innerHTML=s};
  const origin={plan:'仅推演',scenario:'演练 · 假设读数',entered:'手录 · 待独立核对'};
  const delta=createAssemblyComparisonUI({h,$,set,btn,option,unit,num,check,ticks,openDialog,warn,origin,calculate,notice});
+ const first=FirstBoardUI({$,h,download,notice});
  const hints={start:2171,jumper:3296,collision:3194.6};
  let circuitMode=false;
  let source,b,c,r,point,side=1,zoom=false,caseId='',custom=pack.custom,showAll=false,undo=[],timer=0,ticket=0,dialogFn=null;
@@ -64,10 +65,14 @@
   if(config)A.run(board,config);
   source=next;b=board;caseId=id;circuitMode=!b.map.ok;c=null;r=null;point=null;undo=[];side=1;zoom=false;
   menu();warn('');
+  const ready=ColdCheck.plan(b.c);
+  $('firstCheck').hidden=!ready.ok;
   if(config)calculate(config,false);
   else{
    render();
-   if(b.ix.feeds.length&&b.recommended.ref)settings('plan');
+   if(next.first&&ready.ok)first.show(b,source);
+   else if(next.first)warn(ready.reason);
+   else if(b.ix.feeds.length&&b.recommended.ref)settings('plan');
   }
  }
  function render(){
@@ -381,6 +386,7 @@
   }catch(err){warn(err,'error')}
  };
  document.addEventListener('click',e=>{
+  if(e.target.closest('#firstBoard'))return;
   const hit=e.target.closest('[data-pick]');
   if(hit){
    const candidate=r.points[Number(hit.dataset.pick)];
@@ -397,6 +403,7 @@
   try{
    if(act==='close'){$('dialog').close();return}
    if(act==='help')return help();
+   if(act==='first')return first.show(b,source);
    if(['open','folder','restore'].includes(act))return leave(()=>$(act).click());
    if(act==='configure'||act==='entered')return settings(act==='entered'?'entered':undefined);
    if(act==='less'){$('states').lastElementChild?.remove();return}

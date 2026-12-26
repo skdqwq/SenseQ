@@ -1,0 +1,39 @@
+#plPadCanvas{margin:14px 0 8px;background:#132c33;border-radius:5px}
+#plPadCanvas svg{display:block;width:100%;max-height:47vh}
+#plPadCanvas .ref.pinNo{font-size:14px;fill:#d0eae2}
+#plPads button[aria-pressed=true]{color:#214eca;background:#edf3ff;border-color:#a3baed}
+#plPadText{margin:8px 0;line-height:1.7}
+.sq-pad .actions{margin:0}
+.sq-pad .actions button{font-size:13px;padding:5px 10px}
+/* Contact names stay beside their nets on wide and compact workbenches. */
+.sq-lead{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);align-items:center;gap:clamp(22px,4vw,64px);padding:23px 0 25px;border-bottom:1px solid var(--hair);margin:0 0 14px}
+.sq-lead h2{font-size:clamp(19px,1.6vw,24px);margin:7px 0 8px;line-height:1.45}
+.sq-lead p{font-size:14px;color:var(--weak);margin:6px 0 14px;line-height:1.75}
+.sq-lead>div>small{color:var(--blue);font-weight:600;font-size:13px}
+.sq-lead .actions{margin:0}
+.sq-contacts{min-width:0}
+.sq-contacts>div{display:grid;grid-template-columns:5em minmax(0,1.1fr) minmax(0,1fr);align-items:baseline;border-bottom:1px solid var(--muted);gap:10px;padding:9px 0;font-size:14px}
+.sq-contacts>div b,.sq-contacts>div span{font-family:var(--digits);font-size:15px}
+.sq-contacts>div span{text-align:right;color:var(--weak);font-size:14px}
+.sq-contacts>div small{font-size:13px;color:var(--weak)}
+.sq-contacts p{font-size:13px;margin:9px 0 0;color:var(--weak)}
+.sq-port{border-block:1px solid var(--hair);padding:2px 0 12px}
+.sq-port .fields,.sq-entry .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sq-port .fields label:only-child,.sq-entry .fields label:only-child{grid-column:1/-1}
+.sq-port .help,.sq-entry .help{font-size:13px;line-height:1.65}
+.sq-entry{overflow-wrap:anywhere;min-width:0}
+.sq-entry input[type="file"]{width:100%;font-size:13px;display:block;border:1px solid var(--hair);padding:7px;border-radius:var(--radius)}
+.sq-entry .tick,.sq-port .tick{display:flex;gap:8px;align-items:baseline;font-size:14px;margin-top:13px}
+.sq-entry .tick input,.sq-port .tick input{flex:0 0 auto}
+.sq-entry .actions{position:sticky;bottom:0;padding:12px 0;margin:10px 0 0;background:white;border-top:1px solid var(--hair)}
+.sq-sum{padding:10px 0;border-block:1px solid var(--hair);font-variant-numeric:tabular-nums;font-size:15px;margin:12px 0 6px}
+.sq-sum b{color:var(--blue)}
+.sq-wave{margin:12px 0 4px;min-width:0}
+.sq-wave svg{display:block;width:100%;height:148px}
+.sq-wave figcaption,.sq-wave>div{display:flex;justify-content:space-between;gap:6px;color:var(--weak);font-size:12px}
+.sq-wave figcaption span{color:#224fc8;font-size:13px;min-width:0}
+.sq-wave figcaption span+span{color:#98420e;text-align:right}
+.sq-wave small{display:block;color:var(--weak);font-size:12px}
+@media(max-width:960px){.sq-lead{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 0 16px}}
+@media(max-width:620px){.sq-entry .fields,.sq-port .fields{grid-template-columns:minmax(0,1fr)}.sq-contacts>div{grid-template-columns:4.6em 1fr 1fr;gap:6px}.sq-contacts>div b,.sq-contacts>div span{font-size:13px}.sq-wave svg{height:128px}}
+@media print{.sq-lead,.sq-wave{break-inside:avoid}}
